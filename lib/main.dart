@@ -1,13 +1,15 @@
-import 'dart:io'; // Untuk cek platform
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:wargaku/views/pages/welcome_page.dart';
 import 'package:wargaku/provider/event_provider.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('id_ID', null);
   WebViewPlatform.instance = AndroidWebViewPlatform();
 
   runApp(

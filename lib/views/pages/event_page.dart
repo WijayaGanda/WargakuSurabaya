@@ -18,19 +18,23 @@ class _EventPageState extends State<EventPage> {
   String sortOption = 'Terbaru';
   String searchQuery = '';
   int selectedYear = DateTime.now().year < 2025 ? 2025 : DateTime.now().year;
+  int? selectedMonth;
+  final GlobalKey _sortKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    final provider = Provider.of<EventProvider>(context, listen: false);
-    provider.fetchEvents();
-    provider.fetchKategories();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = Provider.of<EventProvider>(context, listen: false);
+      provider.fetchEvents();
+      provider.fetchKategories();
+    });
   }
 
   String formatDate(String rawDate) {
     try {
       final date = DateTime.parse(rawDate);
-      return DateFormat('dd MMM yyyy, HH:mm').format(date);
+      return DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(date);
     } catch (e) {
       return "-";
     }
@@ -43,13 +47,18 @@ class _EventPageState extends State<EventPage> {
 
     final filtered =
         provider.events.where((e) {
-          final eventYear = DateTime.tryParse(e.startDate)?.year;
-          final matchYear = eventYear == selectedYear;
+          final startDate = DateTime.tryParse(e.startDate);
+          if (startDate == null) return false;
+
+          final matchYear = startDate.year == selectedYear;
+          final matchMonth =
+              selectedMonth == null || startDate.month == selectedMonth;
           final matchCategory =
               selectedCategoryId.isEmpty || e.kategoriId == selectedCategoryId;
           final matchSearch =
               searchQuery.isEmpty || e.nama.toLowerCase().contains(searchQuery);
-          return matchYear && matchCategory && matchSearch;
+
+          return matchYear && matchMonth && matchCategory && matchSearch;
         }).toList();
     filtered.sort((a, b) {
       switch (sortOption) {
@@ -132,31 +141,85 @@ class _EventPageState extends State<EventPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            value: sortOption,
-                            decoration: const InputDecoration(
-                              labelText: "Urutkan",
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 12,
+                        // Icon filter popup
+                        IconButton(
+                          key: _sortKey,
+                          icon: const Icon(Icons.sort),
+                          onPressed: () async {
+                            final RenderBox renderBox =
+                                _sortKey.currentContext!.findRenderObject()
+                                    as RenderBox;
+                            final Offset offset = renderBox.localToGlobal(
+                              Offset.zero,
+                            );
+                            final Size size = renderBox.size;
+
+                            final result = await showMenu<String>(
+                              context: context,
+                              position: RelativeRect.fromLTRB(
+                                offset.dx,
+                                offset.dy + size.height,
+                                offset.dx + size.width,
+                                offset.dy,
                               ),
+                              items: const [
+                                PopupMenuItem(
+                                  value: 'Terbaru',
+                                  child: Text('Terbaru'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'Terlama',
+                                  child: Text('Terlama'),
+                                ),
+                                PopupMenuItem(value: 'A-Z', child: Text('A-Z')),
+                                PopupMenuItem(value: 'Z-A', child: Text('Z-A')),
+                              ],
+                            );
+
+                            if (result != null) {
+                              setState(() {
+                                sortOption = result;
+                              });
+                            }
+                          },
+                          tooltip: 'Urutkan',
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        // Dropdown bulan
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            value: selectedMonth,
+                            decoration: const InputDecoration(
+                              labelText: "Bulan",
+                              border: OutlineInputBorder(),
                             ),
-                            items:
-                                ['Terbaru', 'Terlama', 'A-Z', 'Z-A']
-                                    .map(
-                                      (label) => DropdownMenuItem(
-                                        value: label,
-                                        child: Text(label),
-                                      ),
-                                    )
-                                    .toList(),
+                            items: [
+                              const DropdownMenuItem<int>(
+                                value: null,
+                                child: Text("Semua"),
+                              ),
+                              ...List.generate(12, (index) {
+                                final month = index + 1;
+                                final name = DateFormat.MMMM(
+                                  'id',
+                                ).format(DateTime(0, month));
+                                return DropdownMenuItem(
+                                  value: month,
+                                  child: Text(name),
+                                );
+                              }),
+                            ],
                             onChanged: (value) {
-                              setState(() => sortOption = value ?? 'Terbaru');
+                              setState(() => selectedMonth = value);
                             },
                           ),
                         ),
+
                         const SizedBox(width: 10),
+
+                        // Tahun (readonly)
                         Expanded(
                           child: TextFormField(
                             enabled: false,
@@ -170,6 +233,7 @@ class _EventPageState extends State<EventPage> {
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 10),
 
                   Expanded(
@@ -219,7 +283,7 @@ class _EventPageState extends State<EventPage> {
                                               stackTrace,
                                             ) {
                                               return Image.asset(
-                                                'assets/images/event-placeholder.jpg',
+                                                'assets/images/nopict.jpg',
                                                 height: 180,
                                                 width: double.infinity,
                                                 fit: BoxFit.cover,
