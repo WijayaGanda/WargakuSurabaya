@@ -16,8 +16,9 @@ class AgendaScreen extends StatefulWidget {
 }
 
 class _AgendaScreenState extends State<AgendaScreen> {
+  String _searchQuery = '';
   int? _selectedKategoriId;
-  String _selectedUrutan = 'terbaru';
+  final TextEditingController _searchController = TextEditingController();
   
   @override
   void initState() {
@@ -30,39 +31,25 @@ class _AgendaScreenState extends State<AgendaScreen> {
   Future<void> _loadData() async {
     final agendaProvider = context.read<AgendaProvider>();
     await agendaProvider.fetchKategoriEvents();
-    await agendaProvider.fetchEvents(
-      urutan: _selectedUrutan,
-      kategori: _selectedKategoriId?.toString(),
-    );
+    await agendaProvider.fetchEvents();
   }
 
   Future<void> _onRefresh() async {
     await _loadData();
   }
 
-  void _onUrutanChanged(String urutan) {
-    setState(() {
-      _selectedUrutan = urutan;
-    });
-    
-    final agendaProvider = context.read<AgendaProvider>();
-    agendaProvider.setUrutan(urutan);
-    agendaProvider.fetchEvents(
-      urutan: urutan,
-      kategori: _selectedKategoriId?.toString(),
-    );
-  }
-
   void _onKategoriChanged(int? kategoriId) {
     setState(() {
       _selectedKategoriId = kategoriId;
+      _searchQuery = '';
+      _searchController.clear();
     });
-    
-    final agendaProvider = context.read<AgendaProvider>();
-    agendaProvider.fetchEvents(
-      urutan: _selectedUrutan,
-      kategori: kategoriId?.toString(),
-    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -90,13 +77,10 @@ class _AgendaScreenState extends State<AgendaScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Category Filter
-                      _buildCategoryFilter(),
+                      // Search Bar
+                      _buildSearchBar(),
                       
-                      // Sort Filter
-                      _buildSortFilter(),
-                      
-                      // Events List
+                      // Content Area
                       Expanded(
                         child: Consumer<AgendaProvider>(
                           builder: (context, provider, child) {
@@ -113,27 +97,19 @@ class _AgendaScreenState extends State<AgendaScreen> {
                               );
                             }
 
-                            final events = _getFilteredEvents(provider.eventsList);
+                            final kategoriList = provider.kategoriEventsList;
+                            final eventsList = provider.eventsList;
 
-                            if (events.isEmpty) {
-                              return EmptyWidget(
-                                message: _selectedKategoriId != null 
-                                    ? 'Tidak ada agenda di kategori ini'
-                                    : 'Tidak ada agenda tersedia',
+                            if (kategoriList.isEmpty && eventsList.isEmpty) {
+                              return const EmptyWidget(
+                                message: 'Belum ada agenda tersedia',
                                 icon: Icons.event_busy,
-                                actionText: _selectedKategoriId != null ? 'Lihat Semua' : null,
-                                onAction: _selectedKategoriId != null ? () {
-                                  setState(() {
-                                    _selectedKategoriId = null;
-                                  });
-                                  _onKategoriChanged(null);
-                                } : null,
                               );
                             }
 
                             return RefreshIndicator(
                               onRefresh: _onRefresh,
-                              child: _buildEventsList(events),
+                              child: _buildContent(kategoriList, eventsList),
                             );
                           },
                         ),
@@ -200,116 +176,190 @@ class _AgendaScreenState extends State<AgendaScreen> {
     );
   }
 
-  Widget _buildCategoryFilter() {
-    return Consumer<AgendaProvider>(
-      builder: (context, provider, child) {
-        if (provider.kategoriEventsList.isEmpty) {
-          return const SizedBox.shrink();
-        }
-
-        return Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: provider.kategoriEventsList.length + 1,
-            separatorBuilder: (context, index) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return _buildCategoryChip(
-                  'Semua',
-                  _selectedKategoriId == null,
-                  () => _onKategoriChanged(null),
-                );
-              }
-
-              final kategori = provider.kategoriEventsList[index - 1];
-              return _buildCategoryChip(
-                kategori.nama,
-                _selectedKategoriId == kategori.id,
-                () => _onKategoriChanged(kategori.id),
-              );
-            },
+  Widget _buildSearchBar() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value.toLowerCase();
+            // Reset kategori yang dipilih ketika melakukan pencarian
+            if (_searchQuery.isNotEmpty) {
+              _selectedKategoriId = null;
+            }
+          });
+        },
+        decoration: InputDecoration(
+          hintText: 'Cari agenda...',
+          hintStyle: const TextStyle(color: AppTheme.grey),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, color: AppTheme.grey),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {
+                      _searchQuery = '';
+                      _selectedKategoriId = null;
+                    });
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: AppTheme.lightGrey,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCategoryChip(String label, bool isSelected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryRed : AppTheme.lightGrey,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: isSelected ? AppTheme.white : AppTheme.darkGrey,
-          ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
     );
   }
 
-  Widget _buildSortFilter() {
-    const sortOptions = [
-      {'value': 'terbaru', 'label': 'Terbaru'},
-      {'value': 'terlama', 'label': 'Terlama'},
-      {'value': 'a-z', 'label': 'A-Z'},
-      {'value': 'z-a', 'label': 'Z-A'},
-    ];
+  Widget _buildContent(kategoriList, eventsList) {
+    // Filter berdasarkan kategori yang dipilih atau search query
+    List<EventModel> filteredEvents = eventsList.where((event) {
+      // Jika ada kategori yang dipilih, filter berdasarkan kategori
+      if (_selectedKategoriId != null) {
+        return event.kategoriId == _selectedKategoriId;
+      }
+      
+      // Jika tidak ada kategori dipilih, filter berdasarkan search query
+      return _searchQuery.isEmpty ||
+          event.judul.toLowerCase().contains(_searchQuery) ||
+          event.deskripsiSingkat?.toLowerCase().contains(_searchQuery) == true;
+    }).toList();
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      child: Row(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Urutkan:',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.darkGrey,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppTheme.lightGrey,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.lightGrey),
+          // Kategori Agenda horizontal scroll
+          if (kategoriList.isNotEmpty) ...[
+            const Text(
+              'Kategori Agenda',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.darkGrey,
               ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedUrutan,
-                  isExpanded: true,
-                  icon: const Icon(Icons.keyboard_arrow_down, color: AppTheme.grey),
-                  style: const TextStyle(
-                    fontSize: 14,
+            ),
+            const SizedBox(height: 16),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  // Chip "Semua Agenda"
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      selected: _selectedKategoriId == null,
+                      onSelected: (bool selected) {
+                        if (selected) {
+                          setState(() {
+                            _selectedKategoriId = null;
+                            _searchQuery = '';
+                            _searchController.clear();
+                          });
+                        }
+                      },
+                      backgroundColor: _selectedKategoriId == null
+                          ? AppTheme.primaryRed.withValues(alpha: 26)
+                          : AppTheme.white,
+                      selectedColor: AppTheme.primaryRed.withValues(alpha: 26),
+                      label: const Text('Semua Agenda'),
+                      labelStyle: TextStyle(
+                        color: _selectedKategoriId == null
+                            ? AppTheme.primaryRed
+                            : AppTheme.darkGrey,
+                        fontWeight: _selectedKategoriId == null
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                      side: BorderSide(
+                        color: _selectedKategoriId == null
+                            ? AppTheme.primaryRed
+                            : AppTheme.lightGrey,
+                      ),
+                    ),
+                  ),
+                  // Kategori Chips
+                  ...kategoriList.map((kategori) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        selected: _selectedKategoriId == kategori.id,
+                        onSelected: (bool selected) {
+                          setState(() {
+                            _selectedKategoriId = selected ? kategori.id : null;
+                            _searchQuery = '';
+                            _searchController.clear();
+                          });
+                        },
+                        backgroundColor: _selectedKategoriId == kategori.id
+                            ? AppTheme.primaryRed.withValues(alpha: 26)
+                            : AppTheme.white,
+                        selectedColor: AppTheme.primaryRed.withValues(alpha: 26),
+                        label: Text(kategori.nama),
+                        labelStyle: TextStyle(
+                          color: _selectedKategoriId == kategori.id
+                              ? AppTheme.primaryRed
+                              : AppTheme.darkGrey,
+                          fontWeight: _selectedKategoriId == kategori.id
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                        side: BorderSide(
+                          color: _selectedKategoriId == kategori.id
+                              ? AppTheme.primaryRed
+                              : AppTheme.lightGrey,
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 30),
+          ],
+
+          // Agenda List
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Semua Agenda',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                     color: AppTheme.darkGrey,
                   ),
-                  onChanged: (String? newValue) {
-                    if (newValue != null) {
-                      _onUrutanChanged(newValue);
-                    }
-                  },
-                  items: sortOptions.map<DropdownMenuItem<String>>((option) {
-                    return DropdownMenuItem<String>(
-                      value: option['value'],
-                      child: Text(option['label']!),
-                    );
-                  }).toList(),
                 ),
               ),
-            ),
+              Text(
+                '${filteredEvents.length} agenda',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.grey,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 16),
+
+          if (filteredEvents.isEmpty && _searchQuery.isNotEmpty)
+            const EmptyWidget(
+              message: 'Tidak ada agenda yang ditemukan',
+              icon: Icons.search_off,
+            )
+          else
+            _buildEventsList(filteredEvents),
+
+          const SizedBox(height: 100), // Space for bottom navigation
         ],
       ),
     );
@@ -317,7 +367,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
   Widget _buildEventsList(List<EventModel> events) {
     return ListView.separated(
-      padding: const EdgeInsets.all(20),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: events.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
@@ -449,46 +500,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
         ),
       ),
     );
-  }
-
-  // Helper methods
-  List<EventModel> _getFilteredEvents(List<EventModel> events) {
-    var filteredEvents = events.where((event) {
-      // Filter by category only (remove date filtering)
-      if (_selectedKategoriId != null && event.kategoriId != _selectedKategoriId) {
-        return false;
-      }
-      
-      return true;
-    }).toList();
-
-    // Sort based on selected urutan
-    switch (_selectedUrutan) {
-      case 'terbaru':
-        filteredEvents.sort((a, b) {
-          if (a.tanggalMulai == null && b.tanggalMulai == null) return 0;
-          if (a.tanggalMulai == null) return 1;
-          if (b.tanggalMulai == null) return -1;
-          return b.tanggalMulai!.compareTo(a.tanggalMulai!); // Newest first
-        });
-        break;
-      case 'terlama':
-        filteredEvents.sort((a, b) {
-          if (a.tanggalMulai == null && b.tanggalMulai == null) return 0;
-          if (a.tanggalMulai == null) return 1;
-          if (b.tanggalMulai == null) return -1;
-          return a.tanggalMulai!.compareTo(b.tanggalMulai!); // Oldest first
-        });
-        break;
-      case 'a-z':
-        filteredEvents.sort((a, b) => a.judul.compareTo(b.judul)); // A to Z
-        break;
-      case 'z-a':
-        filteredEvents.sort((a, b) => b.judul.compareTo(a.judul)); // Z to A
-        break;
-    }
-
-    return filteredEvents;
   }
 
   String _getEventTimeText(EventModel event) {

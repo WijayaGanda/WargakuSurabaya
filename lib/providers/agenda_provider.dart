@@ -39,8 +39,8 @@ class AgendaProvider with ChangeNotifier {
 
     try {
       _eventsList = await _apiService.getEvents(
-        bulan: bulan,
-        tahun: null, // Kosongkan tahun untuk mendapatkan data tahun terbaru
+        // bulan: null, // Kosongkan bulan untuk mendapatkan semua agenda
+        // tahun: null, // Kosongkan tahun untuk mendapatkan data tahun terbaru
         agenda: agenda ?? 'agenda_indonesia',
         kategori: kategori,
         urutan: urutan ?? _selectedUrutan,
