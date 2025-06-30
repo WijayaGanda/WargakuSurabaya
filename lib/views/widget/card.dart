@@ -39,7 +39,18 @@ class _CustomCardState extends State<CustomCard> {
               children: [
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [Image.asset(widget.logo, height: 40, width: 40)],
+                  children: [
+                    widget.logo.startsWith('http')
+                        ? Image.network(
+                          widget.logo,
+                          height: 40,
+                          width: 40,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(Icons.broken_image, size: 40);
+                          },
+                        )
+                        : Image.asset(widget.logo, height: 40, width: 40),
+                  ],
                 ),
                 const SizedBox(width: 12),
                 Expanded(

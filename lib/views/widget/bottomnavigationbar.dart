@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:responsive_navigation_bar/responsive_navigation_bar.dart';
+import 'package:pandabar/pandabar.dart';
 import 'package:wargaku/views/pages/event_page.dart';
 import 'package:wargaku/views/pages/home_page.dart';
 import 'package:wargaku/views/pages/login.dart';
 import 'package:wargaku/views/pages/pengaduan.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:android_intent_plus/android_intent.dart';
+import 'dart:io';
 
 class Bottomnavigationbar extends StatefulWidget {
   const Bottomnavigationbar({super.key});
@@ -14,61 +16,115 @@ class Bottomnavigationbar extends StatefulWidget {
 }
 
 class _BottomnavigationbarState extends State<Bottomnavigationbar> {
-  int _selectedIndex = 0;
+  String currentPageId = 'Home';
 
-  final List<Widget> _pages = const [
-    HomePage(),
-    EventPage(),
-    Pengaduan(),
-    LoginPage(),
-  ];
-
-  void changeTab(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  void openDialer() async {
+    final Uri phoneUri = Uri(scheme: 'tel', path: '081818455048');
+    if (await canLaunchUrl(phoneUri)) {
+      await launchUrl(phoneUri, mode: LaunchMode.externalApplication);
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gagal membuka dialer')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    Widget currentPage;
+
+    switch (currentPageId) {
+      case 'Home':
+        currentPage = const HomePage();
+        break;
+      case 'Agenda':
+        currentPage = const EventPage();
+        break;
+      case 'Pengaduan':
+        currentPage = const Pengaduan();
+        break;
+      case 'Pengaturan':
+        currentPage = const LoginPage();
+        break;
+      default:
+        currentPage = const HomePage();
+    }
+
     return Scaffold(
-      body: _pages[_selectedIndex],
-      // extendBody: true,
-      bottomNavigationBar: ResponsiveNavigationBar(
-        selectedIndex: _selectedIndex,
-        onTabChange: changeTab,
-        // showActiveButtonText: false,
-        textStyle: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-        ),
-        navigationBarButtons: const <NavigationBarButton>[
-          NavigationBarButton(
-            text: 'Home',
-            icon: Icons.home_filled,
-            backgroundGradient: LinearGradient(
-              colors: [Color(0xffb31536), Color.fromARGB(255, 255, 104, 154)],
-            ),
+      extendBody: true,
+      body: Padding(padding: EdgeInsets.only(bottom: 80), child: currentPage),
+      bottomNavigationBar: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          PandaBar(
+            backgroundColor: Colors.white,
+            buttonColor: Colors.grey,
+            buttonSelectedColor: const Color(0xffb31536),
+            fabIcon: const Icon(Icons.call, color: Colors.white),
+            fabColors: [
+              Color(0xffb31536),
+              const Color.fromARGB(255, 255, 104, 154),
+            ],
+            onFabButtonPressed: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (context) {
+                  return Padding(
+                    padding: const EdgeInsets.all(10.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.call, color: Colors.pink),
+                          title: const Text('Telepon 112'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            openDialer();
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+            buttonData: [
+              PandaBarButtonData(id: 'Home', icon: Icons.home, title: 'Home'),
+              PandaBarButtonData(
+                id: 'Agenda',
+                icon: Icons.event,
+                title: 'Agenda',
+              ),
+              PandaBarButtonData(
+                id: 'Pengaduan',
+                icon: Icons.chat,
+                title: 'Pengaduan',
+              ),
+              PandaBarButtonData(
+                id: 'Pengaturan',
+                icon: Icons.settings,
+                title: 'Pengaturan',
+              ),
+            ],
+            onChange: (id) {
+              setState(() {
+                currentPageId = id!;
+              });
+            },
           ),
-          NavigationBarButton(
-            text: 'Agenda',
-            icon: Icons.event,
-            backgroundGradient: LinearGradient(
-              colors: [Color(0xffb31536), Color.fromARGB(255, 255, 104, 154)],
-            ),
-          ),
-          NavigationBarButton(
-            text: 'Pengaduan',
-            icon: FontAwesomeIcons.robot,
-            backgroundGradient: LinearGradient(
-              colors: [Color(0xffb31536), Color.fromARGB(255, 255, 104, 154)],
-            ),
-          ),
-          NavigationBarButton(
-            text: 'Pengaturan',
-            icon: Icons.settings,
-            backgroundGradient: LinearGradient(
-              colors: [Color(0xffb31536), Color.fromARGB(255, 255, 104, 154)],
+          // Overlay text on FAB
+          Positioned(
+            bottom: 28,
+            child: Column(
+              children: [
+                Text(
+                  '112',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

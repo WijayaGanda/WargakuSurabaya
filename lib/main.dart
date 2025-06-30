@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wargaku/provider/app_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:wargaku/views/pages/welcome_page.dart';
 import 'package:wargaku/provider/event_provider.dart';
@@ -14,7 +15,10 @@ Future<void> main() async {
 
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => AppProvider()),
+      ],
       child: const MyApp(),
     ),
   );
