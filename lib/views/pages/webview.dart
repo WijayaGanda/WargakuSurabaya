@@ -15,6 +15,7 @@ class _EventWebViewPageState extends State<EventWebViewPage> {
   late final WebViewController _controller;
   bool isLoading = true;
   String errorMessage = '';
+  bool hasRetried = false;
 
   @override
   void initState() {
@@ -34,14 +35,34 @@ class _EventWebViewPageState extends State<EventWebViewPage> {
                 setState(() => isLoading = false);
               },
               onWebResourceError: (error) {
-                setState(() {
-                  isLoading = false;
-                  errorMessage = error.description;
-                });
+                if (!hasRetried &&
+                    error.description.contains("net::ERR_TIMED_OUT")) {
+                  // Retry sekali jika timeout
+                  hasRetried = true;
+                  Future.delayed(const Duration(milliseconds: 500), () {
+                    _controller.loadRequest(Uri.parse(widget.url));
+                  });
+                } else {
+                  setState(() {
+                    isLoading = false;
+                    errorMessage = error.description;
+                  });
+                }
               },
             ),
-          )
-          ..loadRequest(Uri.parse(widget.url));
+          );
+    Future.delayed(const Duration(milliseconds: 300), () {
+      _controller.loadRequest(Uri.parse(widget.url));
+    });
+  }
+
+  void _retryLoading() {
+    setState(() {
+      isLoading = true;
+      errorMessage = '';
+      hasRetried = false;
+    });
+    _controller.loadRequest(Uri.parse(widget.url));
   }
 
   @override
@@ -61,10 +82,20 @@ class _EventWebViewPageState extends State<EventWebViewPage> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  "Gagal memuat halaman.\n$errorMessage",
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.red),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Gagal memuat halaman.\n$errorMessage",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: _retryLoading,
+                      child: const Text("Coba Lagi"),
+                    ),
+                  ],
                 ),
               ),
             ),
