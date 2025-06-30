@@ -1,0 +1,50 @@
+class ApplicationModel {
+  final int id;
+  final String nama;
+  final String? deskripsi;
+  final String? iconUrl;
+  final String? homeUrl; // Ganti dari urlWebsite ke homeUrl
+  final int kategoriId;
+  final String? namaKategori;
+  final String visibility;
+  final int urutan;
+
+  ApplicationModel({
+    required this.id,
+    required this.nama,
+    this.deskripsi,
+    this.iconUrl,
+    this.homeUrl, // Ganti dari urlWebsite ke homeUrl
+    required this.kategoriId,
+    this.namaKategori,
+    required this.visibility,
+    required this.urutan,
+  });
+
+  factory ApplicationModel.fromJson(Map<String, dynamic> json) {
+    return ApplicationModel(
+      id: json['id'] ?? 0,
+      nama: json['name_applications'] ?? '', // Sesuai response API
+      deskripsi: json['description'],
+      iconUrl: json['image'],
+      homeUrl: json['home_url'], // Field yang benar dari API
+      kategoriId: json['application_categories_id'] ?? 0,
+      namaKategori: json['name_categories'],
+      visibility: json['visibility'] ?? 'public',
+      urutan: json['id'] ?? 0, // Fallback ke id
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name_applications': nama,
+      'description': deskripsi,
+      'image': iconUrl,
+      'home_url': homeUrl,
+      'application_categories_id': kategoriId,
+      'name_categories': namaKategori,
+      'visibility': visibility,
+    };
+  }
+}

@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'utils/app_theme.dart';
+import 'utils/constants.dart';
+import 'providers/auth_provider.dart';
+import 'providers/layanan_provider.dart';
+import 'providers/agenda_provider.dart';
+import 'services/connectivity_service.dart';
+import 'screens/splash_screen.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => LayananProvider()),
+        ChangeNotifierProvider(create: (_) => AgendaProvider()),
+      ],
+      child: MaterialApp(
+        title: AppConstants.appName,
+        theme: AppTheme.lightTheme,
+        debugShowCheckedModeBanner: false,
+        home: const AppInitializer(),
+      ),
+    );
+  }
+}
+
+// App Initializer to handle initial setup
+class AppInitializer extends StatefulWidget {
+  const AppInitializer({super.key});
+
+  @override
+  State<AppInitializer> createState() => _AppInitializerState();
+}
+
+class _AppInitializerState extends State<AppInitializer> {
+  @override
+  void initState() {
+    super.initState();
+    _initializeApp();
+  }
+
+  Future<void> _initializeApp() async {
+    // Initialize connectivity service
+    ConnectivityService().initialize();
+    
+    // Initialize auth provider with mounted check
+    if (mounted) {
+      await context.read<AuthProvider>().initializeAuth();
+    }
+    
+    // Navigate to splash screen after a brief delay with mounted check
+    if (mounted) {
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const SplashScreen()),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+        ),
+      ),
+    );
+  }
+}
