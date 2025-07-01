@@ -14,7 +14,8 @@ class BookmarkedLayananScreen extends StatefulWidget {
   const BookmarkedLayananScreen({super.key});
 
   @override
-  State<BookmarkedLayananScreen> createState() => _BookmarkedLayananScreenState();
+  State<BookmarkedLayananScreen> createState() =>
+      _BookmarkedLayananScreenState();
 }
 
 class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
@@ -66,7 +67,9 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
     }
 
     try {
-      if (url.contains('play.google.com') || uri.scheme == 'market' || uri.scheme == 'intent') {
+      if (url.contains('play.google.com') ||
+          uri.scheme == 'market' ||
+          uri.scheme == 'intent') {
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         } else {
@@ -202,7 +205,8 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
               Expanded(
                 child: ListView.separated(
                   itemCount: bookmarkedApps.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final app = bookmarkedApps[index];
                     return _buildBookmarkedAppCard(app);
@@ -312,11 +316,13 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.orange.withValues(alpha: 0.1),
+                            color:
+                                app.homeUrl != null && app.homeUrl!.isNotEmpty
+                                    ? Colors.green.withValues(alpha: 0.1)
+                                    : Colors.orange.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -325,9 +331,10 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                                 : 'Segera Hadir',
                             style: TextStyle(
                               fontSize: 12,
-                              color: app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                  ? Colors.green
-                                  : Colors.orange,
+                              color:
+                                  app.homeUrl != null && app.homeUrl!.isNotEmpty
+                                      ? Colors.green
+                                      : Colors.orange,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -335,7 +342,8 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                         if (app.namaKategori != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppTheme.primaryRed.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),

@@ -5,7 +5,7 @@ import '../utils/constants.dart';
 class BookmarkService {
   static BookmarkService? _instance;
   static BookmarkService get instance => _instance ??= BookmarkService._();
-  
+
   BookmarkService._();
 
   // Get bookmarked layanan IDs
@@ -13,9 +13,9 @@ class BookmarkService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final bookmarkedJson = prefs.getString(AppConstants.bookmarkedLayananKey);
-      
+
       if (bookmarkedJson == null) return <int>{};
-      
+
       final List<dynamic> bookmarkedList = jsonDecode(bookmarkedJson);
       return bookmarkedList.map((id) => id as int).toSet();
     } catch (e) {
@@ -66,7 +66,8 @@ class BookmarkService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final bookmarkedJson = jsonEncode(bookmarked.toList());
-      return await prefs.setString(AppConstants.bookmarkedLayananKey, bookmarkedJson);
+      return await prefs.setString(
+          AppConstants.bookmarkedLayananKey, bookmarkedJson);
     } catch (e) {
       return false;
     }
