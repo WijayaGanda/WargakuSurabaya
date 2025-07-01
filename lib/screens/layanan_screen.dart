@@ -58,9 +58,9 @@ class _LayananScreenState extends State<LayananScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              isBookmarked 
-                ? '${app.nama} ditambahkan ke bookmark'
-                : '${app.nama} dihapus dari bookmark',
+              isBookmarked
+                  ? '${app.nama} ditambahkan ke bookmark'
+                  : '${app.nama} dihapus dari bookmark',
             ),
             backgroundColor: isBookmarked ? Colors.green : Colors.orange,
             duration: const Duration(seconds: 2),
@@ -71,11 +71,13 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   void _navigateToBookmarks() {
-    Navigator.of(context).push(
+    Navigator.of(context)
+        .push(
       MaterialPageRoute(
         builder: (context) => const BookmarkedLayananScreen(),
       ),
-    ).then((_) {
+    )
+        .then((_) {
       // Refresh bookmarks when returning from bookmark screen
       _loadBookmarks();
     });
@@ -380,8 +382,8 @@ class _LayananScreenState extends State<LayananScreen> {
                           minHeight: 12,
                         ),
                         child: Text(
-                          _bookmarkedIds.length > 9 
-                              ? '9+' 
+                          _bookmarkedIds.length > 9
+                              ? '9+'
                               : _bookmarkedIds.length.toString(),
                           style: const TextStyle(
                             color: Colors.white,
@@ -632,7 +634,8 @@ class _LayananScreenState extends State<LayananScreen> {
                                   size: 20,
                                 );
                               },
-                              loadingBuilder: (context, child, loadingProgress) {
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
                                 if (loadingProgress == null) return child;
                                 return const SizedBox(
                                   width: 20,
@@ -879,7 +882,7 @@ class _LayananScreenState extends State<LayananScreen> {
                   padding: const EdgeInsets.all(6),
                   margin: const EdgeInsets.only(left: 4),
                   decoration: BoxDecoration(
-                    color: isBookmarked 
+                    color: isBookmarked
                         ? AppTheme.primaryRed.withValues(alpha: 0.1)
                         : AppTheme.lightGrey,
                     borderRadius: BorderRadius.circular(6),
