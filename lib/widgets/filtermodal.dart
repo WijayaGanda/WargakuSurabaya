@@ -77,7 +77,7 @@ class _FilterModalState extends State<FilterModal> {
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
-              runSpacing: 4,
+              runSpacing: 6,
               children: [
                 FilterChip(
                   label: const Text("Semua"),
@@ -199,7 +199,7 @@ class _FilterModalState extends State<FilterModal> {
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffb31536),
+                      backgroundColor: Color(0xffb31536),
                     ),
                     icon: const Icon(Icons.check, color: Colors.white),
                     label: const Text(
