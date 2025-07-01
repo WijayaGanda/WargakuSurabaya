@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../utils/app_theme.dart';
@@ -165,13 +166,55 @@ class _WebViewScreenState extends State<WebViewScreen> {
     if (await _controller.canGoBack()) {
       _controller.goBack();
     } else {
-      Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
   void _goForward() async {
     if (await _controller.canGoForward()) {
       _controller.goForward();
+    }
+  }
+
+  void _shareUrl() async {
+    try {
+      // Get current URL from webview
+      final currentUrl = await _controller.currentUrl();
+      final urlToShare = currentUrl ?? widget.url;
+
+      // Copy to clipboard
+      await Clipboard.setData(ClipboardData(text: urlToShare));
+
+      if (mounted) {
+        // Show snackbar confirmation
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('URL disalin ke clipboard: $urlToShare'),
+            backgroundColor: AppTheme.primaryRed,
+            duration: const Duration(seconds: 2),
+            action: SnackBarAction(
+              label: 'Tutup',
+              textColor: AppTheme.white,
+              onPressed: () {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              },
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      developer.log('Error sharing URL: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal menyalin URL'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     }
   }
 
@@ -209,7 +252,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
                   _launchExternalUrl(widget.url);
                   break;
                 case 'share':
-                  // TODO: Implement share functionality
+                  _shareUrl();
                   break;
               }
             },
