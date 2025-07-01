@@ -4,6 +4,7 @@ import 'package:wargakuv3/providers/agenda_provider.dart';
 import 'package:wargakuv3/screens/webview_screen.dart';
 import 'package:wargakuv3/widgets/filtermodal.dart';
 import 'package:intl/intl.dart';
+import '../utils/app_theme.dart';
 
 class AgendaScreen extends StatefulWidget {
   const AgendaScreen({super.key});
@@ -112,43 +113,48 @@ class _EventPageState extends State<AgendaScreen> {
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.all(20),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Layanan Digital',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Agenda Kota',
+                      style: TextStyle(
+                        color: AppTheme.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Pemerintah Kota Surabaya',
+                      style: TextStyle(
+                        color: AppTheme.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w300,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 4),
-                Text(
-                  'Pemerintah Kota Surabaya',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w300,
-                  ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.apps_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
+                child: const Icon(
+                  Icons.event_note,
+                  color: AppTheme.white,
+                  size: 24,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -157,19 +163,24 @@ class _EventPageState extends State<AgendaScreen> {
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(20),
       child: Row(
         children: [
           Expanded(
             child: TextField(
               decoration: InputDecoration(
-                hintText: "Cari Agenda",
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                hintText: 'Cari agenda...',
+                hintStyle: const TextStyle(color: AppTheme.grey),
+                prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
                 filled: true,
-                fillColor: Colors.grey[200],
+                fillColor: AppTheme.lightGrey,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
               ),
               onChanged: (value) => setState(
@@ -178,9 +189,15 @@ class _EventPageState extends State<AgendaScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => _showFilterModal(context),
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.lightGrey,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.filter_list, color: AppTheme.grey),
+              onPressed: () => _showFilterModal(context),
+            ),
           ),
         ],
       ),
@@ -221,7 +238,7 @@ class _EventPageState extends State<AgendaScreen> {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Colors.red, Colors.pink],
+            colors: [AppTheme.primaryRed, AppTheme.primaryPink],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -284,9 +301,9 @@ class _EventPageState extends State<AgendaScreen> {
                                     ),
                                     child: Card(
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
-                                      elevation: 4,
+                                      elevation: 5,
                                       margin: const EdgeInsets.only(bottom: 16),
                                       child: Column(
                                         crossAxisAlignment:
