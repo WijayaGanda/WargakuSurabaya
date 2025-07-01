@@ -237,8 +237,37 @@ class _EventPageState extends State<AgendaScreen> {
     final paginated = filtered.take(_currentMax).toList();
 
     if (provider.isLoading && provider.events.isEmpty) {
-      return const Scaffold(
-        body: LoadingWidget(message: "Memuat agenda..."),
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppTheme.primaryRed, AppTheme.primaryPink],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                Expanded(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(30),
+                        topRight: Radius.circular(30),
+                      ),
+                    ),
+                    child: const Center(
+                      child: LoadingWidget(message: "Memuat agenda..."),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
