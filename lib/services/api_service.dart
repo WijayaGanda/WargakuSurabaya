@@ -9,12 +9,12 @@ import '../utils/constants.dart';
 
 class ApiService {
   static const String _baseUrl = AppConstants.baseUrl;
-  
+
   // Headers default
   Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  };
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
 
   // Headers dengan token untuk authenticated requests
 
@@ -25,12 +25,12 @@ class ApiService {
   }) async {
     try {
       String url = '$_baseUrl${AppConstants.kategoriApplicationsEndpoint}';
-      
+
       // Build query parameters
       Map<String, String> queryParams = {};
       if (id != null) queryParams['id'] = id.toString();
       if (urutan != null) queryParams['urutan'] = urutan;
-      
+
       if (queryParams.isNotEmpty) {
         url += '?${Uri(queryParameters: queryParams).query}';
       }
@@ -42,7 +42,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
-        
+
         // Handle different response formats
         List<dynamic> kategoriList = [];
         if (data is Map<String, dynamic> && data.containsKey('data')) {
@@ -53,10 +53,13 @@ class ApiService {
         } else if (data is List) {
           kategoriList = data;
         }
-        
-        return kategoriList.map((json) => KategoriModel.fromJson(json)).toList();
+
+        return kategoriList
+            .map((json) => KategoriModel.fromJson(json))
+            .toList();
       } else {
-        throw Exception('Failed to load kategori applications: ${response.statusCode}');
+        throw Exception(
+            'Failed to load kategori applications: ${response.statusCode}');
       }
     } catch (e) {
       throw Exception('Error fetching kategori applications: $e');
@@ -73,17 +76,20 @@ class ApiService {
   }) async {
     try {
       String url = '$_baseUrl${AppConstants.applicationsEndpoint}';
-      
+
       // Build query parameters
       Map<String, String> queryParams = {};
       if (applicationCategoriesId != null) {
-        queryParams['application_categories_id'] = applicationCategoriesId.toString();
+        queryParams['application_categories_id'] =
+            applicationCategoriesId.toString();
       }
-      if (nameCategories != null) queryParams['name_categories'] = nameCategories;
-      if (nameApplications != null) queryParams['name_applications'] = nameApplications;
+      if (nameCategories != null)
+        queryParams['name_categories'] = nameCategories;
+      if (nameApplications != null)
+        queryParams['name_applications'] = nameApplications;
       if (visibility != null) queryParams['visibility'] = visibility;
       if (urutan != null) queryParams['urutan'] = urutan;
-      
+
       if (queryParams.isNotEmpty) {
         url += '?${Uri(queryParameters: queryParams).query}';
       }
@@ -95,7 +101,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
-        
+
         // Handle different response formats
         List<dynamic> applicationsList = [];
         if (data is Map<String, dynamic> && data.containsKey('data')) {
@@ -106,8 +112,10 @@ class ApiService {
         } else if (data is List) {
           applicationsList = data;
         }
-        
-        return applicationsList.map((json) => ApplicationModel.fromJson(json)).toList();
+
+        return applicationsList
+            .map((json) => ApplicationModel.fromJson(json))
+            .toList();
       } else {
         throw Exception('Failed to load applications: ${response.statusCode}');
       }
@@ -117,7 +125,7 @@ class ApiService {
   }
 
   // === EVENTS/AGENDA ===
-  Future<List<EventModel>> getEvents({
+  Future<List<Event>> getEvents({
     int? bulan,
     int? tahun,
     String? agenda,
@@ -126,7 +134,7 @@ class ApiService {
   }) async {
     try {
       String url = '$_baseUrl${AppConstants.eventsEndpoint}';
-      
+
       // Build query parameters
       Map<String, String> queryParams = {};
       if (bulan != null) queryParams['bulan'] = bulan.toString();
@@ -134,10 +142,10 @@ class ApiService {
       if (agenda != null) queryParams['agenda'] = agenda;
       if (kategori != null) queryParams['kategori'] = kategori;
       if (urutan != null) queryParams['urutan'] = urutan;
-      
+
       // Default agenda to 'agenda_indonesia' if not specified
       if (agenda == null) queryParams['agenda'] = 'agenda_indonesia';
-      
+
       if (queryParams.isNotEmpty) {
         url += '?${Uri(queryParameters: queryParams).query}';
       }
@@ -149,7 +157,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
-        
+
         // Handle different response formats
         List<dynamic> eventsList = [];
         if (data is Map<String, dynamic> && data.containsKey('data')) {
@@ -160,8 +168,8 @@ class ApiService {
         } else if (data is List) {
           eventsList = data;
         }
-        
-        return eventsList.map((json) => EventModel.fromJson(json)).toList();
+
+        return eventsList.map((json) => Event.fromJson(json)).toList();
       } else {
         throw Exception('Failed to load events: ${response.statusCode}');
       }
@@ -171,18 +179,18 @@ class ApiService {
   }
 
   // === KATEGORI EVENTS ===
-  Future<List<KategoriEventModel>> getKategoriEvents({
+  Future<List<Kategori>> getKategoriEvents({
     int? idCategoryEvent,
   }) async {
     try {
       String url = '$_baseUrl${AppConstants.kategoriEventsEndpoint}';
-      
+
       // Build query parameters
       Map<String, String> queryParams = {};
       if (idCategoryEvent != null) {
         queryParams['id_category_event'] = idCategoryEvent.toString();
       }
-      
+
       if (queryParams.isNotEmpty) {
         url += '?${Uri(queryParameters: queryParams).query}';
       }
@@ -194,7 +202,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
-        
+
         // Handle different response formats
         List<dynamic> kategoriList = [];
         if (data is Map<String, dynamic> && data.containsKey('data')) {
@@ -205,10 +213,11 @@ class ApiService {
         } else if (data is List) {
           kategoriList = data;
         }
-        
-        return kategoriList.map((json) => KategoriEventModel.fromJson(json)).toList();
+
+        return kategoriList.map((json) => Kategori.fromJson(json)).toList();
       } else {
-        throw Exception('Failed to load kategori events: ${response.statusCode}');
+        throw Exception(
+            'Failed to load kategori events: ${response.statusCode}');
       }
     } catch (e) {
       throw Exception('Error fetching kategori events: $e');
@@ -220,9 +229,10 @@ class ApiService {
     try {
       // Simulate API delay
       await Future.delayed(const Duration(seconds: 2));
-      
+
       // Check dummy credentials
-      if (nikOrEmail == AppConstants.dummyNik && password == AppConstants.dummyPassword) {
+      if (nikOrEmail == AppConstants.dummyNik &&
+          password == AppConstants.dummyPassword) {
         // Return dummy success response
         return {
           'success': true,
@@ -254,7 +264,7 @@ class ApiService {
     try {
       // Untuk sekarang return dummy data
       await Future.delayed(const Duration(seconds: 1));
-      
+
       return UserModel.fromJson({
         'nik': AppConstants.dummyNik,
         'nama': 'Admin Warga Surabaya',
@@ -271,11 +281,12 @@ class ApiService {
   }
 
   // === UPDATE USER PROFILE ===
-  Future<bool> updateUserProfile(String token, Map<String, dynamic> userData) async {
+  Future<bool> updateUserProfile(
+      String token, Map<String, dynamic> userData) async {
     try {
       // Simulate API delay
       await Future.delayed(const Duration(seconds: 1));
-      
+
       // For now, always return success
       return true;
     } catch (e) {

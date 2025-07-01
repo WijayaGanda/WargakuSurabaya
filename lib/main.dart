@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'utils/app_theme.dart';
 import 'utils/constants.dart';
 import 'providers/auth_provider.dart';
@@ -8,7 +9,11 @@ import 'providers/agenda_provider.dart';
 import 'services/connectivity_service.dart';
 import 'screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting(
+      'id', null);
+
   runApp(const MyApp());
 }
 
@@ -33,7 +38,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// App Initializer to handle initial setup
 class AppInitializer extends StatefulWidget {
   const AppInitializer({super.key});
 
@@ -49,18 +53,15 @@ class _AppInitializerState extends State<AppInitializer> {
   }
 
   Future<void> _initializeApp() async {
-    // Initialize connectivity service
     ConnectivityService().initialize();
-    
-    // Initialize auth provider with mounted check
+
     if (mounted) {
       await context.read<AuthProvider>().initializeAuth();
     }
-    
-    // Navigate to splash screen after a brief delay with mounted check
+
     if (mounted) {
       await Future.delayed(const Duration(milliseconds: 500));
-      
+
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const SplashScreen()),
