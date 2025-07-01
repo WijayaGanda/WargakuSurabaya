@@ -199,7 +199,7 @@ class _FilterModalState extends State<FilterModal> {
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xffb31536),
+                      backgroundColor: const Color(0xffb31536),
                     ),
                     icon: const Icon(Icons.check, color: Colors.white),
                     label: const Text(
