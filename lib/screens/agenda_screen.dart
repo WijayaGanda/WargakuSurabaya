@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wargakuv3/providers/agenda_provider.dart';
 import 'package:wargakuv3/screens/webview_screen.dart';
+import 'package:wargakuv3/widgets/empty_widget.dart';
 import 'package:wargakuv3/widgets/filtermodal.dart';
 import 'package:intl/intl.dart';
+import 'package:wargakuv3/widgets/loading_widget.dart';
 import '../utils/app_theme.dart';
 
 class AgendaScreen extends StatefulWidget {
@@ -32,8 +34,8 @@ class _EventPageState extends State<AgendaScreen> {
   void initState() {
     super.initState();
     final provider = Provider.of<AgendaProvider>(context, listen: false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      provider.fetchEvents();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await provider.fetchEvents(isRefresh: true); // Selalu refresh data
       provider.fetchKategories();
     });
 
@@ -234,6 +236,12 @@ class _EventPageState extends State<AgendaScreen> {
 
     final paginated = filtered.take(_currentMax).toList();
 
+    if (provider.isLoading && provider.events.isEmpty) {
+      return const Scaffold(
+        body: LoadingWidget(message: "Memuat agenda..."),
+      );
+    }
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -260,157 +268,192 @@ class _EventPageState extends State<AgendaScreen> {
                     children: [
                       if (_showFilter) _buildSearchBar(),
                       Expanded(
-                        child: paginated.isEmpty
-                            ? const Center(child: Text("Tidak ada event."))
-                            : ListView.builder(
-                                controller: _scrollController,
-                                itemCount:
-                                    paginated.length + (_isLoadingMore ? 1 : 0),
-                                padding: const EdgeInsets.all(12),
-                                itemBuilder: (context, index) {
-                                  if (index == paginated.length) {
-                                    return const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        vertical: 16.0,
-                                      ),
-                                      child: Center(
-                                        child: CircularProgressIndicator(),
-                                      ),
-                                    );
-                                  }
+                        child: RefreshIndicator(
+                          onRefresh: () async {
+                            await Provider.of<AgendaProvider>(context,
+                                    listen: false)
+                                .fetchEvents(isRefresh: true);
+                          },
+                          child: paginated.isEmpty
+                              ? EmptyWidget(
+                                  message: "Tidak ada agenda ditemukan.",
+                                  icon: Icons.event_busy,
+                                  actionText: "Muat Ulang",
+                                  onAction: () async {
+                                    await Provider.of<AgendaProvider>(context,
+                                            listen: false)
+                                        .fetchEvents(isRefresh: true);
+                                    setState(() {
+                                      _currentMax = _itemsPerPage;
+                                      expandedStates.clear();
+                                    });
+                                  },
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                  child: ListView.builder(
+                                    controller: _scrollController,
+                                    itemCount: paginated.length +
+                                        (_isLoadingMore ? 1 : 0),
+                                    padding: const EdgeInsets.all(12),
+                                    itemBuilder: (context, index) {
+                                      if (index == paginated.length) {
+                                        return const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 16.0,
+                                          ),
+                                          child: Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        );
+                                      }
 
-                                  final event = paginated[index];
-                                  final isExpanded =
-                                      expandedStates[index] ?? false;
-                                  final shouldTrim =
-                                      (event.deskripsi ?? '').length >
-                                          maxLength;
-                                  final displayText = shouldTrim && !isExpanded
-                                      ? '${event.deskripsi!.substring(0, maxLength)}...'
-                                      : event.deskripsi ?? '-';
+                                      final event = paginated[index];
+                                      final isExpanded =
+                                          expandedStates[index] ?? false;
+                                      final shouldTrim =
+                                          (event.deskripsi ?? '').length >
+                                              maxLength;
+                                      final displayText = shouldTrim &&
+                                              !isExpanded
+                                          ? '${event.deskripsi!.substring(0, maxLength)}...'
+                                          : event.deskripsi ?? '-';
 
-                                  return GestureDetector(
-                                    onTap: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => WebViewScreen(
-                                          url: event.link,
-                                          title: event.nama,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Card(
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      elevation: 5,
-                                      margin: const EdgeInsets.only(bottom: 16),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          ClipRRect(
-                                            borderRadius:
-                                                const BorderRadius.vertical(
-                                              top: Radius.circular(16),
+                                      return GestureDetector(
+                                        onTap: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => WebViewScreen(
+                                              url: event.link,
+                                              title: event.nama,
                                             ),
-                                            child: Image.network(
-                                              event.thumbnail,
-                                              height: 140,
-                                              width: double.infinity,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) {
-                                                return Image.asset(
-                                                  'assets/images/nopict.jpg',
+                                          ),
+                                        ),
+                                        child: Card(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          elevation: 5,
+                                          margin:
+                                              const EdgeInsets.only(bottom: 16),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              ClipRRect(
+                                                borderRadius:
+                                                    const BorderRadius.vertical(
+                                                  top: Radius.circular(16),
+                                                ),
+                                                child: Image.network(
+                                                  event.thumbnail,
                                                   height: 140,
                                                   width: double.infinity,
                                                   fit: BoxFit.cover,
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.all(12.0),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  event.nama,
-                                                  style: const TextStyle(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
+                                                  errorBuilder: (_, __, ___) {
+                                                    return Image.asset(
+                                                      'assets/images/nopict.jpg',
+                                                      height: 140,
+                                                      width: double.infinity,
+                                                      fit: BoxFit.cover,
+                                                    );
+                                                  },
                                                 ),
-                                                const SizedBox(height: 6),
-                                                Row(
+                                              ),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.all(12.0),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   children: [
-                                                    const Icon(
-                                                      Icons.location_on,
-                                                      size: 16,
-                                                      color: Colors.grey,
+                                                    Text(
+                                                      event.nama,
+                                                      style: const TextStyle(
+                                                        fontSize: 18,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
                                                     ),
-                                                    const SizedBox(width: 4),
-                                                    Expanded(
-                                                      child: Text(
-                                                        event.address,
-                                                        style: const TextStyle(
-                                                          fontSize: 13,
+                                                    const SizedBox(height: 6),
+                                                    Row(
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.location_on,
+                                                          size: 16,
                                                           color: Colors.grey,
                                                         ),
-                                                      ),
+                                                        const SizedBox(
+                                                            width: 4),
+                                                        Expanded(
+                                                          child: Text(
+                                                            event.address,
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 13,
+                                                              color:
+                                                                  Colors.grey,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.calendar_today,
-                                                      size: 16,
-                                                      color: Colors.grey,
+                                                    const SizedBox(height: 6),
+                                                    Row(
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.calendar_today,
+                                                          size: 16,
+                                                          color: Colors.grey,
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 4),
+                                                        Text(
+                                                          formatDate(
+                                                              event.startDate),
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 13,
+                                                            color: Colors.grey,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
-                                                    const SizedBox(width: 4),
+                                                    const SizedBox(height: 10),
                                                     Text(
-                                                      formatDate(
-                                                          event.startDate),
+                                                      displayText,
                                                       style: const TextStyle(
-                                                        fontSize: 13,
-                                                        color: Colors.grey,
+                                                        fontSize: 14,
                                                       ),
                                                     ),
+                                                    if (shouldTrim)
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          setState(() {
+                                                            expandedStates[
+                                                                    index] =
+                                                                !isExpanded;
+                                                          });
+                                                        },
+                                                        child: Text(
+                                                          isExpanded
+                                                              ? "Read Less"
+                                                              : "Read More",
+                                                        ),
+                                                      ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 10),
-                                                Text(
-                                                  displayText,
-                                                  style: const TextStyle(
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                                if (shouldTrim)
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      setState(() {
-                                                        expandedStates[index] =
-                                                            !isExpanded;
-                                                      });
-                                                    },
-                                                    child: Text(
-                                                      isExpanded
-                                                          ? "Read Less"
-                                                          : "Read More",
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                        ),
                       ),
                     ],
                   ),
