@@ -13,17 +13,27 @@ class AgendaProvider with ChangeNotifier {
   List<Kategori> get kategories => _kategories;
   bool get isLoading => _isLoading;
 
-  Future<void> fetchEvents() async {
+  Future<void> fetchEvents({bool isRefresh = false}) async {
+    if (isRefresh) {
+      _events = []; // KOSONGKAN data saat refresh
+    }
+
     _isLoading = true;
     notifyListeners();
 
-    final response = await http.get(
-      Uri.parse("https://api-mc.surabaya.go.id/api/wargaku/events"),
-    );
-    if (response.statusCode == 200) {
-      final List data = json.decode(response.body)['data'];
-      _events = data.map((e) => Event.fromJson(e)).toList();
+    try {
+      final response = await http.get(
+        Uri.parse("https://api-mc.surabaya.go.id/api/wargaku/events"),
+      );
+
+      if (response.statusCode == 200) {
+        final List data = json.decode(response.body)['data'];
+        _events = data.map((e) => Event.fromJson(e)).toList();
+      }
+    } catch (e) {
+      // Optional: Handle error
     }
+
     _isLoading = false;
     notifyListeners();
   }
