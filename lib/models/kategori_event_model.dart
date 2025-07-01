@@ -1,31 +1,13 @@
-class KategoriEventModel {
-  final int idCategoryEvent;
-  final String uuidCategoryEvent;
-  final String namaCategoryEvent;
+class Kategori {
+  final String id;
+  final String nama;
 
-  KategoriEventModel({
-    required this.idCategoryEvent,
-    required this.uuidCategoryEvent,
-    required this.namaCategoryEvent,
-  });
+  Kategori({required this.id, required this.nama});
 
-  factory KategoriEventModel.fromJson(Map<String, dynamic> json) {
-    return KategoriEventModel(
-      idCategoryEvent: json['id_category_event'] ?? 0,
-      uuidCategoryEvent: json['uuid_category_event'] ?? '',
-      namaCategoryEvent: json['nama_category_event'] ?? '',
+  factory Kategori.fromJson(Map<String, dynamic> json) {
+    return Kategori(
+      id: json['id_category_event'].toString(),
+      nama: json['nama_category_event'],
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id_category_event': idCategoryEvent,
-      'uuid_category_event': uuidCategoryEvent,
-      'nama_category_event': namaCategoryEvent,
-    };
-  }
-
-  // Helper getters for backward compatibility
-  int get id => idCategoryEvent;
-  String get nama => namaCategoryEvent;
 }
