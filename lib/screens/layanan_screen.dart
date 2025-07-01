@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../utils/app_theme.dart';
+import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
 import '../models/kategori_model.dart';
 import '../models/application_model.dart';
@@ -40,6 +41,18 @@ class _LayananScreenState extends State<LayananScreen> {
     await _loadData();
   }
 
+  String _getImageUrl(String? imagePath) {
+    if (imagePath == null || imagePath.isEmpty) {
+      return '';
+    }
+    // Jika sudah URL lengkap, return as is
+    if (imagePath.startsWith('http')) {
+      return imagePath;
+    }
+    // Jika hanya path, tambahkan base URL
+    return '${AppConstants.imageBaseUrl}/$imagePath';
+  }
+
   void _openApplication(ApplicationModel app) async {
     final url = app.homeUrl;
     if (url == null || url.isEmpty) {
@@ -67,14 +80,16 @@ class _LayananScreenState extends State<LayananScreen> {
 
     try {
       // Cek apakah ini URL Play Store
-      if (url.contains('play.google.com') || uri.scheme == 'market' || uri.scheme == 'intent') {
+      if (url.contains('play.google.com') ||
+          uri.scheme == 'market' ||
+          uri.scheme == 'intent') {
         // Buka di Play Store
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         } else {
           throw Exception('Tidak dapat membuka Play Store');
         }
-      } 
+      }
       // Cek apakah ini URL web
       else if (uri.scheme == 'http' || uri.scheme == 'https') {
         // Buka di WebView
@@ -86,7 +101,7 @@ class _LayananScreenState extends State<LayananScreen> {
             ),
           ),
         );
-      } 
+      }
       // URL lainnya coba buka eksternal
       else {
         if (await canLaunchUrl(uri)) {
@@ -290,7 +305,7 @@ class _LayananScreenState extends State<LayananScreen> {
       if (_selectedCategoryId != null) {
         return app.kategoriId == _selectedCategoryId;
       }
-      
+
       // Jika tidak ada kategori dipilih, filter berdasarkan search query
       return _searchQuery.isEmpty ||
           app.nama.toLowerCase().contains(_searchQuery) ||
@@ -332,7 +347,8 @@ class _LayananScreenState extends State<LayananScreen> {
                         }
                       },
                       backgroundColor: _selectedCategoryId == null
-                          ? AppTheme.primaryRed.withValues(alpha: 26) // 0.1 * 255 ≈ 26
+                          ? AppTheme.primaryRed
+                              .withValues(alpha: 26) // 0.1 * 255 ≈ 26
                           : AppTheme.white,
                       selectedColor: AppTheme.primaryRed.withValues(alpha: 26),
                       label: const Text('Semua Layanan'),
@@ -367,7 +383,8 @@ class _LayananScreenState extends State<LayananScreen> {
                         backgroundColor: _selectedCategoryId == kategori.id
                             ? AppTheme.primaryRed.withValues(alpha: 26)
                             : AppTheme.white,
-                        selectedColor: AppTheme.primaryRed.withValues(alpha: 26),
+                        selectedColor:
+                            AppTheme.primaryRed.withValues(alpha: 26),
                         label: Text(kategori.nama),
                         labelStyle: TextStyle(
                           color: _selectedCategoryId == kategori.id
@@ -463,6 +480,8 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   Widget _buildQuickAccessCard(ApplicationModel app) {
+    final imageUrl = _getImageUrl(app.iconUrl);
+
     return InkWell(
       onTap: () => _openApplication(app),
       child: Container(
@@ -482,10 +501,48 @@ class _LayananScreenState extends State<LayananScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.app_registration,
-                color: AppTheme.white,
-                size: 20,
+              // Icon dengan fallback
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          width: 32,
+                          height: 32,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.app_registration,
+                              color: AppTheme.white,
+                              size: 20,
+                            );
+                          },
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppTheme.white),
+                              ),
+                            );
+                          },
+                        )
+                      : const Icon(
+                          Icons.app_registration,
+                          color: AppTheme.white,
+                          size: 20,
+                        ),
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -520,6 +577,8 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   Widget _buildApplicationCard(ApplicationModel app) {
+    final imageUrl = _getImageUrl(app.iconUrl);
+
     return InkWell(
       onTap: () => _openApplication(app),
       child: Container(
@@ -542,17 +601,66 @@ class _LayananScreenState extends State<LayananScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
+              // Icon Container dengan gambar dari API
               Container(
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  gradient: AppTheme.primaryGradient,
+                  gradient: imageUrl.isEmpty ? AppTheme.primaryGradient : null,
+                  color: imageUrl.isNotEmpty ? AppTheme.lightGrey : null,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.app_registration,
-                  color: AppTheme.white,
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                gradient: AppTheme.primaryGradient,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.app_registration,
+                                color: AppTheme.white,
+                                size: 24,
+                              ),
+                            );
+                          },
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppTheme.lightGrey,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        AppTheme.primaryRed),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                      : const Icon(
+                          Icons.app_registration,
+                          color: AppTheme.white,
+                          size: 24,
+                        ),
                 ),
               ),
               const SizedBox(width: 16),
