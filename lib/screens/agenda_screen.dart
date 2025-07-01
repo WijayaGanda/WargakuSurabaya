@@ -193,11 +193,12 @@ class _EventPageState extends State<AgendaScreen> {
           const SizedBox(width: 8),
           Container(
             decoration: BoxDecoration(
+              gradient: AppTheme.primaryGradient,
               color: AppTheme.lightGrey,
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: const Icon(Icons.filter_list, color: AppTheme.grey),
+              icon: const Icon(Icons.filter_list, color: AppTheme.white),
               onPressed: () => _showFilterModal(context),
             ),
           ),
@@ -324,21 +325,53 @@ class _EventPageState extends State<AgendaScreen> {
                                   child: ListView.builder(
                                     controller: _scrollController,
                                     itemCount: paginated.length +
-                                        (_isLoadingMore ? 1 : 0),
+                                        1 +
+                                        (_isLoadingMore
+                                            ? 1
+                                            : 0), // +1 untuk jumlah agenda, +1 jika loading
                                     padding: const EdgeInsets.all(12),
                                     itemBuilder: (context, index) {
-                                      if (index == paginated.length) {
-                                        return const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            vertical: 16.0,
-                                          ),
-                                          child: Center(
-                                            child: CircularProgressIndicator(),
+                                      if (index == 0) {
+                                        // Jumlah agenda di bawah search bar
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                              bottom: 12.0, left: 4, right: 4),
+                                          child: Row(
+                                            children: [
+                                              const Expanded(
+                                                child: Text(
+                                                  'Daftar Agenda',
+                                                  style: TextStyle(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppTheme.darkGrey,
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                '${filtered.length} agenda',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  color: AppTheme.grey,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         );
                                       }
+                                      if (_isLoadingMore &&
+                                          index == paginated.length + 1) {
+                                        return const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                              vertical: 16.0),
+                                          child: Center(
+                                              child:
+                                                  CircularProgressIndicator()),
+                                        );
+                                      }
+                                      final event = paginated[index -
+                                          1]; // -1 karena header jumlah agenda
 
-                                      final event = paginated[index];
                                       final isExpanded =
                                           expandedStates[index] ?? false;
                                       final shouldTrim =
