@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
+import '../widgets/app_header.dart';
 import 'login_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
@@ -19,7 +20,11 @@ class ProfilScreen extends StatelessWidget {
           child: Column(
             children: [
               // Header
-              _buildHeader(),
+              const AppHeader(
+                title: 'Profil Saya',
+                subtitle: 'Kelola informasi pribadi Anda',
+                showBookmark: true,
+              ),
 
               // Content
               Expanded(
@@ -51,52 +56,6 @@ class ProfilScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Profil Saya',
-                  style: TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Kelola informasi pribadi Anda',
-                  style: TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w300,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: AppTheme.white,
-              size: 24,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:wargakuv3/widgets/empty_widget.dart';
 import 'package:wargakuv3/widgets/filtermodal.dart';
 import 'package:intl/intl.dart';
 import 'package:wargakuv3/widgets/loading_widget.dart';
+import 'package:wargakuv3/widgets/app_header.dart';
 import '../utils/app_theme.dart';
 
 class AgendaScreen extends StatefulWidget {
@@ -112,57 +113,6 @@ class _EventPageState extends State<AgendaScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Agenda Kota',
-                      style: TextStyle(
-                        color: AppTheme.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Pemerintah Kota Surabaya',
-                      style: TextStyle(
-                        color: AppTheme.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.event_note,
-                  color: AppTheme.white,
-                  size: 24,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -250,7 +200,11 @@ class _EventPageState extends State<AgendaScreen> {
           child: SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
+                const AppHeader(
+                  title: 'Agenda Kota',
+                  subtitle: 'Pemerintah Kota Surabaya',
+                  showBookmark: true,
+                ),
                 Expanded(
                   child: Container(
                     decoration: const BoxDecoration(
@@ -284,7 +238,11 @@ class _EventPageState extends State<AgendaScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              _buildHeader(),
+              const AppHeader(
+                title: 'Agenda Kota',
+                subtitle: 'Pemerintah Kota Surabaya',
+                showBookmark: true,
+              ),
               Expanded(
                 child: Container(
                   decoration: const BoxDecoration(

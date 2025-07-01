@@ -10,8 +10,8 @@ import '../services/bookmark_service.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/error_widget.dart';
 import '../widgets/empty_widget.dart';
+import '../widgets/app_header.dart';
 import 'webview_screen.dart';
-import 'bookmarked_layanan_screen.dart';
 
 class LayananScreen extends StatefulWidget {
   const LayananScreen({super.key});
@@ -68,19 +68,6 @@ class _LayananScreenState extends State<LayananScreen> {
         );
       }
     }
-  }
-
-  void _navigateToBookmarks() {
-    Navigator.of(context)
-        .push(
-      MaterialPageRoute(
-        builder: (context) => const BookmarkedLayananScreen(),
-      ),
-    )
-        .then((_) {
-      // Refresh bookmarks when returning from bookmark screen
-      _loadBookmarks();
-    });
   }
 
   Future<void> _onRefresh() async {
@@ -186,7 +173,11 @@ class _LayananScreenState extends State<LayananScreen> {
           child: Column(
             children: [
               // Header
-              _buildHeader(),
+              const AppHeader(
+                title: 'Layanan Digital',
+                subtitle: 'Pemerintah Kota Surabaya',
+                showBookmark: true,
+              ),
 
               // Content
               Expanded(
@@ -250,156 +241,45 @@ class _LayananScreenState extends State<LayananScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Layanan Digital',
-                      style: TextStyle(
-                        color: AppTheme.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Pemerintah Kota Surabaya',
-                      style: TextStyle(
-                        color: AppTheme.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.apps_rounded,
-                  color: AppTheme.white,
-                  size: 24,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchBar() {
     return Container(
       padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value.toLowerCase();
-                  // Reset kategori yang dipilih ketika melakukan pencarian
-                  if (_searchQuery.isNotEmpty) {
-                    _selectedCategoryId = null;
-                  }
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Cari layanan...',
-                hintStyle: const TextStyle(color: AppTheme.grey),
-                prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: AppTheme.grey),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                            _selectedCategoryId = null;
-                          });
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: AppTheme.lightGrey,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-            ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value.toLowerCase();
+            // Reset kategori yang dipilih ketika melakukan pencarian
+            if (_searchQuery.isNotEmpty) {
+              _selectedCategoryId = null;
+            }
+          });
+        },
+        decoration: InputDecoration(
+          hintText: 'Cari layanan...',
+          hintStyle: const TextStyle(color: AppTheme.grey),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, color: AppTheme.grey),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {
+                      _searchQuery = '';
+                      _selectedCategoryId = null;
+                    });
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: AppTheme.lightGrey,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-          const SizedBox(width: 12),
-          Container(
-            decoration: BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primaryRed.withValues(alpha: 0.3),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: IconButton(
-              onPressed: _navigateToBookmarks,
-              icon: Stack(
-                children: [
-                  const Icon(
-                    Icons.bookmark_outline,
-                    color: AppTheme.white,
-                    size: 24,
-                  ),
-                  if (_bookmarkedIds.isNotEmpty)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 12,
-                          minHeight: 12,
-                        ),
-                        child: Text(
-                          _bookmarkedIds.length > 9
-                              ? '9+'
-                              : _bookmarkedIds.length.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              tooltip: 'Layanan Tersimpan',
-            ),
-          ),
-        ],
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
       ),
     );
   }
