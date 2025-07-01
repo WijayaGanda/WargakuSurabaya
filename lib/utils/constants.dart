@@ -22,6 +22,7 @@ class AppConstants {
   static const String tokenKey = 'auth_token';
   static const String isLoggedInKey = 'is_logged_in';
   static const String userDataKey = 'user_data';
+  static const String bookmarkedLayananKey = 'bookmarked_layanan';
 
   // Messages
   static const String noInternetMessage =
