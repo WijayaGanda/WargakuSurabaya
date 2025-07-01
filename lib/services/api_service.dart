@@ -83,12 +83,18 @@ class ApiService {
         queryParams['application_categories_id'] =
             applicationCategoriesId.toString();
       }
-      if (nameCategories != null)
+      if (nameCategories != null) {
         queryParams['name_categories'] = nameCategories;
-      if (nameApplications != null)
+      }
+      if (nameApplications != null) {
         queryParams['name_applications'] = nameApplications;
-      if (visibility != null) queryParams['visibility'] = visibility;
-      if (urutan != null) queryParams['urutan'] = urutan;
+      }
+      if (visibility != null) {
+        queryParams['visibility'] = visibility;
+      }
+      if (urutan != null) {
+        queryParams['urutan'] = urutan;
+      }
 
       if (queryParams.isNotEmpty) {
         url += '?${Uri(queryParameters: queryParams).query}';

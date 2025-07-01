@@ -43,7 +43,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   
-  # # Assets folder (akan kita buat nanti)
-  # assets:
-  #   - assets/images/
-  #   - assets/icons/
+  # Assets folder
+  assets:
+    - assets/images/
+    - assets/icons/
