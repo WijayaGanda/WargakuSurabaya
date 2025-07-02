@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
-  
+
   bool _isLoading = false;
   bool _isLoggedIn = false;
   UserModel? _user;
@@ -17,7 +20,16 @@ class AuthProvider with ChangeNotifier {
   bool get isLoggedIn => _isLoggedIn;
   UserModel? get user => _user;
   String? get token => _token;
+  set token(String? value) {
+    _token = value;
+    notifyListeners();
+  }
+
   String? get errorMessage => _errorMessage;
+  set errorMessage(String? value) {
+    _errorMessage = value;
+    notifyListeners();
+  }
 
   // Initialize auth state from storage
   Future<void> initializeAuth() async {
@@ -40,36 +52,56 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // Login function
-  Future<bool> login(String nikOrEmail, String password) async {
+  Future<bool> login(String username, String password) async {
     _isLoading = true;
-    _errorMessage = null;
     notifyListeners();
 
     try {
-      final Map<String, dynamic> response = await _apiService.login(nikOrEmail, password);
-      
-      if (response['success'] == true) {
-        _token = response['token'];
-        _user = UserModel.fromJson(response['user']);
-        _isLoggedIn = true;
-        
-        // Save to storage
-        await StorageService.saveToken(_token!);
-        await StorageService.saveLoginStatus(true);
+      final response = await http.post(
+        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        body: {
+          'username': username,
+          'password': password,
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      final accessToken = data['data']?['access_token'];
+      // Ambil userData dari response, jika tidak ada buat map minimal username
+      final userData = data['data']?['user'] ?? {'username': username};
+
+      if (data['status'] == true && accessToken != null) {
+        _token = accessToken;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('access_token', _token!);
+
+        // Selalu simpan user, walau hanya username
+        _user = UserModel.fromJson({
+          'username': userData['username'] ?? username,
+          'nama': userData['nama'] ?? userData['name'] ?? '',
+          'email': userData['email'] ?? '',
+          'nomorTelepon': userData['nomorTelepon'] ??
+              userData['noTelp'] ??
+              userData['phone'] ??
+              '',
+          'nik': userData['nik'] ?? '', // NIK tetap diisi kosong jika tidak ada
+        });
         await StorageService.saveUserData(_user!);
-        
+
+        _errorMessage = null;
         _isLoading = false;
+        _isLoggedIn = true;
         notifyListeners();
         return true;
       } else {
-        _errorMessage = response['message'] ?? 'Login failed';
+        _errorMessage = data['message'] ?? 'Login gagal';
         _isLoading = false;
         notifyListeners();
         return false;
       }
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = 'Terjadi kesalahan jaringan';
       _isLoading = false;
       notifyListeners();
       return false;
@@ -84,7 +116,7 @@ class AuthProvider with ChangeNotifier {
     try {
       // Clear storage
       await StorageService.clearAllData();
-      
+
       // Clear state
       _isLoggedIn = false;
       _token = null;
@@ -111,17 +143,18 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final bool success = await _apiService.updateUserProfile(_token!, userData);
-      
+      final bool success =
+          await _apiService.updateUserProfile(_token!, userData);
+
       if (success) {
         // Update local user data
         final updatedUserData = Map<String, dynamic>.from(_user!.toJson());
         updatedUserData.addAll(userData);
         _user = UserModel.fromJson(updatedUserData);
-        
+
         // Save to storage
         await StorageService.saveUserData(_user!);
-        
+
         _isLoading = false;
         notifyListeners();
         return true;
