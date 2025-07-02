@@ -13,6 +13,7 @@ class AuthProvider with ChangeNotifier {
   bool _isLoggedIn = false;
   UserModel? _user;
   String? _token;
+  String? _tokenMedcen;
   String? _errorMessage;
 
   // Getters
@@ -20,6 +21,7 @@ class AuthProvider with ChangeNotifier {
   bool get isLoggedIn => _isLoggedIn;
   UserModel? get user => _user;
   String? get token => _token;
+  String? get tokenMedcen => _tokenMedcen;
   set token(String? value) {
     _token = value;
     notifyListeners();
@@ -37,15 +39,29 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
+      // Cek persistent login state
       _isLoggedIn = await StorageService.isAuthenticated();
       if (_isLoggedIn) {
         _token = await StorageService.getToken();
+        _tokenMedcen = await StorageService.getTokenMedcen();
         _user = await StorageService.getUserData();
+
+        // Jika token atau user data tidak ada, reset status login
+        if (_token == null || _user == null) {
+          _isLoggedIn = false;
+          _token = null;
+          _tokenMedcen = null;
+          _user = null;
+          await StorageService.clearAllData();
+        }
       }
     } catch (e) {
       _isLoggedIn = false;
       _token = null;
+      _tokenMedcen = null;
       _user = null;
+      // Jika terjadi error, bersihkan semua data untuk mencegah inkonsistensi
+      await StorageService.clearAllData();
     }
 
     _isLoading = false;
@@ -68,13 +84,21 @@ class AuthProvider with ChangeNotifier {
       final data = jsonDecode(response.body);
 
       final accessToken = data['data']?['access_token'];
+      final tokenMedcen = data['tokenMedcen'];
       // Ambil userData dari response, jika tidak ada buat map minimal username
       final userData = data['data']?['user'] ?? {'username': username};
 
       if (data['status'] == true && accessToken != null) {
         _token = accessToken;
+        _tokenMedcen = tokenMedcen;
+
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('access_token', _token!);
+
+        // Simpan tokenMedcen jika ada
+        if (_tokenMedcen != null) {
+          await StorageService.saveTokenMedcen(_tokenMedcen!);
+        }
 
         // Selalu simpan user, walau hanya username
         _user = UserModel.fromJson({
@@ -89,9 +113,17 @@ class AuthProvider with ChangeNotifier {
         });
         await StorageService.saveUserData(_user!);
 
+        // Simpan status login persisten
+        await StorageService.saveLoginState(true);
+
         _errorMessage = null;
         _isLoading = false;
         _isLoggedIn = true;
+
+        debugPrint('Login successful for user: ${_user!.username}');
+        debugPrint('Token saved: ${_token != null}');
+        debugPrint('TokenMedcen saved: ${_tokenMedcen != null}');
+
         notifyListeners();
         return true;
       } else {
@@ -114,20 +146,26 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      // Clear storage
+      // Clear storage terlebih dahulu
       await StorageService.clearAllData();
 
       // Clear state
       _isLoggedIn = false;
       _token = null;
+      _tokenMedcen = null;
       _user = null;
       _errorMessage = null;
+
+      debugPrint('User logged out successfully');
     } catch (e) {
       // Even if clearing fails, force logout
       _isLoggedIn = false;
       _token = null;
+      _tokenMedcen = null;
       _user = null;
       _errorMessage = null;
+
+      debugPrint('Logout error: $e');
     }
 
     _isLoading = false;
@@ -170,6 +208,16 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  // Method untuk force refresh authentication state
+  Future<void> refreshAuthState() async {
+    await initializeAuth();
+  }
+
+  // Method untuk mengecek apakah user masih valid
+  bool get hasValidSession {
+    return _isLoggedIn && _token != null && _user != null;
   }
 
   // Clear error message

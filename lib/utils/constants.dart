@@ -20,9 +20,12 @@ class AppConstants {
 
   // SharedPreferences Keys
   static const String tokenKey = 'auth_token';
+  static const String tokenMedcenKey = 'token_medcen';
   static const String isLoggedInKey = 'is_logged_in';
   static const String userDataKey = 'user_data';
   static const String bookmarkedLayananKey = 'bookmarked_layanan';
+  static const String lastLoginTimeKey = 'last_login_time';
+  static const String rememberLoginKey = 'remember_login';
 
   // Messages
   static const String noInternetMessage =

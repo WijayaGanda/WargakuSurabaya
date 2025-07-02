@@ -52,12 +52,21 @@ class _AppInitializerState extends State<AppInitializer> {
   }
 
   Future<void> _initializeApp() async {
+    // Initialize connectivity service
     ConnectivityService().initialize();
 
+    // Initialize auth provider and wait for completion
     if (mounted) {
-      await context.read<AuthProvider>().initializeAuth();
+      final authProvider = context.read<AuthProvider>();
+      await authProvider.initializeAuth();
+
+      // Debug: Print auth status
+      debugPrint('Auth Status: ${authProvider.isLoggedIn}');
+      debugPrint('Has Token: ${authProvider.token != null}');
+      debugPrint('Has User: ${authProvider.user != null}');
     }
 
+    // Small delay for smooth transition
     if (mounted) {
       await Future.delayed(const Duration(milliseconds: 500));
 
