@@ -62,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'Password tidak boleh kosong';
     }
 
-    if (value.length < 12) {
+    if (value.length < 11) {
       return 'Password minimal 12 karakter';
     }
 
@@ -78,9 +78,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'Password harus mengandung angka';
     }
 
-    if (!RegExp(r'(?=.*[@\$!%*?&])').hasMatch(value)) {
-      return 'Password harus mengandung karakter khusus (@\$!%*?&)';
-    }
+    // if (!RegExp(r'(?=.*[@\$!%*?&])').hasMatch(value)) {
+    //   return 'Password harus mengandung karakter khusus (@\$!%*?&)';
+    // }
 
     return null;
   }

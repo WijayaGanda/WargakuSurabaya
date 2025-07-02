@@ -1,4 +1,5 @@
 class UserModel {
+  final String username;
   final String nik;
   final String nama;
   final String email;
@@ -9,6 +10,7 @@ class UserModel {
   final String? alamat;
 
   UserModel({
+    required this.username,
     required this.nik,
     required this.nama,
     required this.email,
@@ -21,14 +23,15 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      nik: json['nik'] ?? '',
-      nama: json['nama'] ?? json['name'] ?? '',
-      email: json['email'] ?? '',
-      nomorTelepon: json['nomor_telepon'] ?? json['phone'],
-      jenisKelamin: json['jenis_kelamin'] ?? json['gender'],
-      kecamatan: json['kecamatan'],
-      kelurahan: json['kelurahan'],
-      alamat: json['alamat'] ?? json['address'],
+      username: (json['username'] ?? '').toString(),
+      nik: (json['nik'] ?? '').toString(),
+      nama: (json['nama'] ?? json['name'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      nomorTelepon: (json['nomor_telepon'] ?? json['phone']).toString(),
+      jenisKelamin: (json['jenis_kelamin'] ?? json['gender']).toString(),
+      kecamatan: (json['kecamatan']).toString(),
+      kelurahan: (json['kelurahan']).toString(),
+      alamat: (json['alamat'] ?? json['address']).toString(),
     );
   }
 

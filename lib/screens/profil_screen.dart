@@ -44,11 +44,14 @@ class ProfilScreen extends StatelessWidget {
                         );
                       }
 
-                      if (!authProvider.isLoggedIn) {
+                      if (!authProvider.isLoggedIn ||
+                          authProvider.user == null) {
                         return _buildGuestView(context);
                       }
 
                       return _buildUserProfile(context, authProvider);
+
+                      // return _buildUserProfile(context, authProvider;
                     },
                   ),
                 ),
@@ -154,11 +157,12 @@ class ProfilScreen extends StatelessWidget {
   }
 
   Widget _buildUserInfoCard(dynamic user) {
-    // Sesuaikan dengan property UserModel Anda
-    final name = user.nama ?? user.name ?? 'User';
+    final username = user.username ?? '-';
+    final name = user.nama ?? user.name ?? '';
     final email = user.email ?? '';
     final phone = user.nomorTelepon ?? user.noTelp ?? user.phone ?? '';
-    final nik = user.nik ?? '';
+    // NIK diganti username jika kosong
+    final nik = username;
 
     return Container(
       width: double.infinity,
@@ -191,47 +195,121 @@ class ProfilScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            name,
+            name.isNotEmpty ? name : username,
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppTheme.white,
             ),
           ),
-          if (email.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              email,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.white,
-              ),
+          const SizedBox(height: 4),
+          Text(
+            email,
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppTheme.white,
             ),
-          ],
-          if (phone.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              phone,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.white,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            phone,
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppTheme.white,
             ),
-          ],
-          if (nik.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              'NIK: $nik',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.white,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'NIK: $nik',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppTheme.white,
             ),
-          ],
+          ),
         ],
       ),
     );
   }
+
+  // Widget _buildUserInfoCard(dynamic user) {
+  //   // Sesuaikan dengan property UserModel Anda
+  //   final name = user.nama ?? user.name ?? 'User';
+  //   final email = user.email ?? '';
+  //   final phone = user.nomorTelepon ?? user.noTelp ?? user.phone ?? '';
+  //   final nik = user.nik ?? '';
+
+  //   return Container(
+  //     width: double.infinity,
+  //     padding: const EdgeInsets.all(20),
+  //     decoration: BoxDecoration(
+  //       gradient: AppTheme.primaryGradient,
+  //       borderRadius: BorderRadius.circular(16),
+  //       boxShadow: [
+  //         BoxShadow(
+  //           color: AppTheme.primaryRed.withValues(alpha: 0.3),
+  //           blurRadius: 15,
+  //           offset: const Offset(0, 5),
+  //         ),
+  //       ],
+  //     ),
+  //     child: Column(
+  //       children: [
+  //         Container(
+  //           width: 80,
+  //           height: 80,
+  //           decoration: BoxDecoration(
+  //             color: AppTheme.white.withValues(alpha: 0.2),
+  //             shape: BoxShape.circle,
+  //           ),
+  //           child: const Icon(
+  //             Icons.person,
+  //             size: 40,
+  //             color: AppTheme.white,
+  //           ),
+  //         ),
+  //         const SizedBox(height: 16),
+  //         Text(
+  //           name,
+  //           style: const TextStyle(
+  //             fontSize: 20,
+  //             fontWeight: FontWeight.bold,
+  //             color: AppTheme.white,
+  //           ),
+  //         ),
+  //         if (email.isNotEmpty) ...[
+  //           const SizedBox(height: 4),
+  //           Text(
+  //             email,
+  //             style: const TextStyle(
+  //               fontSize: 14,
+  //               color: AppTheme.white,
+  //             ),
+  //           ),
+  //         ],
+  //         if (phone.isNotEmpty) ...[
+  //           const SizedBox(height: 4),
+  //           Text(
+  //             phone,
+  //             style: const TextStyle(
+  //               fontSize: 14,
+  //               color: AppTheme.white,
+  //             ),
+  //           ),
+  //         ],
+  //         if (nik.isNotEmpty) ...[
+  //           const SizedBox(height: 4),
+  //           Text(
+  //             'NIK: $nik',
+  //             style: const TextStyle(
+  //               fontSize: 12,
+  //               color: AppTheme.white,
+  //             ),
+  //           ),
+  //         ],
+  //       ],
+  //     ),
+  //   );
+  // }
 
   Widget _buildGuestMenuItems(BuildContext context) {
     final guestMenuItems = [
