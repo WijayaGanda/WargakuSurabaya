@@ -5,7 +5,11 @@ import '../utils/constants.dart';
 
 class StorageService {
   static const String _tokenKey = AppConstants.tokenKey;
+  static const String _tokenMedcenKey = AppConstants.tokenMedcenKey;
   static const String _userDataKey = AppConstants.userDataKey;
+  static const String _isLoggedInKey = AppConstants.isLoggedInKey;
+  static const String _lastLoginTimeKey = AppConstants.lastLoginTimeKey;
+  static const String _rememberLoginKey = AppConstants.rememberLoginKey;
 
   // Save authentication token
   static Future<bool> saveToken(String token) async {
@@ -32,6 +36,36 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       return await prefs.remove(_tokenKey);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Save tokenMedcen
+  static Future<bool> saveTokenMedcen(String tokenMedcen) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.setString(_tokenMedcenKey, tokenMedcen);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Get tokenMedcen
+  static Future<String?> getTokenMedcen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenMedcenKey);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Remove tokenMedcen
+  static Future<bool> removeTokenMedcen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.remove(_tokenMedcenKey);
     } catch (e) {
       return false;
     }
@@ -78,18 +112,62 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
+      await prefs.remove(_tokenMedcenKey);
       await prefs.remove(_userDataKey);
+      await clearLoginState();
       return true;
     } catch (e) {
       return false;
     }
   }
 
-  // Check if user is authenticated (token exists and not empty)
+  // Check if user is authenticated (token exists and persistent login enabled)
   static Future<bool> isAuthenticated() async {
     try {
       final String? token = await getToken();
-      return token != null && token.isNotEmpty;
+      final bool persistentLogin = await getPersistentLoginState();
+      return token != null && token.isNotEmpty && persistentLogin;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Save login state persistently
+  static Future<bool> saveLoginState(bool isLoggedIn) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_isLoggedInKey, isLoggedIn);
+      if (isLoggedIn) {
+        await prefs.setInt(
+            _lastLoginTimeKey, DateTime.now().millisecondsSinceEpoch);
+        await prefs.setBool(_rememberLoginKey, true);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Get persistent login state
+  static Future<bool> getPersistentLoginState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bool isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
+      final bool rememberLogin = prefs.getBool(_rememberLoginKey) ?? false;
+      return isLoggedIn && rememberLogin;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Clear login state
+  static Future<bool> clearLoginState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_isLoggedInKey);
+      await prefs.remove(_lastLoginTimeKey);
+      await prefs.remove(_rememberLoginKey);
+      return true;
     } catch (e) {
       return false;
     }
