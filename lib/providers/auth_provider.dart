@@ -4,7 +4,6 @@ import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
@@ -35,27 +34,43 @@ class AuthProvider with ChangeNotifier {
 
   // Initialize auth state from storage
   Future<void> initializeAuth() async {
+    debugPrint('🚀 AuthProvider.initializeAuth() started');
     _isLoading = true;
     notifyListeners();
 
     try {
       // Cek persistent login state
       _isLoggedIn = await StorageService.isAuthenticated();
+      debugPrint('📱 Initial auth check: $_isLoggedIn');
+
       if (_isLoggedIn) {
         _token = await StorageService.getToken();
         _tokenMedcen = await StorageService.getTokenMedcen();
         _user = await StorageService.getUserData();
 
+        debugPrint('🔑 Token loaded: ${_token != null}');
+        debugPrint('🔑 TokenMedcen loaded: ${_tokenMedcen != null}');
+        debugPrint('👤 User loaded: ${_user != null}');
+        if (_user != null) {
+          debugPrint('👤 Username: ${_user!.username}');
+          debugPrint('👤 Name: ${_user!.nama}');
+          debugPrint('👤 Email: ${_user!.email}');
+        }
+
         // Jika token atau user data tidak ada, reset status login
         if (_token == null || _user == null) {
+          debugPrint('⚠️  Inconsistent data detected, clearing all data');
           _isLoggedIn = false;
           _token = null;
           _tokenMedcen = null;
           _user = null;
           await StorageService.clearAllData();
+        } else {
+          debugPrint('✅ Login state restored successfully');
         }
       }
     } catch (e) {
+      debugPrint('❌ AuthProvider.initializeAuth() error: $e');
       _isLoggedIn = false;
       _token = null;
       _tokenMedcen = null;
@@ -65,7 +80,14 @@ class AuthProvider with ChangeNotifier {
     }
 
     _isLoading = false;
+    debugPrint(
+        '🏁 AuthProvider.initializeAuth() completed. isLoggedIn: $_isLoggedIn');
     notifyListeners();
+
+    // Fetch updated profile if user is logged in
+    if (_isLoggedIn) {
+      await _autoFetchProfile();
+    }
   }
 
   Future<bool> login(String username, String password) async {
@@ -92,8 +114,8 @@ class AuthProvider with ChangeNotifier {
         _token = accessToken;
         _tokenMedcen = tokenMedcen;
 
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('access_token', _token!);
+        // Simpan token menggunakan StorageService (konsisten dengan key yang sama)
+        await StorageService.saveToken(_token!);
 
         // Simpan tokenMedcen jika ada
         if (_tokenMedcen != null) {
@@ -111,6 +133,12 @@ class AuthProvider with ChangeNotifier {
               '',
           'nik': userData['nik'] ?? '', // NIK tetap diisi kosong jika tidak ada
         });
+
+        debugPrint('💾 Saving user data to storage:');
+        debugPrint('  - Username: ${_user!.username}');
+        debugPrint('  - Name: ${_user!.nama}');
+        debugPrint('  - Email: ${_user!.email}');
+
         await StorageService.saveUserData(_user!);
 
         // Simpan status login persisten
@@ -125,6 +153,10 @@ class AuthProvider with ChangeNotifier {
         debugPrint('TokenMedcen saved: ${_tokenMedcen != null}');
 
         notifyListeners();
+
+        // Fetch updated profile after successful login
+        await _autoFetchProfile();
+
         return true;
       } else {
         _errorMessage = data['message'] ?? 'Login gagal';
@@ -207,6 +239,66 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  // Fetch user profile from the new API endpoint
+  Future<bool> fetchUserProfile() async {
+    if (!_isLoggedIn || _token == null) {
+      debugPrint('Cannot fetch profile: User not logged in or no token');
+      return false;
+    }
+
+    try {
+      debugPrint(
+          'Fetching user profile with token: ${_token?.substring(0, 20)}...');
+
+      final response = await http.get(
+        Uri.parse('https://wargaku.surabaya.go.id/api/v1/user'),
+        headers: {
+          'Authorization': 'Bearer $_token',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      debugPrint('Profile fetch response status: ${response.statusCode}');
+      debugPrint('Profile fetch response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final jsonResponse = json.decode(response.body);
+
+        if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
+          // Update the user model with the fetched data
+          _user = UserModel.fromJson(jsonResponse['data']);
+
+          // Save the updated user data to storage
+          await StorageService.saveUserData(_user!);
+
+          debugPrint('Profile fetched and updated successfully');
+          notifyListeners();
+          return true;
+        } else {
+          debugPrint(
+              'Profile fetch failed: ${jsonResponse['message'] ?? 'Unknown error'}');
+          return false;
+        }
+      } else {
+        debugPrint(
+            'Profile fetch failed with status code: ${response.statusCode}');
+        debugPrint('Response body: ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Error fetching user profile: $e');
+      return false;
+    }
+  }
+
+  // Auto fetch profile after login or app start
+  Future<void> _autoFetchProfile() async {
+    if (_isLoggedIn && _token != null) {
+      await fetchUserProfile();
     }
   }
 

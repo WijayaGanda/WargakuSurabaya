@@ -8,6 +8,9 @@ class UserModel {
   final String? kecamatan;
   final String? kelurahan;
   final String? alamat;
+  final String? dateOfBirth;
+  final Map<String, dynamic>? address;
+  final String? status;
 
   UserModel({
     required this.username,
@@ -19,6 +22,9 @@ class UserModel {
     this.kecamatan,
     this.kelurahan,
     this.alamat,
+    this.dateOfBirth,
+    this.address,
+    this.status,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -27,24 +33,39 @@ class UserModel {
       nik: (json['nik'] ?? '').toString(),
       nama: (json['nama'] ?? json['name'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
-      nomorTelepon: (json['nomor_telepon'] ?? json['phone']).toString(),
-      jenisKelamin: (json['jenis_kelamin'] ?? json['gender']).toString(),
-      kecamatan: (json['kecamatan']).toString(),
-      kelurahan: (json['kelurahan']).toString(),
-      alamat: (json['alamat'] ?? json['address']).toString(),
+      nomorTelepon:
+          (json['nomorTelepon'] ?? json['nomor_telepon'] ?? json['phone'] ?? '')
+              .toString(),
+      jenisKelamin:
+          (json['jenis_kelamin'] ?? json['gender'] ?? json['sex'] ?? '')
+              .toString(),
+      kecamatan: (json['kecamatan'] ?? '').toString(),
+      kelurahan: (json['kelurahan'] ?? '').toString(),
+      alamat: (json['alamat'] ?? json['address'] ?? '').toString(),
+      dateOfBirth: (json['date_of_birth'] ??
+              json['dateOfBirth'] ??
+              json['tanggal_lahir'] ??
+              '')
+          .toString(),
+      address: json['address'] is Map<String, dynamic> ? json['address'] : null,
+      status: (json['status'] ?? '').toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
+      'username': username,
       'nik': nik,
       'nama': nama,
       'email': email,
-      'nomor_telepon': nomorTelepon,
+      'nomorTelepon': nomorTelepon,
       'jenis_kelamin': jenisKelamin,
       'kecamatan': kecamatan,
       'kelurahan': kelurahan,
       'alamat': alamat,
+      'date_of_birth': dateOfBirth,
+      'address': address,
+      'status': status,
     };
   }
 }
