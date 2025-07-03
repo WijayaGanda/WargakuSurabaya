@@ -4,7 +4,6 @@ import '../models/kategori_model.dart';
 import '../models/kategori_event_model.dart';
 import '../models/application_model.dart';
 import '../models/event_model.dart';
-import '../models/user_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
@@ -227,62 +226,6 @@ class ApiService {
       }
     } catch (e) {
       throw Exception('Error fetching kategori events: $e');
-    }
-  }
-
-  // === DUMMY LOGIN ===
-  Future<Map<String, dynamic>> login(String nikOrEmail, String password) async {
-    try {
-      // Simulate API delay
-      await Future.delayed(const Duration(seconds: 2));
-
-      // Check dummy credentials
-      if (nikOrEmail == AppConstants.dummyNik &&
-          password == AppConstants.dummyPassword) {
-        // Return dummy success response
-        return {
-          'success': true,
-          'token': 'dummy_bearer_token_12345',
-          'user': {
-            'nik': AppConstants.dummyNik,
-            'nama': 'Admin Warga Surabaya',
-            'email': 'admin@surabaya.go.id',
-            'nomor_telepon': '081234567890',
-            'jenis_kelamin': 'Laki-laki',
-            'kecamatan': 'Gubeng',
-            'kelurahan': 'Gubeng',
-            'alamat': 'Jl. Tunjungan No. 1, Surabaya',
-          },
-        };
-      } else {
-        return {
-          'success': false,
-          'message': AppConstants.loginFailedMessage,
-        };
-      }
-    } catch (e) {
-      throw Exception('Error during login: $e');
-    }
-  }
-
-  // === USER PROFILE ===
-  Future<UserModel> getUserProfile(String token) async {
-    try {
-      // Untuk sekarang return dummy data
-      await Future.delayed(const Duration(seconds: 1));
-
-      return UserModel.fromJson({
-        'nik': AppConstants.dummyNik,
-        'nama': 'Admin Warga Surabaya',
-        'email': 'admin@surabaya.go.id',
-        'nomor_telepon': '081234567890',
-        'jenis_kelamin': 'Laki-laki',
-        'kecamatan': 'Gubeng',
-        'kelurahan': 'Gubeng',
-        'alamat': 'Jl. Tunjungan No. 1, Surabaya',
-      });
-    } catch (e) {
-      throw Exception('Error fetching user profile: $e');
     }
   }
 

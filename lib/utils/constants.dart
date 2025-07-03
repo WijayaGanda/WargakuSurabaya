@@ -14,10 +14,6 @@ class AppConstants {
   static const String eventsEndpoint = '/events';
   static const String kategoriEventsEndpoint = '/events/kategori';
 
-  // Dummy Login Credentials
-  static const String dummyNik = '1234567890123456'; // 16 digit
-  static const String dummyPassword = '@Adminwargaku123';
-
   // SharedPreferences Keys
   static const String tokenKey = 'auth_token';
   static const String tokenMedcenKey = 'token_medcen';
