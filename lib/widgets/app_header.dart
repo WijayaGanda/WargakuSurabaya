@@ -159,19 +159,6 @@ class _AppHeaderState extends State<AppHeader> {
                     ),
                     const SizedBox(width: 8),
                   ],
-                  // Apps Icon
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.apps_rounded,
-                      color: AppTheme.white,
-                      size: 24,
-                    ),
-                  ),
                 ],
               ),
             ],

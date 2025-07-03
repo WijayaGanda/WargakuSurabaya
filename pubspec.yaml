@@ -31,6 +31,9 @@ dependencies:
   # Bottom Navigation
   pandabar: ^0.1.1
   
+  # Captcha Slider
+  slider_captcha: ^1.0.2
+  
   # Cupertino Icons
   cupertino_icons: 
   intl: ^0.20.2

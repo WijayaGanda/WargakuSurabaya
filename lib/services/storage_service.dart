@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
 import '../utils/constants.dart';
 
@@ -76,8 +77,15 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final String userJson = json.encode(user.toJson());
+
+      debugPrint('💾 StorageService.saveUserData()');
+      debugPrint('  - Username: ${user.username}');
+      debugPrint('  - Name: ${user.nama}');
+      debugPrint('  - JSON: $userJson');
+
       return await prefs.setString(_userDataKey, userJson);
     } catch (e) {
+      debugPrint('❌ StorageService.saveUserData() error: $e');
       return false;
     }
   }
@@ -87,12 +95,23 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final String? userJson = prefs.getString(_userDataKey);
+
+      debugPrint('📖 StorageService.getUserData()');
+      debugPrint('  - JSON found: ${userJson != null}');
+
       if (userJson != null) {
+        debugPrint('  - JSON content: $userJson');
         final Map<String, dynamic> userMap = json.decode(userJson);
-        return UserModel.fromJson(userMap);
+        final user = UserModel.fromJson(userMap);
+
+        debugPrint('  - Restored username: ${user.username}');
+        debugPrint('  - Restored name: ${user.nama}');
+
+        return user;
       }
       return null;
     } catch (e) {
+      debugPrint('❌ StorageService.getUserData() error: $e');
       return null;
     }
   }
@@ -126,8 +145,16 @@ class StorageService {
     try {
       final String? token = await getToken();
       final bool persistentLogin = await getPersistentLoginState();
+
+      debugPrint('🔍 StorageService.isAuthenticated()');
+      debugPrint('  - Token exists: ${token != null && token.isNotEmpty}');
+      debugPrint('  - Persistent login: $persistentLogin');
+      debugPrint(
+          '  - Final result: ${token != null && token.isNotEmpty && persistentLogin}');
+
       return token != null && token.isNotEmpty && persistentLogin;
     } catch (e) {
+      debugPrint('❌ StorageService.isAuthenticated() error: $e');
       return false;
     }
   }
@@ -142,8 +169,14 @@ class StorageService {
             _lastLoginTimeKey, DateTime.now().millisecondsSinceEpoch);
         await prefs.setBool(_rememberLoginKey, true);
       }
+
+      debugPrint('💾 StorageService.saveLoginState($isLoggedIn)');
+      debugPrint('  - isLoggedIn saved: $isLoggedIn');
+      debugPrint('  - rememberLogin saved: $isLoggedIn');
+
       return true;
     } catch (e) {
+      debugPrint('❌ StorageService.saveLoginState() error: $e');
       return false;
     }
   }
@@ -154,8 +187,15 @@ class StorageService {
       final prefs = await SharedPreferences.getInstance();
       final bool isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
       final bool rememberLogin = prefs.getBool(_rememberLoginKey) ?? false;
+
+      debugPrint('📖 StorageService.getPersistentLoginState()');
+      debugPrint('  - isLoggedIn: $isLoggedIn');
+      debugPrint('  - rememberLogin: $rememberLogin');
+      debugPrint('  - Result: ${isLoggedIn && rememberLogin}');
+
       return isLoggedIn && rememberLogin;
     } catch (e) {
+      debugPrint('❌ StorageService.getPersistentLoginState() error: $e');
       return false;
     }
   }
@@ -170,6 +210,23 @@ class StorageService {
       return true;
     } catch (e) {
       return false;
+    }
+  }
+
+  // Debug method to check all stored data
+  static Future<void> debugPrintAllStoredData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      debugPrint('🗃️  === ALL STORED DATA ===');
+      debugPrint('Token: ${prefs.getString(_tokenKey)}');
+      debugPrint('TokenMedcen: ${prefs.getString(_tokenMedcenKey)}');
+      debugPrint('UserData: ${prefs.getString(_userDataKey)}');
+      debugPrint('IsLoggedIn: ${prefs.getBool(_isLoggedInKey)}');
+      debugPrint('RememberLogin: ${prefs.getBool(_rememberLoginKey)}');
+      debugPrint('LastLoginTime: ${prefs.getInt(_lastLoginTimeKey)}');
+      debugPrint('========================');
+    } catch (e) {
+      debugPrint('❌ Error reading stored data: $e');
     }
   }
 }

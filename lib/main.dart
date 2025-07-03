@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'providers/layanan_provider.dart';
 import 'providers/agenda_provider.dart';
 import 'services/connectivity_service.dart';
+import 'services/storage_service.dart';
 import 'screens/splash_screen.dart';
 
 Future<void> main() async {
@@ -23,7 +24,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..initializeAuth()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => LayananProvider()),
         ChangeNotifierProvider(create: (_) => AgendaProvider()),
       ],
@@ -55,15 +56,21 @@ class _AppInitializerState extends State<AppInitializer> {
     // Initialize connectivity service
     ConnectivityService().initialize();
 
+    // Debug: Print stored data before initialization
+    await StorageService.debugPrintAllStoredData();
+
     // Initialize auth provider and wait for completion
     if (mounted) {
       final authProvider = context.read<AuthProvider>();
       await authProvider.initializeAuth();
 
-      // Debug: Print auth status
+      // Debug: Print auth status after initialization
+      debugPrint('📊 === FINAL AUTH STATUS ===');
       debugPrint('Auth Status: ${authProvider.isLoggedIn}');
       debugPrint('Has Token: ${authProvider.token != null}');
       debugPrint('Has User: ${authProvider.user != null}');
+      debugPrint('Token: ${authProvider.token}');
+      debugPrint('==========================');
     }
 
     // Small delay for smooth transition

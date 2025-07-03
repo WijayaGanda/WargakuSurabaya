@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import 'login_screen.dart';
+import 'detail_profil_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
@@ -141,17 +142,23 @@ class ProfilScreen extends StatelessWidget {
     final user =
         authProvider.user!; // Sekarang aman karena kita tahu user sudah login
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          // User Info Card
-          _buildUserInfoCard(user),
-          const SizedBox(height: 24),
+    return RefreshIndicator(
+      onRefresh: () async {
+        await authProvider.fetchUserProfile();
+      },
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          children: [
+            // User Info Card
+            _buildUserInfoCard(user),
+            const SizedBox(height: 24),
 
-          // Menu Items
-          _buildMenuItems(context, authProvider),
-        ],
+            // Menu Items
+            _buildMenuItems(context, authProvider),
+          ],
+        ),
       ),
     );
   }
@@ -162,11 +169,11 @@ class ProfilScreen extends StatelessWidget {
     final email = user.email ?? '';
     final phone = user.nomorTelepon ?? user.noTelp ?? user.phone ?? '';
     // NIK diganti username jika kosong
-    final nik = username;
+    final nik = user.nik ?? username;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: AppTheme.primaryGradient,
         borderRadius: BorderRadius.circular(16),
@@ -180,6 +187,7 @@ class ProfilScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Profile Icon
           Container(
             width: 80,
             height: 80,
@@ -193,41 +201,69 @@ class ProfilScreen extends StatelessWidget {
               color: AppTheme.white,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+
+          // Name
           Text(
             name.isNotEmpty ? name : username,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
               color: AppTheme.white,
             ),
+            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
-          Text(
-            email,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppTheme.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            phone,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppTheme.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'NIK: $nik',
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppTheme.white,
-            ),
-          ),
+          const SizedBox(height: 20),
+
+          // User Details with Icons and Labels
+          _buildUserDetailRow(
+              Icons.email, 'Email', email.isNotEmpty ? email : '-'),
+          const SizedBox(height: 16),
+          _buildUserDetailRow(
+              Icons.phone, 'No. Telepon', phone.isNotEmpty ? phone : '-'),
+          const SizedBox(height: 16),
+          _buildUserDetailRow(
+              Icons.credit_card, 'NIK', nik.isNotEmpty ? nik : '-'),
         ],
       ),
+    );
+  }
+
+  Widget _buildUserDetailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 20,
+          color: AppTheme.white.withValues(alpha: 0.9),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.white.withValues(alpha: 0.8),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -351,7 +387,7 @@ class ProfilScreen extends StatelessWidget {
     final menuItems = [
       {
         'icon': Icons.edit_outlined,
-        'title': 'Edit Profil',
+        'title': 'Lihat Profil',
         'subtitle': 'Ubah informasi pribadi',
         'onTap': () => _editProfile(context, authProvider),
       },
@@ -502,18 +538,9 @@ class ProfilScreen extends StatelessWidget {
 
   // Action methods
   void _editProfile(BuildContext context, AuthProvider authProvider) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit Profil'),
-        content: const Text(
-            'Fitur edit profil akan segera hadir. Saat ini Anda dapat menghubungi admin untuk mengubah data profil.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const DetailProfilScreen(),
       ),
     );
   }
