@@ -5,6 +5,7 @@ import '../providers/keluhan_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
+import '../widgets/keluhan_filter_modal.dart';
 import '../models/keluhan_model.dart';
 
 class RiwayatPengaduanScreen extends StatefulWidget {
@@ -76,8 +77,10 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   ),
                   child: Column(
                     children: [
-                      // Summary Statistics Card
-                      _buildStatisticsCard(),
+                      const SizedBox(height: 16),
+
+                      // Search and Filter Bar
+                      _buildSearchAndFilterBar(),
                       const SizedBox(height: 16),
 
                       // Tab Bar
@@ -154,113 +157,6 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildStatisticsCard() {
-    return Consumer<KeluhanProvider>(
-      builder: (context, keluhanProvider, child) {
-        final stats = keluhanProvider.getStatistics();
-        final total = keluhanProvider.keluhanList.length;
-
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: AppTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.primaryRed.withValues(alpha: 0.3),
-                blurRadius: 15,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // Total Pengaduan
-              Text(
-                'Total Pengaduan',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppTheme.white.withValues(alpha: 0.9),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '$total',
-                style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.white,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Statistics Row
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatItem(
-                      'Proses',
-                      stats['proses'] ?? 0,
-                      Colors.orange,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildStatItem(
-                      'Selesai',
-                      stats['selesai'] ?? 0,
-                      Colors.green,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildStatItem(
-                      'Ditolak',
-                      stats['ditolak'] ?? 0,
-                      Colors.red,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStatItem(String label, int count, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        children: [
-          Text(
-            '$count',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppTheme.white.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -831,6 +727,189 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSearchAndFilterBar() {
+    return Consumer<KeluhanProvider>(
+      builder: (context, keluhanProvider, child) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: InputDecoration(
+                        hintText: 'Cari pengaduan...',
+                        hintStyle: const TextStyle(color: AppTheme.grey),
+                        prefixIcon:
+                            const Icon(Icons.search, color: AppTheme.grey),
+                        filled: true,
+                        fillColor: AppTheme.lightGrey,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        keluhanProvider.applyFilter(keyword: value);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    height: 48, // Sesuaikan dengan tinggi search field
+                    decoration: BoxDecoration(
+                      gradient: keluhanProvider.hasActiveFilters
+                          ? AppTheme.primaryGradient
+                          : null,
+                      color: keluhanProvider.hasActiveFilters
+                          ? null
+                          : AppTheme.lightGrey,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.filter_list,
+                              color: keluhanProvider.hasActiveFilters
+                                  ? AppTheme.white
+                                  : AppTheme.grey,
+                            ),
+                            onPressed: () => _showFilterModal(context),
+                          ),
+                        ),
+                        if (keluhanProvider.hasActiveFilters)
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.yellow,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              // Active filters summary
+              if (keluhanProvider.hasActiveFilters) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppTheme.primaryRed.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.filter_alt,
+                        size: 16,
+                        color: AppTheme.primaryRed,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          keluhanProvider.filterSummary,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryRed,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          keluhanProvider.clearFilters();
+                        },
+                        child: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: AppTheme.primaryRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showFilterModal(BuildContext context) {
+    final keluhanProvider =
+        Provider.of<KeluhanProvider>(context, listen: false);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return KeluhanFilterModal(
+          keyword: keluhanProvider.keyword,
+          nomorTiket: keluhanProvider.nomorTiket,
+          selectedKecamatan: keluhanProvider.selectedKecamatan,
+          selectedKelurahan: keluhanProvider.selectedKelurahan,
+          selectedStatus: keluhanProvider.selectedStatus,
+          selectedKategori: keluhanProvider.selectedKategori,
+          selectedTopik: keluhanProvider.selectedTopik,
+          startDate: keluhanProvider.startDate,
+          endDate: keluhanProvider.endDate,
+          availableKecamatan: keluhanProvider.availableKecamatan,
+          availableKelurahan: keluhanProvider.availableKelurahan,
+          availableStatus: keluhanProvider.availableStatus,
+          availableKategori: keluhanProvider.availableKategori,
+          availableTopik: keluhanProvider.availableTopik,
+          availableDateRange:
+              keluhanProvider.availableDateRange, // Tambahkan parameter ini
+          onApply: ({
+            keyword,
+            nomorTiket,
+            kecamatan,
+            kelurahan,
+            status,
+            kategori,
+            topik,
+            startDate,
+            endDate,
+          }) {
+            keluhanProvider.applyFilter(
+              keyword: keyword,
+              nomorTiket: nomorTiket,
+              kecamatan: kecamatan,
+              kelurahan: kelurahan,
+              status: status,
+              kategori: kategori,
+              topik: topik,
+              startDate: startDate,
+              endDate: endDate,
+            );
+          },
+        );
+      },
     );
   }
 }

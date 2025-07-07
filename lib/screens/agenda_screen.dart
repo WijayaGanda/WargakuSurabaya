@@ -91,9 +91,7 @@ class _EventPageState extends State<AgendaScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return FilterModal(
           selectedCategoryId: selectedCategoryId,
