@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
+import '../models/login_response_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +14,8 @@ class AuthProvider with ChangeNotifier {
   UserModel? _user;
   String? _token;
   String? _tokenMedcen;
+  String? _redirectUrl;
+  String? get redirectUrl => _redirectUrl;
   String? _errorMessage;
 
   // Getters
@@ -169,6 +172,107 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  // New login method that returns LoginResponse for handling different status codes
+  Future<LoginResponse> loginWithResponse(
+      String username, String password) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await http.post(
+        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        body: {
+          'username': username,
+          'password': password,
+        },
+      );
+
+      final data = jsonDecode(response.body);
+      final loginResponse = LoginResponse.fromJson(data);
+
+      debugPrint('🚀 Login Response: ${response.body}');
+      debugPrint('📊 Status Code: ${loginResponse.statusCode}');
+      debugPrint('📊 Status: ${loginResponse.status}');
+      debugPrint('📊 Message: ${loginResponse.message}');
+
+      if (loginResponse.status) {
+        _tokenMedcen = loginResponse.tokenMedcen;
+
+        // Save tokenMedcen if available
+        if (_tokenMedcen != null) {
+          await StorageService.saveTokenMedcen(_tokenMedcen!);
+        }
+
+        if (loginResponse.isSuccess) {
+          // Status code 200 - Normal successful login
+          final userData = loginResponse.userData;
+          final accessToken = userData?['access_token'];
+
+          if (accessToken != null) {
+            _token = accessToken;
+            await StorageService.saveToken(_token!);
+
+            // Save user data
+            final userInfo = userData?['user'] ?? {'username': username};
+            _user = UserModel.fromJson({
+              'username': userInfo['username'] ?? username,
+              'nama': userInfo['nama'] ?? userInfo['name'] ?? '',
+              'email': userInfo['email'] ?? '',
+              'nomorTelepon': userInfo['nomorTelepon'] ??
+                  userInfo['noTelp'] ??
+                  userInfo['phone'] ??
+                  '',
+              'nik': userInfo['nik'] ?? '',
+            });
+
+            await StorageService.saveUserData(_user!);
+            await StorageService.saveLoginState(true);
+
+            _errorMessage = null;
+            _isLoading = false;
+            _isLoggedIn = true;
+
+            debugPrint(
+                '✅ Normal login successful for user: ${_user!.username}');
+            notifyListeners();
+            await _autoFetchProfile();
+          }
+        } else if (loginResponse.needsProfileUpdate) {
+          // Status code 77 - Needs profile update
+          _redirectUrl = loginResponse.redirectUrl;
+          _errorMessage = null;
+          _isLoading = false;
+
+          debugPrint('🔄 Profile update needed - Redirect URL: $_redirectUrl');
+          notifyListeners();
+        } else if (loginResponse.needsEmailVerification) {
+          // Status code 403 - Email not verified
+          _errorMessage = null;
+          _isLoading = false;
+
+          debugPrint('📧 Email verification needed');
+          notifyListeners();
+        }
+      } else {
+        _errorMessage = loginResponse.message;
+        _isLoading = false;
+        notifyListeners();
+      }
+
+      return loginResponse;
+    } catch (e) {
+      _errorMessage = 'Terjadi kesalahan jaringan';
+      _isLoading = false;
+      notifyListeners();
+
+      return LoginResponse(
+        status: false,
+        message: 'Terjadi kesalahan jaringan',
+        statusCode: 0,
+      );
     }
   }
 

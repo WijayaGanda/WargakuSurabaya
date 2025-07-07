@@ -4,6 +4,8 @@ import 'package:slider_captcha/slider_captcha.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import 'register_screen.dart';
+import 'webview_update_profile_screen.dart';
+import 'email_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -62,21 +64,21 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'Password tidak boleh kosong';
     }
 
-    if (value.length < 11) {
-      return 'Password minimal 12 karakter';
-    }
+    // if (value.length < 11) {
+    //   return 'Password minimal 12 karakter';
+    // }
 
-    if (!RegExp(r'(?=.*[a-z])').hasMatch(value)) {
-      return 'Password harus mengandung huruf kecil';
-    }
+    // if (!RegExp(r'(?=.*[a-z])').hasMatch(value)) {
+    //   return 'Password harus mengandung huruf kecil';
+    // }
 
-    if (!RegExp(r'(?=.*[A-Z])').hasMatch(value)) {
-      return 'Password harus mengandung huruf besar';
-    }
+    // if (!RegExp(r'(?=.*[A-Z])').hasMatch(value)) {
+    //   return 'Password harus mengandung huruf besar';
+    // }
 
-    if (!RegExp(r'(?=.*\d)').hasMatch(value)) {
-      return 'Password harus mengandung angka';
-    }
+    // if (!RegExp(r'(?=.*\d)').hasMatch(value)) {
+    //   return 'Password harus mengandung angka';
+    // }
 
     // if (!RegExp(r'(?=.*[@\$!%*?&])').hasMatch(value)) {
     //   return 'Password harus mengandung karakter khusus (@\$!%*?&)';
@@ -88,7 +90,22 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Show captcha modal first
+    // Check if email needs verification first (perform login without captcha)
+    final authProvider = context.read<AuthProvider>();
+    final loginResponse = await authProvider.loginWithResponse(
+      _nikOrEmailController.text.trim(),
+      _passwordController.text,
+    );
+
+    if (mounted) {
+      if (loginResponse.needsEmailVerification) {
+        // Status code 403 - Email verification needed, don't show captcha
+        _showEmailVerificationDialog();
+        return;
+      }
+    }
+
+    // For other cases, show captcha modal first
     final captchaCompleted = await _showCaptchaModal();
 
     if (!captchaCompleted) {
@@ -120,29 +137,156 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _performLogin() async {
     final authProvider = context.read<AuthProvider>();
-    final success = await authProvider.login(
+    final loginResponse = await authProvider.loginWithResponse(
       _nikOrEmailController.text.trim(),
       _passwordController.text,
     );
 
     if (mounted) {
-      if (success) {
-        Navigator.of(context).pop(); // Kembali ke main screen
+      if (loginResponse.isSuccess) {
+        // Status code 200 - Normal successful login
+        Navigator.of(context).pop(); // Return to main screen
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login berhasil!'),
             backgroundColor: Colors.green,
           ),
         );
+      } else if (loginResponse.needsProfileUpdate) {
+        // Status code 77 - Redirect to profile update
+        if (loginResponse.redirectUrl != null) {
+          _navigateToWebViewUpdate(
+              loginResponse.redirectUrl!, loginResponse.tokenMedcen);
+        } else {
+          _showError('URL update profil tidak tersedia');
+        }
+      } else if (loginResponse.needsEmailVerification) {
+        // Status code 403 - Email verification needed
+        _showEmailVerificationDialog();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(authProvider.errorMessage ?? 'Login gagal'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        // Login failed
+        _showError(loginResponse.message.isNotEmpty
+            ? loginResponse.message
+            : 'Login gagal');
       }
     }
+  }
+
+  void _navigateToWebViewUpdate(String url, String? tokenMedcen) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => WebViewUpdateProfileScreen(
+          url: url,
+          tokenMedcen: tokenMedcen,
+        ),
+      ),
+    );
+  }
+
+  void _showEmailVerificationDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.email_outlined,
+                color: AppTheme.primaryRed,
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Email Belum Terverifikasi',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.darkGrey,
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Email Anda belum terverifikasi. Silakan verifikasi email terlebih dahulu untuk dapat masuk ke akun Wargaku.',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppTheme.grey,
+              height: 1.5,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text(
+                'Nanti',
+                style: TextStyle(
+                  color: AppTheme.grey,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _navigateToEmailVerificationWithEmail(
+                    _nikOrEmailController.text.trim());
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryRed,
+                foregroundColor: AppTheme.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Verifikasi Email',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _navigateToEmailVerificationWithEmail(String email) async {
+    // Extract email if the input is email, otherwise use empty string
+    String emailToPass = '';
+    if (RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      emailToPass = email;
+    }
+
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) =>
+            EmailVerificationScreen(initialEmail: emailToPass),
+      ),
+    );
+
+    // If result is true, it means user went back and wants to refresh login
+    if (result == true && mounted) {
+      // Clear form or refresh state if needed
+      setState(() {
+        // Could add any refresh logic here
+      });
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
 
   @override
