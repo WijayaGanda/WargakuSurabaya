@@ -7,12 +7,46 @@ class KeluhanProvider with ChangeNotifier {
 
   bool _isLoading = false;
   List<KeluhanModel> _keluhanList = [];
+  List<KeluhanModel> _filteredKeluhanList = [];
   String? _errorMessage;
+
+  // Filter variables
+  String _keyword = '';
+  String _nomorTiket = '';
+  String _selectedKecamatan = '';
+  String _selectedKelurahan = '';
+  String _selectedStatus = '';
+  String _selectedKategori = '';
+  String _selectedTopik = '';
+  DateTime? _startDate;
+  DateTime? _endDate;
 
   // Getters
   bool get isLoading => _isLoading;
-  List<KeluhanModel> get keluhanList => _keluhanList;
+  List<KeluhanModel> get keluhanList => _filteredKeluhanList.isNotEmpty || _hasActiveFilter ? _filteredKeluhanList : _keluhanList;
   String? get errorMessage => _errorMessage;
+  
+  // Filter getters
+  String get keyword => _keyword;
+  String get nomorTiket => _nomorTiket;
+  String get selectedKecamatan => _selectedKecamatan;
+  String get selectedKelurahan => _selectedKelurahan;
+  String get selectedStatus => _selectedStatus;
+  String get selectedKategori => _selectedKategori;
+  String get selectedTopik => _selectedTopik;
+  DateTime? get startDate => _startDate;
+  DateTime? get endDate => _endDate;
+
+  bool get _hasActiveFilter =>
+      _keyword.isNotEmpty ||
+      _nomorTiket.isNotEmpty ||
+      _selectedKecamatan.isNotEmpty ||
+      _selectedKelurahan.isNotEmpty ||
+      _selectedStatus.isNotEmpty ||
+      _selectedKategori.isNotEmpty ||
+      _selectedTopik.isNotEmpty ||
+      _startDate != null ||
+      _endDate != null;
 
   // Fetch keluhan history
   Future<void> fetchKeluhanHistory(String tokenMedcen) async {
@@ -28,6 +62,9 @@ class KeluhanProvider with ChangeNotifier {
         // Sort by date (newest first)
         _keluhanList
             .sort((a, b) => b.tanggalKeluhan.compareTo(a.tanggalKeluhan));
+        
+        // Apply current filter after fetching new data
+        _applyFilter();
       } else {
         _errorMessage = response.message ?? 'Gagal memuat riwayat keluhan';
       }
@@ -40,6 +77,212 @@ class KeluhanProvider with ChangeNotifier {
     }
   }
 
+  // Apply filters
+  void applyFilter({
+    String? keyword,
+    String? nomorTiket,
+    String? kecamatan,
+    String? kelurahan,
+    String? status,
+    String? kategori,
+    String? topik,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    _keyword = keyword ?? '';
+    _nomorTiket = nomorTiket ?? '';
+    _selectedKecamatan = kecamatan ?? '';
+    _selectedKelurahan = kelurahan ?? '';
+    _selectedStatus = status ?? '';
+    _selectedKategori = kategori ?? '';
+    _selectedTopik = topik ?? '';
+    _startDate = startDate;
+    _endDate = endDate;
+
+    _applyFilter();
+    notifyListeners();
+  }
+
+  void _applyFilter() {
+    _filteredKeluhanList = _keluhanList.where((keluhan) {
+      // Keyword filter (search in name and keluhan content)
+      if (_keyword.isNotEmpty) {
+        final searchText = _keyword.toLowerCase();
+        if (!keluhan.name.toLowerCase().contains(searchText) &&
+            !keluhan.keluhan.toLowerCase().contains(searchText)) {
+          return false;
+        }
+      }
+
+      // Nomor tiket filter
+      if (_nomorTiket.isNotEmpty) {
+        if (!keluhan.id.toString().contains(_nomorTiket)) {
+          return false;
+        }
+      }
+
+      // Kecamatan filter
+      if (_selectedKecamatan.isNotEmpty) {
+        if (keluhan.kecamatan != _selectedKecamatan) {
+          return false;
+        }
+      }
+
+      // Kelurahan filter
+      if (_selectedKelurahan.isNotEmpty) {
+        if (keluhan.kelurahan != _selectedKelurahan) {
+          return false;
+        }
+      }
+
+      // Status filter
+      if (_selectedStatus.isNotEmpty) {
+        if (keluhan.status.toLowerCase() != _selectedStatus.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // Kategori filter
+      if (_selectedKategori.isNotEmpty) {
+        if (keluhan.kategori != _selectedKategori) {
+          return false;
+        }
+      }
+
+      // Topik filter
+      if (_selectedTopik.isNotEmpty) {
+        if (keluhan.topik != _selectedTopik) {
+          return false;
+        }
+      }
+
+      // Date range filter
+      if (_startDate != null || _endDate != null) {
+        try {
+          // Parse tanggal keluhan (assuming format: "dd-MM-yyyy HH:mm")
+          final dateStr = keluhan.tanggalKeluhan.split(' ')[0]; // Get date part only
+          final dateParts = dateStr.split('-');
+          if (dateParts.length == 3) {
+            final keluhanDate = DateTime(
+              int.parse(dateParts[2]), // year
+              int.parse(dateParts[1]), // month
+              int.parse(dateParts[0]), // day
+            );
+
+            if (_startDate != null && keluhanDate.isBefore(_startDate!)) {
+              return false;
+            }
+
+            if (_endDate != null && keluhanDate.isAfter(_endDate!)) {
+              return false;
+            }
+          }
+        } catch (e) {
+          debugPrint('Error parsing date: ${keluhan.tanggalKeluhan}');
+        }
+      }
+
+      return true;
+    }).toList();
+  }
+
+  // Clear all filters
+  void clearFilters() {
+    _keyword = '';
+    _nomorTiket = '';
+    _selectedKecamatan = '';
+    _selectedKelurahan = '';
+    _selectedStatus = '';
+    _selectedKategori = '';
+    _selectedTopik = '';
+    _startDate = null;
+    _endDate = null;
+    _filteredKeluhanList = [];
+    notifyListeners();
+  }
+
+  // Get unique values for filter dropdowns
+  List<String> get availableKecamatan {
+    return _keluhanList
+        .map((keluhan) => keluhan.kecamatan)
+        .where((kecamatan) => kecamatan.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  List<String> get availableKelurahan {
+    return _keluhanList
+        .map((keluhan) => keluhan.kelurahan)
+        .where((kelurahan) => kelurahan.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  List<String> get availableStatus {
+    return _keluhanList
+        .map((keluhan) => keluhan.status)
+        .where((status) => status.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  List<String> get availableKategori {
+    return _keluhanList
+        .map((keluhan) => keluhan.kategori)
+        .where((kategori) => kategori.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  List<String> get availableTopik {
+    return _keluhanList
+        .map((keluhan) => keluhan.topik)
+        .where((topik) => topik.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  // Get date range from user's keluhan data
+  DateTimeRange? get availableDateRange {
+    if (_keluhanList.isEmpty) return null;
+
+    DateTime? earliest;
+    DateTime? latest;
+
+    for (final keluhan in _keluhanList) {
+      try {
+        final dateStr = keluhan.tanggalKeluhan.split(' ')[0];
+        final dateParts = dateStr.split('-');
+        if (dateParts.length == 3) {
+          final date = DateTime(
+            int.parse(dateParts[2]),
+            int.parse(dateParts[1]),
+            int.parse(dateParts[0]),
+          );
+
+          if (earliest == null || date.isBefore(earliest)) {
+            earliest = date;
+          }
+          if (latest == null || date.isAfter(latest)) {
+            latest = date;
+          }
+        }
+      } catch (e) {
+        debugPrint('Error parsing date: ${keluhan.tanggalKeluhan}');
+      }
+    }
+
+    if (earliest != null && latest != null) {
+      return DateTimeRange(start: earliest, end: latest);
+    }
+    return null;
+  }
+
   // Clear error message
   void clearError() {
     _errorMessage = null;
@@ -49,25 +292,58 @@ class KeluhanProvider with ChangeNotifier {
   // Clear all data
   void clearData() {
     _keluhanList = [];
+    _filteredKeluhanList = [];
     _errorMessage = null;
+    clearFilters();
     notifyListeners();
   }
 
-  // Get keluhan by status
+  // Get keluhan by status (from filtered or original list)
   List<KeluhanModel> getKeluhanByStatus(String status) {
-    return _keluhanList
+    final sourceList = _hasActiveFilter ? _filteredKeluhanList : _keluhanList;
+    return sourceList
         .where(
             (keluhan) => keluhan.status.toLowerCase() == status.toLowerCase())
         .toList();
   }
 
-  // Get statistics
+  // Get statistics (from filtered or original list)
   Map<String, int> getStatistics() {
+    final sourceList = _hasActiveFilter ? _filteredKeluhanList : _keluhanList;
     final stats = <String, int>{};
-    for (final keluhan in _keluhanList) {
+    for (final keluhan in sourceList) {
       final status = keluhan.status.toLowerCase();
       stats[status] = (stats[status] ?? 0) + 1;
     }
     return stats;
+  }
+
+  // Check if there are active filters
+  bool get hasActiveFilters => _hasActiveFilter;
+
+  // Get filter summary text
+  String get filterSummary {
+    List<String> filters = [];
+    
+    if (_keyword.isNotEmpty) filters.add('Kata kunci: "$_keyword"');
+    if (_nomorTiket.isNotEmpty) filters.add('Tiket: $_nomorTiket');
+    if (_selectedStatus.isNotEmpty) filters.add('Status: $_selectedStatus');
+    if (_selectedKategori.isNotEmpty) filters.add('Kategori: $_selectedKategori');
+    if (_selectedTopik.isNotEmpty) filters.add('Topik: $_selectedTopik');
+    if (_selectedKecamatan.isNotEmpty) filters.add('Kecamatan: $_selectedKecamatan');
+    if (_selectedKelurahan.isNotEmpty) filters.add('Kelurahan: $_selectedKelurahan');
+    if (_startDate != null && _endDate != null) {
+      filters.add('Periode: ${_formatDate(_startDate!)} - ${_formatDate(_endDate!)}');
+    } else if (_startDate != null) {
+      filters.add('Dari: ${_formatDate(_startDate!)}');
+    } else if (_endDate != null) {
+      filters.add('Sampai: ${_formatDate(_endDate!)}');
+    }
+
+    return filters.join(', ');
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }
