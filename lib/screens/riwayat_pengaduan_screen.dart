@@ -78,7 +78,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   child: Column(
                     children: [
                       const SizedBox(height: 16),
-                      
+
                       // Search and Filter Bar
                       _buildSearchAndFilterBar(),
                       const SizedBox(height: 16),
@@ -744,7 +744,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       decoration: InputDecoration(
                         hintText: 'Cari pengaduan...',
                         hintStyle: const TextStyle(color: AppTheme.grey),
-                        prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
+                        prefixIcon:
+                            const Icon(Icons.search, color: AppTheme.grey),
                         filled: true,
                         fillColor: AppTheme.lightGrey,
                         border: OutlineInputBorder(
@@ -765,11 +766,11 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   Container(
                     height: 48, // Sesuaikan dengan tinggi search field
                     decoration: BoxDecoration(
-                      gradient: keluhanProvider.hasActiveFilters 
+                      gradient: keluhanProvider.hasActiveFilters
                           ? AppTheme.primaryGradient
                           : null,
-                      color: keluhanProvider.hasActiveFilters 
-                          ? null 
+                      color: keluhanProvider.hasActiveFilters
+                          ? null
                           : AppTheme.lightGrey,
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -779,8 +780,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                           child: IconButton(
                             icon: Icon(
                               Icons.filter_list,
-                              color: keluhanProvider.hasActiveFilters 
-                                  ? AppTheme.white 
+                              color: keluhanProvider.hasActiveFilters
+                                  ? AppTheme.white
                                   : AppTheme.grey,
                             ),
                             onPressed: () => _showFilterModal(context),
@@ -804,7 +805,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   ),
                 ],
               ),
-              
+
               // Active filters summary
               if (keluhanProvider.hasActiveFilters) ...[
                 const SizedBox(height: 8),
@@ -859,8 +860,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
   }
 
   void _showFilterModal(BuildContext context) {
-    final keluhanProvider = Provider.of<KeluhanProvider>(context, listen: false);
-    
+    final keluhanProvider =
+        Provider.of<KeluhanProvider>(context, listen: false);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -881,7 +883,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
           availableStatus: keluhanProvider.availableStatus,
           availableKategori: keluhanProvider.availableKategori,
           availableTopik: keluhanProvider.availableTopik,
-          availableDateRange: keluhanProvider.availableDateRange, // Tambahkan parameter ini
+          availableDateRange:
+              keluhanProvider.availableDateRange, // Tambahkan parameter ini
           onApply: ({
             keyword,
             nomorTiket,

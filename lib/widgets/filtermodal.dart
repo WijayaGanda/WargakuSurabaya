@@ -291,11 +291,11 @@ class _FilterModalState extends State<FilterModal> {
           onSelected: (_) => setState(() => tempSort = option['value']!),
           selectedColor: AppTheme.primaryRed.withValues(alpha: 0.2),
           labelStyle: TextStyle(
-            color: tempSort == option['value'] 
-                ? AppTheme.primaryRed 
+            color: tempSort == option['value']
+                ? AppTheme.primaryRed
                 : AppTheme.darkGrey,
-            fontWeight: tempSort == option['value'] 
-                ? FontWeight.w600 
+            fontWeight: tempSort == option['value']
+                ? FontWeight.w600
                 : FontWeight.normal,
           ),
         );

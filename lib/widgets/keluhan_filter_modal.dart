@@ -118,7 +118,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
   Future<void> _selectDate(bool isStartDate) async {
     // Gunakan date range yang tersedia dari data pengaduan user
     final dateRange = widget.availableDateRange;
-    
+
     // Jika tidak ada data keluhan, disable date picker
     if (dateRange == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -148,7 +148,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       context: context,
       initialDate: initialDate,
       firstDate: dateRange.start, // Tanggal minimal dari data pengaduan user
-      lastDate: dateRange.end,    // Tanggal maksimal dari data pengaduan user
+      lastDate: dateRange.end, // Tanggal maksimal dari data pengaduan user
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -183,7 +183,9 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
   Widget build(BuildContext context) {
     // Filter kelurahan berdasarkan kecamatan yang dipilih
     List<String> filteredKelurahan = widget.availableKelurahan
-        .where((kelurahan) => _selectedKecamatan.isEmpty || kelurahan.contains(_selectedKecamatan))
+        .where((kelurahan) =>
+            _selectedKecamatan.isEmpty ||
+            kelurahan.contains(_selectedKecamatan))
         .toList();
 
     return Container(
@@ -235,7 +237,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     controller: _keywordController,
                     decoration: InputDecoration(
                       hintText: 'Cari pengaduan...',
-                      prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
+                      prefixIcon:
+                          const Icon(Icons.search, color: AppTheme.grey),
                       filled: true,
                       fillColor: AppTheme.lightGrey,
                       border: OutlineInputBorder(
@@ -252,7 +255,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     controller: _nomorTiketController,
                     decoration: InputDecoration(
                       hintText: 'Masukkan nomor tiket...',
-                      prefixIcon: const Icon(Icons.confirmation_number, color: AppTheme.grey),
+                      prefixIcon: const Icon(Icons.confirmation_number,
+                          color: AppTheme.grey),
                       filled: true,
                       fillColor: AppTheme.lightGrey,
                       border: OutlineInputBorder(
@@ -270,7 +274,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     value: _selectedStatus,
                     items: widget.availableStatus,
                     hint: 'Pilih Status',
-                    onChanged: (value) => setState(() => _selectedStatus = value ?? ''),
+                    onChanged: (value) =>
+                        setState(() => _selectedStatus = value ?? ''),
                   ),
                   const SizedBox(height: 16),
 
@@ -280,7 +285,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     value: _selectedKategori,
                     items: widget.availableKategori,
                     hint: 'Pilih Kategori',
-                    onChanged: (value) => setState(() => _selectedKategori = value ?? ''),
+                    onChanged: (value) =>
+                        setState(() => _selectedKategori = value ?? ''),
                   ),
                   const SizedBox(height: 16),
 
@@ -290,7 +296,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     value: _selectedTopik,
                     items: widget.availableTopik,
                     hint: 'Pilih Topik',
-                    onChanged: (value) => setState(() => _selectedTopik = value ?? ''),
+                    onChanged: (value) =>
+                        setState(() => _selectedTopik = value ?? ''),
                   ),
                   const SizedBox(height: 16),
 
@@ -318,7 +325,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     value: _selectedKelurahan,
                     items: filteredKelurahan,
                     hint: 'Pilih Kelurahan',
-                    onChanged: (value) => setState(() => _selectedKelurahan = value ?? ''),
+                    onChanged: (value) =>
+                        setState(() => _selectedKelurahan = value ?? ''),
                     enabled: _selectedKecamatan.isNotEmpty,
                   ),
                   const SizedBox(height: 16),
@@ -443,7 +451,8 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       child: DropdownButtonFormField<String>(
         value: value.isEmpty ? null : value,
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           border: InputBorder.none,
           hintText: hint,
         ),
@@ -510,7 +519,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
             ),
           ),
         ),
-        
+
         // Show date range info
         if (isDateRangeAvailable) ...[
           const SizedBox(height: 4),
