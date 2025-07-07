@@ -188,18 +188,18 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
-          title: Row(
+          title: const Row(
             children: [
               Icon(
                 Icons.email_outlined,
                 color: AppTheme.primaryRed,
                 size: 28,
               ),
-              const SizedBox(width: 12),
-              const Text(
+              SizedBox(width: 12),
+              Text(
                 'Email Belum Terverifikasi',
                 style: TextStyle(
                   fontSize: 18,
@@ -217,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 1.5,
             ),
           ),
-          actions: [
+          actions: <Widget>[
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();

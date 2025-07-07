@@ -6,6 +6,7 @@ import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import 'login_screen.dart';
 import 'detail_profil_screen.dart';
+import 'riwayat_pengaduan_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
@@ -546,10 +547,10 @@ class ProfilScreen extends StatelessWidget {
   }
 
   void _viewComplaintHistory(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Fitur riwayat pengaduan akan segera hadir'),
-        duration: Duration(seconds: 2),
+    // Import the screen directly to avoid constructor issues
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const RiwayatPengaduanScreen(),
       ),
     );
   }

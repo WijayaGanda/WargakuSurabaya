@@ -1,21 +1,23 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/kategori_model.dart';
 import '../models/kategori_event_model.dart';
 import '../models/application_model.dart';
 import '../models/event_model.dart';
+import '../models/keluhan_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
   static const String _baseUrl = AppConstants.baseUrl;
+  static const String _keluhanUrl =
+      'https://api-mc.surabaya.go.id/api/mediacenter/keluhan';
 
   // Headers default
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       };
-
-  // Headers dengan token untuk authenticated requests
 
   // === KATEGORI APPLICATIONS ===
   Future<List<KategoriModel>> getKategoriApplications({
@@ -240,6 +242,55 @@ class ApiService {
       return true;
     } catch (e) {
       throw Exception('Error updating user profile: $e');
+    }
+  }
+
+  // === RIWAYAT KELUHAN ===
+  Future<KeluhanResponse> getKeluhanHistory(String tokenMedcen) async {
+    try {
+      debugPrint(
+          'Attempting to fetch keluhan history with token: ${tokenMedcen.substring(0, 10)}...');
+
+      // Based on error "Method GET not allowed", use POST method
+      // And based on "Undefined array key HTTP_TOKEN", use TOKEN header
+      final response = await http.post(
+        Uri.parse(_keluhanUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'TOKEN': tokenMedcen,
+        },
+        body: json.encode({}), // Empty body for POST request
+      );
+
+      debugPrint('Response status: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        // Check if the response contains an error
+        if (data is Map &&
+            data['status'] == false &&
+            data.containsKey('error')) {
+          throw Exception('API Error: ${data['error']}');
+        }
+
+        // Check if the response has the expected structure
+        if (data is Map &&
+            data.containsKey('status') &&
+            data.containsKey('result')) {
+          return KeluhanResponse.fromJson(Map<String, dynamic>.from(data));
+        } else {
+          throw Exception('Unexpected response format: $data');
+        }
+      } else {
+        throw Exception(
+            'Failed to load keluhan history: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Detailed error: $e');
+      throw Exception('Error fetching keluhan history: $e');
     }
   }
 }
