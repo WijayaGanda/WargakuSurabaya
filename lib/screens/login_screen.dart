@@ -97,8 +97,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
-
-    // Check if email needs verification or profile update first (perform login without captcha)
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
 
@@ -141,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // For user login, check if email needs verification first (perform login without captcha)
+    // Check if email needs verification or profile update first (perform login without captcha)
     final authProvider = context.read<AuthProvider>();
     final loginResponse = await authProvider.loginWithResponse(
       username,
