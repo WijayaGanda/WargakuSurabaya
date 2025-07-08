@@ -11,6 +11,7 @@ class UserModel {
   final String? dateOfBirth;
   final Map<String, dynamic>? address;
   final String? status;
+  final String role; // Tambahkan properti role
 
   UserModel({
     required this.username,
@@ -25,6 +26,7 @@ class UserModel {
     this.dateOfBirth,
     this.address,
     this.status,
+    this.role = 'user', // Default role adalah 'user'
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,7 @@ class UserModel {
           .toString(),
       address: json['address'] is Map<String, dynamic> ? json['address'] : null,
       status: (json['status'] ?? '').toString(),
+      role: (json['role'] ?? 'user').toString(), // Ambil role dari JSON
     );
   }
 
@@ -66,6 +69,7 @@ class UserModel {
       'date_of_birth': dateOfBirth,
       'address': address,
       'status': status,
+      'role': role, // Tambahkan role ke JSON
     };
   }
 }

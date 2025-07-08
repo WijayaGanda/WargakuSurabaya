@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:slider_captcha/slider_captcha.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../admin/providers/admin_auth_provider.dart';
+import '../admin/screens/admin_dashboard_screen.dart';
 import 'register_screen.dart';
 import 'webview_screen.dart';
 import 'email_verification_screen.dart';
@@ -90,11 +92,51 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Check if email needs verification first (perform login without captcha)
+    final username = _nikOrEmailController.text.trim();
+    final password = _passwordController.text;
+
+    // Check if this is admin login first
+    if (AdminAuthProvider.isAdminUsername(username)) {
+      final adminAuthProvider = context.read<AdminAuthProvider>();
+      
+      try {
+        final success = await adminAuthProvider.loginAdmin(username, password);
+        
+        if (mounted) {
+          if (success) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (context) => const AdminDashboardScreen(),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(adminAuthProvider.errorMessage ?? 'Login admin gagal'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+        return;
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error login admin: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    // For user login, check if email needs verification first (perform login without captcha)
     final authProvider = context.read<AuthProvider>();
     final loginResponse = await authProvider.loginWithResponse(
-      _nikOrEmailController.text.trim(),
-      _passwordController.text,
+      username,
+      password,
     );
 
     if (mounted) {
@@ -136,16 +178,22 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _performLogin() async {
+    final username = _nikOrEmailController.text.trim();
+    final password = _passwordController.text;
+
+    // At this point, we know it's not admin login (already checked in _login())
+    // Proceed with user login
     final authProvider = context.read<AuthProvider>();
     final loginResponse = await authProvider.loginWithResponse(
-      _nikOrEmailController.text.trim(),
-      _passwordController.text,
+      username,
+      password,
     );
 
     if (mounted) {
       if (loginResponse.isSuccess) {
         // Status code 200 - Normal successful login
         Navigator.of(context).pop(); // Return to main screen
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login berhasil!'),
