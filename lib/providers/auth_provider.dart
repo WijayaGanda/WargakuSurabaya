@@ -147,6 +147,9 @@ class AuthProvider with ChangeNotifier {
         // Simpan status login persisten
         await StorageService.saveLoginState(true);
 
+        // Simpan password temporary untuk update profile
+        await StorageService.saveTempPassword(password);
+
         _errorMessage = null;
         _isLoading = false;
         _isLoggedIn = true;
@@ -206,6 +209,9 @@ class AuthProvider with ChangeNotifier {
           await StorageService.saveTokenMedcen(_tokenMedcen!);
         }
 
+        // Save password temporary untuk update profile
+        await StorageService.saveTempPassword(password);
+
         if (loginResponse.isSuccess) {
           // Status code 200 - Normal successful login
           final userData = loginResponse.userData;
@@ -241,7 +247,7 @@ class AuthProvider with ChangeNotifier {
             await _autoFetchProfile();
           }
         } else if (loginResponse.needsProfileUpdate) {
-          // Status code 77 - Needs profile update
+          // Status code 403 with redirect to webview - Needs profile update
           _redirectUrl = loginResponse.redirectUrl;
           _errorMessage = null;
           _isLoading = false;

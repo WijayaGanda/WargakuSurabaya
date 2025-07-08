@@ -11,6 +11,7 @@ class StorageService {
   static const String _isLoggedInKey = AppConstants.isLoggedInKey;
   static const String _lastLoginTimeKey = AppConstants.lastLoginTimeKey;
   static const String _rememberLoginKey = AppConstants.rememberLoginKey;
+  static const String _tempPasswordKey = 'temp_password';
 
   // Save authentication token
   static Future<bool> saveToken(String token) async {
@@ -213,6 +214,36 @@ class StorageService {
     }
   }
 
+  // Save temporary password (for update profile)
+  static Future<bool> saveTempPassword(String password) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.setString(_tempPasswordKey, password);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Get temporary password
+  static Future<String?> getTempPassword() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tempPasswordKey);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Remove temporary password
+  static Future<bool> removeTempPassword() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await prefs.remove(_tempPasswordKey);
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Debug method to check all stored data
   static Future<void> debugPrintAllStoredData() async {
     try {
@@ -224,6 +255,7 @@ class StorageService {
       debugPrint('IsLoggedIn: ${prefs.getBool(_isLoggedInKey)}');
       debugPrint('RememberLogin: ${prefs.getBool(_rememberLoginKey)}');
       debugPrint('LastLoginTime: ${prefs.getInt(_lastLoginTimeKey)}');
+      debugPrint('TempPassword: ${prefs.getString(_tempPasswordKey)}');
       debugPrint('========================');
     } catch (e) {
       debugPrint('❌ Error reading stored data: $e');

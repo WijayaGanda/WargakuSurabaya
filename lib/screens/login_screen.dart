@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../admin/providers/admin_auth_provider.dart';
 import '../admin/screens/admin_dashboard_screen.dart';
 import 'register_screen.dart';
+import 'update_profile_screen.dart';
 import 'webview_screen.dart';
 import 'email_verification_screen.dart';
 
@@ -98,6 +99,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
+<<<<<<< lib/screens/login_screen.dart
+    // Check if email needs verification or profile update first (perform login without captcha)
+=======
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
 
@@ -140,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // For user login, check if email needs verification first (perform login without captcha)
+>>>>>>> lib/screens/login_screen.dart
     final authProvider = context.read<AuthProvider>();
     final loginResponse = await authProvider.loginWithResponse(
       username,
@@ -150,6 +155,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (loginResponse.needsEmailVerification) {
         // Status code 403 - Email verification needed, don't show captcha
         _showEmailVerificationDialog();
+        return;
+      } else if (loginResponse.needsProfileUpdate) {
+        // Status code 403 with redirect to webview - Profile update needed, don't show captcha
+        _navigateToUpdateProfile();
         return;
       }
     }
@@ -209,12 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 77 - Redirect to profile update
-        if (loginResponse.redirectUrl != null) {
-          _navigateToWebViewUpdate(
-              loginResponse.redirectUrl!, loginResponse.tokenMedcen);
-        } else {
-          _showError('URL update profil tidak tersedia');
-        }
+        _navigateToUpdateProfile();
       } else if (loginResponse.needsEmailVerification) {
         // Status code 403 - Email verification needed
         _showEmailVerificationDialog();
@@ -227,13 +231,17 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _navigateToWebViewUpdate(String url, String? tokenMedcen) {
+  void _navigateToUpdateProfile() {
     Navigator.of(context).push(
       MaterialPageRoute(
+<<<<<<< lib/screens/login_screen.dart
+        builder: (context) => const UpdateProfileScreen(),
+=======
         builder: (context) => WebViewScreen(
           url: url,
           title: 'Update Profile',
         ),
+>>>>>>> lib/screens/login_screen.dart
       ),
     );
   }
