@@ -6,12 +6,16 @@ import '../models/kategori_event_model.dart';
 import '../models/application_model.dart';
 import '../models/event_model.dart';
 import '../models/keluhan_model.dart';
+import '../models/keluhan_detail_model.dart';
+import '../models/tanggapan_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
   static const String _baseUrl = AppConstants.baseUrl;
   static const String _keluhanUrl =
       'https://api-mc.surabaya.go.id/api/mediacenter/keluhan';
+  static const String _tanggapanUrl =
+      'https://api-mc.surabaya.go.id/api/mediacenter/tanggapan';
 
   // Headers default
   Map<String, String> get _headers => {
@@ -291,6 +295,91 @@ class ApiService {
     } catch (e) {
       debugPrint('Detailed error: $e');
       throw Exception('Error fetching keluhan history: $e');
+    }
+  }
+
+  // === DETAIL KELUHAN ===
+  Future<KeluhanDetailResponse> getKeluhanDetail(
+      String tokenMedcen, int keluhanId) async {
+    try {
+      debugPrint(
+          'Attempting to fetch detail for keluhan ID: $keluhanId with token: ${tokenMedcen.substring(0, 10)}...');
+
+      // Use the correct API endpoint for keluhan detail
+      final response = await http.get(
+        Uri.parse('$_keluhanUrl/$keluhanId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'TOKEN': tokenMedcen,
+        },
+      );
+
+      debugPrint('Detail Keluhan API Response Status: ${response.statusCode}');
+      debugPrint('Detail Keluhan API Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        debugPrint('Parsed detail keluhan data type: ${data.runtimeType}');
+        debugPrint('Parsed detail keluhan data: $data');
+
+        // Handle the correct API response format
+        if (data is Map && data.containsKey('status') && data.containsKey('result')) {
+          return KeluhanDetailResponse.fromJson(Map<String, dynamic>.from(data));
+        }
+        
+        throw Exception('Unexpected response format: $data');
+      } else {
+        throw Exception(
+            'Failed to load detail keluhan: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Detailed error: $e');
+      throw Exception('Error fetching detail keluhan: $e');
+    }
+  }
+
+  // === TANGGAPAN/CHAT ===
+  Future<TanggapanResponse> getTanggapanChat(String tokenMedcen, int keluhanId) async {
+    try {
+      debugPrint(
+          'Attempting to fetch tanggapan for keluhan ID: $keluhanId with token: ${tokenMedcen.substring(0, 10)}...');
+
+      final response = await http.post(
+        Uri.parse(_tanggapanUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'TOKEN': tokenMedcen,
+        },
+        body: json.encode({
+          'keluhan_id': keluhanId,
+        }),
+      );
+
+      debugPrint('Tanggapan API Response Status: ${response.statusCode}');
+      debugPrint('Tanggapan API Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        debugPrint('Parsed tanggapan data type: ${data.runtimeType}');
+        debugPrint('Parsed tanggapan data: $data');
+
+        // Handle tanggapan API response format
+        if (data is Map && data.containsKey('status') && data.containsKey('result')) {
+          return TanggapanResponse.fromJson(Map<String, dynamic>.from(data));
+        }
+        
+        throw Exception('Unexpected response format: $data');
+      } else {
+        throw Exception(
+            'Failed to load tanggapan: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      debugPrint('Detailed error: $e');
+      throw Exception('Error fetching tanggapan: $e');
     }
   }
 }
