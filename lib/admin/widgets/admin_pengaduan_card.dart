@@ -112,7 +112,7 @@ class AdminPengaduanCard extends StatelessWidget {
                       color: AppTheme.grey,
                     ),
                   ),
-                  Icon(
+                  const Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
                     color: AppTheme.grey,

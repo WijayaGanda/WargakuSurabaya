@@ -175,7 +175,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       final adminAuthProvider = context.read<AdminAuthProvider>();
                       await adminAuthProvider.logoutAdmin();
                       
-                      if (mounted) {
+                      // Check if context is still mounted before navigation
+                      if (context.mounted) {
                         Navigator.of(context).pushReplacementNamed('/');
                       }
                     },

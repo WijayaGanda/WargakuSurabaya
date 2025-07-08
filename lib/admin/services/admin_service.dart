@@ -9,6 +9,8 @@
 /// Username: admin
 /// Password: Admin@123456
 
+library admin_service;
+
 class AdminService {
   // Dummy admin credentials - hanya satu admin
   static const String adminUsername = 'admin';

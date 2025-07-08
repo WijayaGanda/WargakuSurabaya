@@ -3,6 +3,8 @@
 /// File ini berisi konstanta untuk sistem admin
 /// Centralized admin configuration
 
+library admin_constants;
+
 class AdminConstants {
   // Admin Credentials
   static const String adminUsername = 'admin';

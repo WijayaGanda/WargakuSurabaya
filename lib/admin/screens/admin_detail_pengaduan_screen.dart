@@ -55,6 +55,8 @@ class _AdminDetailPengaduanScreenState extends State<AdminDetailPengaduanScreen>
         _catatanController.text,
       );
       
+      // Check if widget is still mounted before navigation
+      if (!mounted) return;
       Navigator.pop(context); // Close loading dialog
       Navigator.pop(context); // Go back to previous screen
       
@@ -65,6 +67,8 @@ class _AdminDetailPengaduanScreenState extends State<AdminDetailPengaduanScreen>
         ),
       );
     } catch (e) {
+      // Check if widget is still mounted before navigation
+      if (!mounted) return;
       Navigator.pop(context); // Close loading dialog
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
