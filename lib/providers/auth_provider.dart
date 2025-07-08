@@ -427,4 +427,22 @@ class AuthProvider with ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
   }
+
+  // Method untuk mengecek role user
+  bool isAdmin() {
+    return _user?.role == 'admin';
+  }
+
+  bool isUser() {
+    return _user?.role == 'user';
+  }
+
+  // Method untuk mendapatkan route berdasarkan role
+  String getHomeRoute() {
+    if (isAdmin()) {
+      return '/admin-dashboard';
+    } else {
+      return '/main'; // atau route user dashboard
+    }
+  }
 }
