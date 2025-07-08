@@ -7,6 +7,8 @@ import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/keluhan_filter_modal.dart';
 import '../models/keluhan_model.dart';
+import '../models/keluhan_detail_model.dart';
+import '../models/tanggapan_model.dart';
 
 class RiwayatPengaduanScreen extends StatefulWidget {
   const RiwayatPengaduanScreen({super.key});
@@ -569,85 +571,809 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
   }
 
   Widget _buildKeluhanDetailSheet(KeluhanModel keluhan) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
-      decoration: const BoxDecoration(
-        color: AppTheme.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(25),
-          topRight: Radius.circular(25),
+    return DefaultTabController(
+      length: 2,
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: AppTheme.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(28),
+            topRight: Radius.circular(28),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 20,
+              offset: Offset(0, -5),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Handle bar
+            Container(
+              width: 60,
+              height: 6,
+              margin: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: AppTheme.grey.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+
+            // Header dengan close button
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Detail Pengaduan',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.darkGrey,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          keluhan.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppTheme.grey,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.lightGrey.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppTheme.grey,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Divider
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppTheme.lightGrey.withOpacity(0.1),
+                    AppTheme.lightGrey,
+                    AppTheme.lightGrey.withOpacity(0.1),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // TabBar dengan design yang lebih modern
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppTheme.lightGrey.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppTheme.lightGrey.withOpacity(0.3),
+                  width: 1,
+                ),
+              ),
+              child: TabBar(
+                indicator: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryRed.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                labelColor: Colors.white,
+                unselectedLabelColor: AppTheme.grey,
+                labelStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                tabs: const [
+                  Tab(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Detail'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Tanggapan'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // TabBarView
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _buildDetailTab(keluhan),
+                  _buildTanggapanTab(keluhan),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      child: Column(
-        children: [
-          // Handle
-          Container(
-            width: 50,
-            height: 5,
-            margin: const EdgeInsets.symmetric(vertical: 15),
-            decoration: BoxDecoration(
-              color: AppTheme.grey.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
+    );
+  }
 
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Detail Pengaduan',
+  Widget _buildDetailTab(KeluhanModel keluhan) {
+    return Consumer<KeluhanProvider>(
+      builder: (context, keluhanProvider, child) {
+        if (keluhanProvider.isDetailLoading) {
+          return Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppTheme.lightGrey.withOpacity(0.1),
+                  AppTheme.lightGrey.withOpacity(0.05),
+                ],
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primaryRed.withOpacity(0.2),
+                          blurRadius: 20,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                      strokeWidth: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Memuat detail...',
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.darkGrey,
+                      color: AppTheme.grey,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (keluhanProvider.detailErrorMessage != null) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: AppTheme.grey.withOpacity(0.5),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  keluhanProvider.detailErrorMessage!,
+                  style: const TextStyle(
+                    color: AppTheme.grey,
+                    fontSize: 16,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => _loadKeluhanDetail(keluhan.id),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryRed,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final detail = keluhanProvider.keluhanDetail;
+        if (detail == null) {
+          // Load detail if not yet loaded
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _loadKeluhanDetail(keluhan.id);
+          });
+          return const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+            ),
+          );
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Section: Informasi Umum
+              _buildSectionHeader('Informasi Umum'),
+              _buildDetailSection('Nomor Pengaduan', detail.name),
+              _buildDetailSection('Tanggal', detail.tanggalKeluhan),
+              _buildDetailSection('Status', detail.status,
+                  isStatus: true, statusColor: _getStatusColor(detail.status)),
+              
+              const SizedBox(height: 12),
+              
+              // Section: Isi Pengaduan
+              _buildSectionHeader('Isi Pengaduan'),
+              _buildDetailSection('Deskripsi', detail.keluhan, isContent: true),
+              
+              const SizedBox(height: 12),
+              
+              // Section: Kategori & Lokasi
+              _buildSectionHeader('Kategori & Lokasi'),
+              _buildDetailSection('Topik', detail.topik),
+              _buildDetailSection('Kategori', detail.kategori),
+              _buildDetailSection('Instansi', detail.instansi),
+              _buildDetailSection('Lokasi',
+                  '${detail.alamat}\n${detail.kelurahan}, ${detail.kecamatan}',
+                  isContent: true),
+              if (detail.koordinat.isNotEmpty) ...[
+                _buildDetailSection('Koordinat', detail.koordinat),
+              ],
+              
+              if (detail.foto.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildSectionHeader('Dokumentasi'),
+                const SizedBox(height: 10),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.network(
+                      detail.foto,
+                      width: double.infinity,
+                      height: 220,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: double.infinity,
+                        height: 220,
+                        decoration: BoxDecoration(
+                          color: AppTheme.lightGrey.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.image_not_supported_rounded,
+                              color: AppTheme.grey,
+                              size: 48,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Gagal memuat gambar',
+                              style: TextStyle(
+                                color: AppTheme.grey,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
-                    Icons.close,
+                const SizedBox(height: 20),
+              ],
+              
+              const SizedBox(height: 12),
+              
+              // Section: Informasi Pelapor
+              _buildSectionHeader('Informasi Pelapor'),
+              _buildDetailSection('Nama Pelapor', detail.namaAuthor),
+              _buildDetailSection('NIK', detail.nik),
+              _buildDetailSection('Telepon', detail.telepon),
+              _buildDetailSection('Email', detail.email),
+              
+              const SizedBox(height: 40),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTanggapanTab(KeluhanModel keluhan) {
+    return Consumer<KeluhanProvider>(
+      builder: (context, keluhanProvider, child) {
+        if (keluhanProvider.isTanggapanLoading) {
+          return Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppTheme.lightGrey.withOpacity(0.1),
+                  AppTheme.lightGrey.withOpacity(0.05),
+                ],
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primaryRed.withOpacity(0.2),
+                          blurRadius: 20,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                      strokeWidth: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Memuat tanggapan...',
+                    style: TextStyle(
+                      color: AppTheme.grey,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (keluhanProvider.tanggapanErrorMessage != null) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.chat_bubble_outline,
+                  size: 64,
+                  color: AppTheme.grey.withOpacity(0.5),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  keluhanProvider.tanggapanErrorMessage!,
+                  style: const TextStyle(
                     color: AppTheme.grey,
+                    fontSize: 16,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => _loadTanggapanChat(keluhan.id),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryRed,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final tanggapanList = keluhanProvider.tanggapanList;
+        if (tanggapanList.isEmpty) {
+          // Load tanggapan if not yet loaded
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _loadTanggapanChat(keluhan.id);
+          });
+          
+          if (!keluhanProvider.isTanggapanLoading) {
+            return Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppTheme.lightGrey.withOpacity(0.1),
+                    AppTheme.lightGrey.withOpacity(0.05),
+                  ],
+                ),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppTheme.grey.withOpacity(0.2),
+                            AppTheme.grey.withOpacity(0.1),
+                          ],
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 40,
+                        color: AppTheme.grey.withOpacity(0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Belum ada tanggapan',
+                      style: TextStyle(
+                        color: AppTheme.grey,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tanggapan akan muncul di sini ketika\npetugas merespon pengaduan Anda',
+                      style: TextStyle(
+                        color: AppTheme.grey.withOpacity(0.8),
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          return const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+            ),
+          );
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppTheme.lightGrey.withOpacity(0.1),
+                AppTheme.lightGrey.withOpacity(0.05),
+              ],
+            ),
+          ),
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            itemCount: tanggapanList.length,
+            itemBuilder: (context, index) {
+              final tanggapan = tanggapanList[index];
+              // Jika instansi tidak null/kosong = dari OPD, jika null = dari user
+              final isFromOPD = tanggapan.instansi != null && tanggapan.instansi!.isNotEmpty;
+              
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isFromOPD) ...[
+                      // Chat from OPD (left side)
+                      Expanded(
+                        child: _buildChatBubble(context, tanggapan, isFromOPD),
+                      ),
+                      const SizedBox(width: 60),
+                    ] else ...[
+                      // Chat from user (right side)
+                      const SizedBox(width: 60),
+                      Expanded(
+                        child: _buildChatBubble(context, tanggapan, isFromOPD),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChatBubble(BuildContext context, TanggapanModel tanggapan, bool isFromOPD) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: isFromOPD 
+            ? LinearGradient(
+                colors: [
+                  AppTheme.lightGrey.withOpacity(0.3),
+                  AppTheme.lightGrey.withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : LinearGradient(
+                colors: [
+                  AppTheme.primaryRed.withOpacity(0.1),
+                  AppTheme.primaryRed.withOpacity(0.05),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(20),
+          topRight: const Radius.circular(20),
+          bottomLeft: isFromOPD ? const Radius.circular(6) : const Radius.circular(20),
+          bottomRight: isFromOPD ? const Radius.circular(20) : const Radius.circular(6),
+        ),
+        border: Border.all(
+          color: isFromOPD 
+              ? AppTheme.lightGrey.withOpacity(0.4)
+              : AppTheme.primaryRed.withOpacity(0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isFromOPD ? Colors.black : AppTheme.primaryRed).withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header with sender name and institution
+            Row(
+              children: [
+                // Avatar circle
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    gradient: isFromOPD 
+                        ? LinearGradient(
+                            colors: [AppTheme.darkGrey, AppTheme.grey],
+                          )
+                        : AppTheme.primaryGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isFromOPD ? Icons.support_agent_rounded : Icons.person_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) {
+                      String senderName;
+                      if (isFromOPD) {
+                        // Pesan dari OPD - tampilkan nama petugas dan instansi
+                        senderName = '${tanggapan.user ?? 'Petugas'} - ${tanggapan.instansi}';
+                      } else {
+                        // Pesan dari user - ambil nama dari AuthProvider atau fallback
+                        senderName = authProvider.user?.nama ?? tanggapan.user ?? 'Anda';
+                      }
+                      
+                      return Text(
+                        senderName,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    gradient: isFromOPD 
+                        ? LinearGradient(
+                            colors: [
+                              AppTheme.darkGrey.withOpacity(0.15),
+                              AppTheme.darkGrey.withOpacity(0.1),
+                            ],
+                          )
+                        : LinearGradient(
+                            colors: [
+                              AppTheme.primaryRed.withOpacity(0.25),
+                              AppTheme.primaryRed.withOpacity(0.15),
+                            ],
+                          ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isFromOPD ? 'OPD' : 'USER',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-
-          const Divider(height: 1),
-
-          // Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildDetailSection('Nomor Pengaduan', keluhan.name),
-                  _buildDetailSection('Tanggal', keluhan.tanggalKeluhan),
-                  _buildDetailSection('Status', keluhan.statusText,
-                      isStatus: true, statusColor: keluhan.statusColor),
-                  const SizedBox(height: 20),
-                  _buildDetailSection('Isi Pengaduan', keluhan.keluhan,
-                      isContent: true),
-                  const SizedBox(height: 20),
-                  _buildDetailSection('Topik', keluhan.topik),
-                  _buildDetailSection('Kategori', keluhan.kategori),
-                  _buildDetailSection('Instansi', keluhan.instansi),
-                  const SizedBox(height: 20),
-                  _buildDetailSection('Lokasi',
-                      '${keluhan.alamat}\n${keluhan.kelurahan}, ${keluhan.kecamatan}',
-                      isContent: true),
-                  const SizedBox(height: 20),
-                  _buildDetailSection('Nama Pelapor', keluhan.namaAuthor),
-                  _buildDetailSection('NIK', keluhan.nik),
-                  _buildDetailSection('Telepon', keluhan.telepon),
-                  _buildDetailSection('Email', keluhan.email),
-                ],
+            
+            const SizedBox(height: 12),
+            
+            // Message content
+            Text(
+              tanggapan.tanggapan,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.darkGrey,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
               ),
+            ),
+            
+            const SizedBox(height: 12),
+            
+            // Timestamp
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Icon(
+                  Icons.access_time_rounded,
+                  size: 12,
+                  color: AppTheme.grey.withOpacity(0.7),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  tanggapan.formattedDate,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.grey.withOpacity(0.8),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return Colors.orange;
+      case 'diproses':
+        return Colors.blue;
+      case 'selesai':
+        return Colors.green;
+      case 'ditolak':
+        return Colors.red;
+      default:
+        return AppTheme.grey;
+    }
+  }
+
+  void _loadKeluhanDetail(int keluhanId) {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final keluhanProvider = Provider.of<KeluhanProvider>(context, listen: false);
+    
+    if (authProvider.tokenMedcen != null) {
+      keluhanProvider.fetchKeluhanDetail(authProvider.tokenMedcen!, keluhanId);
+    }
+  }
+
+  void _loadTanggapanChat(int keluhanId) {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final keluhanProvider = Provider.of<KeluhanProvider>(context, listen: false);
+    
+    if (authProvider.tokenMedcen != null) {
+      keluhanProvider.fetchTanggapanChat(authProvider.tokenMedcen!, keluhanId);
+    }
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16, top: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 20,
+            decoration: BoxDecoration(
+              gradient: AppTheme.primaryGradient,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.darkGrey,
+              letterSpacing: 0.2,
             ),
           ),
         ],
@@ -657,72 +1383,108 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
   Widget _buildDetailSection(String label, String value,
       {bool isStatus = false, Color? statusColor, bool isContent = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               color: AppTheme.grey,
               fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (isStatus)
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: statusColor?.withValues(alpha: 0.1) ??
-                    AppTheme.grey.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(25),
+                gradient: LinearGradient(
+                  colors: [
+                    (statusColor ?? AppTheme.grey).withOpacity(0.1),
+                    (statusColor ?? AppTheme.grey).withOpacity(0.05),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: statusColor ?? AppTheme.grey,
                   width: 1.5,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: (statusColor ?? AppTheme.grey).withOpacity(0.1),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: Text(
-                value,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: statusColor ?? AppTheme.grey,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: statusColor ?? AppTheme.grey,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: statusColor ?? AppTheme.grey,
+                    ),
+                  ),
+                ],
               ),
             )
           else if (isContent)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppTheme.lightGrey.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
+                color: AppTheme.lightGrey.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppTheme.lightGrey,
+                  color: AppTheme.lightGrey.withOpacity(0.5),
                   width: 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.02),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Text(
                 value,
                 style: const TextStyle(
                   fontSize: 14,
                   color: AppTheme.darkGrey,
-                  height: 1.5,
+                  height: 1.6,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             )
           else
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.darkGrey,
-                fontWeight: FontWeight.w500,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppTheme.darkGrey,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
               ),
             ),
         ],

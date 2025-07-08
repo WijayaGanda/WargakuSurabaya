@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/keluhan_model.dart';
+import '../models/keluhan_detail_model.dart';
+import '../models/tanggapan_model.dart';
 import '../services/api_service.dart';
 
 class KeluhanProvider with ChangeNotifier {
@@ -9,6 +11,16 @@ class KeluhanProvider with ChangeNotifier {
   List<KeluhanModel> _keluhanList = [];
   List<KeluhanModel> _filteredKeluhanList = [];
   String? _errorMessage;
+
+  // Detail keluhan variables
+  bool _isDetailLoading = false;
+  KeluhanDetailModel? _keluhanDetail;
+  String? _detailErrorMessage;
+
+  // Tanggapan variables
+  bool _isTanggapanLoading = false;
+  List<TanggapanModel> _tanggapanList = [];
+  String? _tanggapanErrorMessage;
 
   // Filter variables
   String _keyword = '';
@@ -28,6 +40,16 @@ class KeluhanProvider with ChangeNotifier {
           ? _filteredKeluhanList
           : _keluhanList;
   String? get errorMessage => _errorMessage;
+
+  // Detail keluhan getters
+  bool get isDetailLoading => _isDetailLoading;
+  KeluhanDetailModel? get keluhanDetail => _keluhanDetail;
+  String? get detailErrorMessage => _detailErrorMessage;
+
+  // Tanggapan getters
+  bool get isTanggapanLoading => _isTanggapanLoading;
+  List<TanggapanModel> get tanggapanList => _tanggapanList;
+  String? get tanggapanErrorMessage => _tanggapanErrorMessage;
 
   // Filter getters
   String get keyword => _keyword;
@@ -76,6 +98,77 @@ class KeluhanProvider with ChangeNotifier {
       debugPrint('Error fetching keluhan history: $e');
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Fetch tanggapan for specific keluhan
+  Future<void> fetchTanggapan(String tokenMedcen, int keluhanId) async {
+    _isTanggapanLoading = true;
+    _tanggapanErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
+
+      if (response.status) {
+        _tanggapanList = response.result;
+      } else {
+        _tanggapanErrorMessage = response.message ?? 'Gagal memuat tanggapan';
+      }
+    } catch (e) {
+      _tanggapanErrorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error fetching tanggapan: $e');
+    } finally {
+      _isTanggapanLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Fetch tanggapan chat
+  Future<void> fetchTanggapanChat(String tokenMedcen, int keluhanId) async {
+    _isTanggapanLoading = true;
+    _tanggapanErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
+
+      if (response.status) {
+        _tanggapanList = response.result;
+        // Sort by date (oldest first for chat-like display)
+        _tanggapanList.sort((a, b) => a.tanggalTanggapan.compareTo(b.tanggalTanggapan));
+      } else {
+        _tanggapanErrorMessage = response.message ?? 'Gagal memuat tanggapan';
+      }
+    } catch (e) {
+      _tanggapanErrorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error fetching tanggapan: $e');
+    } finally {
+      _isTanggapanLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Fetch detail keluhan
+  Future<void> fetchKeluhanDetail(String tokenMedcen, int keluhanId) async {
+    _isDetailLoading = true;
+    _detailErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.getKeluhanDetail(tokenMedcen, keluhanId);
+
+      if (response.status) {
+        _keluhanDetail = response.result;
+      } else {
+        _detailErrorMessage = response.message ?? 'Gagal memuat detail keluhan';
+      }
+    } catch (e) {
+      _detailErrorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error fetching detail keluhan: $e');
+    } finally {
+      _isDetailLoading = false;
       notifyListeners();
     }
   }
@@ -299,6 +392,21 @@ class KeluhanProvider with ChangeNotifier {
     _filteredKeluhanList = [];
     _errorMessage = null;
     clearFilters();
+    clearKeluhanDetail();
+    notifyListeners();
+  }
+
+  // Clear detail keluhan data
+  void clearKeluhanDetail() {
+    _keluhanDetail = null;
+    _detailErrorMessage = null;
+    notifyListeners();
+  }
+
+  // Clear tanggapan data
+  void clearTanggapan() {
+    _tanggapanList = [];
+    _tanggapanErrorMessage = null;
     notifyListeners();
   }
 

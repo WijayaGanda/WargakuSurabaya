@@ -23,6 +23,7 @@ class KeluhanModel {
   final String jenisKelamin;
   final String telepon;
   final String email;
+  final String foto; // Field foto pengaduan
   final String role;
   final String status;
   final String warna;
@@ -50,6 +51,7 @@ class KeluhanModel {
     required this.jenisKelamin,
     required this.telepon,
     required this.email,
+    required this.foto,
     required this.role,
     required this.status,
     required this.warna,
@@ -79,6 +81,7 @@ class KeluhanModel {
       jenisKelamin: json['jenis_kelamin'] ?? '',
       telepon: json['telepon'] ?? '',
       email: json['email'] ?? '',
+      foto: json['foto'] ?? '',
       role: json['role'] ?? '',
       status: json['status'] ?? '',
       warna: json['warna'] ?? '#66BB6A',
