@@ -325,10 +325,13 @@ class ApiService {
         debugPrint('Parsed detail keluhan data: $data');
 
         // Handle the correct API response format
-        if (data is Map && data.containsKey('status') && data.containsKey('result')) {
-          return KeluhanDetailResponse.fromJson(Map<String, dynamic>.from(data));
+        if (data is Map &&
+            data.containsKey('status') &&
+            data.containsKey('result')) {
+          return KeluhanDetailResponse.fromJson(
+              Map<String, dynamic>.from(data));
         }
-        
+
         throw Exception('Unexpected response format: $data');
       } else {
         throw Exception(
@@ -341,7 +344,8 @@ class ApiService {
   }
 
   // === TANGGAPAN/CHAT ===
-  Future<TanggapanResponse> getTanggapanChat(String tokenMedcen, int keluhanId) async {
+  Future<TanggapanResponse> getTanggapanChat(
+      String tokenMedcen, int keluhanId) async {
     try {
       debugPrint(
           'Attempting to fetch tanggapan for keluhan ID: $keluhanId with token: ${tokenMedcen.substring(0, 10)}...');
@@ -368,10 +372,12 @@ class ApiService {
         debugPrint('Parsed tanggapan data: $data');
 
         // Handle tanggapan API response format
-        if (data is Map && data.containsKey('status') && data.containsKey('result')) {
+        if (data is Map &&
+            data.containsKey('status') &&
+            data.containsKey('result')) {
           return TanggapanResponse.fromJson(Map<String, dynamic>.from(data));
         }
-        
+
         throw Exception('Unexpected response format: $data');
       } else {
         throw Exception(
@@ -380,6 +386,115 @@ class ApiService {
     } catch (e) {
       debugPrint('Detailed error: $e');
       throw Exception('Error fetching tanggapan: $e');
+    }
+  }
+
+  // === CEK NIK ===
+  Future<Map<String, dynamic>?> cekNik(String nik) async {
+    try {
+      final Map<String, dynamic> body = {
+        'nik': nik,
+      };
+
+      final response = await http.post(
+        Uri.parse(
+            'https://api-mc.surabaya.go.id/api/mediacenter/cek_kependudukan'),
+        headers: _headers,
+        body: json.encode(body),
+      );
+
+      debugPrint('Cek NIK Response: ${response.statusCode}');
+      debugPrint('Cek NIK Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data['status'] == true && data['data'] != null) {
+          return data['data'];
+        } else {
+          return null; // NIK tidak ditemukan
+        }
+      } else {
+        debugPrint('Failed to check NIK: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Error checking NIK: $e');
+      return null;
+    }
+  }
+
+  // === REGISTER ===
+  Future<Map<String, dynamic>> register({
+    required String user, // email
+    required String password,
+    required String cpassword,
+    required String name,
+    required String phone,
+    required String tanggalLahir,
+    required String alamat,
+    required String idKecamatanMc, // Kembali ke ID
+    required String idKelurahanMc, // Kembali ke ID
+    required String nik,
+    required String jenisKelamin,
+  }) async {
+    try {
+      final Map<String, dynamic> body = {
+        'user': user,
+        'password': password,
+        'c_password': cpassword,
+        'name': name,
+        'phone': phone,
+        'tanggal_lahir': tanggalLahir,
+        'alamat': alamat,
+        'kecamatan_id': int.parse(idKecamatanMc), // Ubah ke kecamatan_id
+        'kelurahan_id': int.parse(idKelurahanMc), // Ubah ke kelurahan_id
+        'nik': nik,
+        'jenis_kelamin': jenisKelamin,
+      };
+
+      debugPrint('Register request body: ${json.encode(body)}');
+
+      final response = await http.post(
+        Uri.parse('https://api-mc.surabaya.go.id/api/mediacenter/register'),
+        headers: _headers,
+        body: json.encode(body),
+      );
+
+      debugPrint('Register Response: ${response.statusCode}');
+      debugPrint('Register Body: ${response.body}');
+
+      final dynamic data = json.decode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        // Cek status dari response body, bukan hanya HTTP status code
+        if (data['status'] == true) {
+          return {
+            'success': true,
+            'message': data['message'] ?? 'Registrasi berhasil',
+            'data': data['data'],
+          };
+        } else {
+          // Server response 200 tapi status false = error dari API
+          return {
+            'success': false,
+            'message': data['message'] ?? 'Registrasi gagal',
+            'errors': data['errors'],
+          };
+        }
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Registrasi gagal',
+          'errors': data['errors'],
+        };
+      }
+    } catch (e) {
+      debugPrint('Error during registration: $e');
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan: $e',
+      };
     }
   }
 }

@@ -10,7 +10,9 @@ import 'webview_screen.dart';
 import 'email_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? prefilledEmail;
+
+  const LoginScreen({super.key, this.prefilledEmail});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,6 +28,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    // Prefill email if provided
+    if (widget.prefilledEmail != null) {
+      _nikOrEmailController.text = widget.prefilledEmail!;
+    }
     _nikOrEmailController.addListener(_validateForm);
     _passwordController.addListener(_validateForm);
   }
@@ -98,10 +104,10 @@ class _LoginScreenState extends State<LoginScreen> {
     // Check if this is admin login first
     if (AdminAuthProvider.isAdminUsername(username)) {
       final adminAuthProvider = context.read<AdminAuthProvider>();
-      
+
       try {
         final success = await adminAuthProvider.loginAdmin(username, password);
-        
+
         if (mounted) {
           if (success) {
             Navigator.of(context).pushReplacement(
@@ -112,7 +118,8 @@ class _LoginScreenState extends State<LoginScreen> {
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(adminAuthProvider.errorMessage ?? 'Login admin gagal'),
+                content:
+                    Text(adminAuthProvider.errorMessage ?? 'Login admin gagal'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -193,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (loginResponse.isSuccess) {
         // Status code 200 - Normal successful login
         Navigator.of(context).pop(); // Return to main screen
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login berhasil!'),
