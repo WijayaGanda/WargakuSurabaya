@@ -4,7 +4,7 @@ import 'package:slider_captcha/slider_captcha.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import 'register_screen.dart';
-import 'webview_update_profile_screen.dart';
+import 'webview_screen.dart';
 import 'email_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -175,9 +175,9 @@ class _LoginScreenState extends State<LoginScreen> {
   void _navigateToWebViewUpdate(String url, String? tokenMedcen) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => WebViewUpdateProfileScreen(
+        builder: (context) => WebViewScreen(
           url: url,
-          tokenMedcen: tokenMedcen,
+          title: 'Update Profile',
         ),
       ),
     );
