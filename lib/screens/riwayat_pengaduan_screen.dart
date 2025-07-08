@@ -7,7 +7,6 @@ import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/keluhan_filter_modal.dart';
 import '../models/keluhan_model.dart';
-import '../models/keluhan_detail_model.dart';
 import '../models/tanggapan_model.dart';
 
 class RiwayatPengaduanScreen extends StatefulWidget {
@@ -597,7 +596,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               height: 6,
               margin: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: AppTheme.grey.withOpacity(0.3),
+                color: AppTheme.grey.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -611,7 +610,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Detail Pengaduan',
                           style: TextStyle(
                             fontSize: 22,
@@ -623,7 +622,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                         const SizedBox(height: 4),
                         Text(
                           keluhan.name,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             color: AppTheme.grey,
                             fontWeight: FontWeight.w500,
@@ -634,7 +633,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   ),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.lightGrey.withOpacity(0.5),
+                      color: AppTheme.lightGrey.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: IconButton(
@@ -657,9 +656,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppTheme.lightGrey.withOpacity(0.1),
+                    AppTheme.lightGrey.withValues(alpha: 0.1),
                     AppTheme.lightGrey,
-                    AppTheme.lightGrey.withOpacity(0.1),
+                    AppTheme.lightGrey.withValues(alpha: 0.1),
                   ],
                 ),
               ),
@@ -672,10 +671,10 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               margin: const EdgeInsets.symmetric(horizontal: 24),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppTheme.lightGrey.withOpacity(0.2),
+                color: AppTheme.lightGrey.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppTheme.lightGrey.withOpacity(0.3),
+                  color: AppTheme.lightGrey.withValues(alpha: 0.3),
                   width: 1,
                 ),
               ),
@@ -685,7 +684,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryRed.withOpacity(0.3),
+                      color: AppTheme.primaryRed.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -758,8 +757,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppTheme.lightGrey.withOpacity(0.1),
-                  AppTheme.lightGrey.withOpacity(0.05),
+                  AppTheme.lightGrey.withValues(alpha: 0.1),
+                  AppTheme.lightGrey.withValues(alpha: 0.05),
                 ],
               ),
             ),
@@ -776,19 +775,20 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryRed.withOpacity(0.2),
+                          color: AppTheme.primaryRed.withValues(alpha: 0.2),
                           blurRadius: 20,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                    child: const CircularProgressIndicator(
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
                       strokeWidth: 3,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
+                  const Text(
                     'Memuat detail...',
                     style: TextStyle(
                       color: AppTheme.grey,
@@ -810,7 +810,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 Icon(
                   Icons.error_outline,
                   size: 64,
-                  color: AppTheme.grey.withOpacity(0.5),
+                  color: AppTheme.grey.withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -859,15 +859,15 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               _buildDetailSection('Tanggal', detail.tanggalKeluhan),
               _buildDetailSection('Status', detail.status,
                   isStatus: true, statusColor: _getStatusColor(detail.status)),
-              
+
               const SizedBox(height: 12),
-              
+
               // Section: Isi Pengaduan
               _buildSectionHeader('Isi Pengaduan'),
               _buildDetailSection('Deskripsi', detail.keluhan, isContent: true),
-              
+
               const SizedBox(height: 12),
-              
+
               // Section: Kategori & Lokasi
               _buildSectionHeader('Kategori & Lokasi'),
               _buildDetailSection('Topik', detail.topik),
@@ -879,7 +879,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               if (detail.koordinat.isNotEmpty) ...[
                 _buildDetailSection('Koordinat', detail.koordinat),
               ],
-              
+
               if (detail.foto.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _buildSectionHeader('Dokumentasi'),
@@ -889,7 +889,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -906,10 +906,10 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                         width: double.infinity,
                         height: 220,
                         decoration: BoxDecoration(
-                          color: AppTheme.lightGrey.withOpacity(0.3),
+                          color: AppTheme.lightGrey.withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Column(
+                        child: const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
@@ -917,7 +917,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                               color: AppTheme.grey,
                               size: 48,
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                             Text(
                               'Gagal memuat gambar',
                               style: TextStyle(
@@ -933,16 +933,16 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 ),
                 const SizedBox(height: 20),
               ],
-              
+
               const SizedBox(height: 12),
-              
+
               // Section: Informasi Pelapor
               _buildSectionHeader('Informasi Pelapor'),
               _buildDetailSection('Nama Pelapor', detail.namaAuthor),
               _buildDetailSection('NIK', detail.nik),
               _buildDetailSection('Telepon', detail.telepon),
               _buildDetailSection('Email', detail.email),
-              
+
               const SizedBox(height: 40),
             ],
           ),
@@ -961,8 +961,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppTheme.lightGrey.withOpacity(0.1),
-                  AppTheme.lightGrey.withOpacity(0.05),
+                  AppTheme.lightGrey.withValues(alpha: 0.1),
+                  AppTheme.lightGrey.withValues(alpha: 0.05),
                 ],
               ),
             ),
@@ -979,19 +979,20 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryRed.withOpacity(0.2),
+                          color: AppTheme.primaryRed.withValues(alpha: 0.2),
                           blurRadius: 20,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                    child: const CircularProgressIndicator(
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
                       strokeWidth: 3,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
+                  const Text(
                     'Memuat tanggapan...',
                     style: TextStyle(
                       color: AppTheme.grey,
@@ -1013,7 +1014,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 Icon(
                   Icons.chat_bubble_outline,
                   size: 64,
-                  color: AppTheme.grey.withOpacity(0.5),
+                  color: AppTheme.grey.withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -1044,7 +1045,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _loadTanggapanChat(keluhan.id);
           });
-          
+
           if (!keluhanProvider.isTanggapanLoading) {
             return Container(
               decoration: BoxDecoration(
@@ -1052,8 +1053,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppTheme.lightGrey.withOpacity(0.1),
-                    AppTheme.lightGrey.withOpacity(0.05),
+                    AppTheme.lightGrey.withValues(alpha: 0.1),
+                    AppTheme.lightGrey.withValues(alpha: 0.05),
                   ],
                 ),
               ),
@@ -1067,8 +1068,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppTheme.grey.withOpacity(0.2),
-                            AppTheme.grey.withOpacity(0.1),
+                            AppTheme.grey.withValues(alpha: 0.2),
+                            AppTheme.grey.withValues(alpha: 0.1),
                           ],
                         ),
                         shape: BoxShape.circle,
@@ -1076,11 +1077,11 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       child: Icon(
                         Icons.chat_bubble_outline_rounded,
                         size: 40,
-                        color: AppTheme.grey.withOpacity(0.6),
+                        color: AppTheme.grey.withValues(alpha: 0.6),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
+                    const Text(
                       'Belum ada tanggapan',
                       style: TextStyle(
                         color: AppTheme.grey,
@@ -1089,10 +1090,10 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    const Text(
                       'Tanggapan akan muncul di sini ketika\npetugas merespon pengaduan Anda',
                       style: TextStyle(
-                        color: AppTheme.grey.withOpacity(0.8),
+                        color: AppTheme.grey,
                         fontSize: 14,
                         height: 1.4,
                       ),
@@ -1103,7 +1104,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               ),
             );
           }
-          
+
           return const Center(
             child: CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
@@ -1117,8 +1118,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppTheme.lightGrey.withOpacity(0.1),
-                AppTheme.lightGrey.withOpacity(0.05),
+                AppTheme.lightGrey.withValues(alpha: 0.1),
+                AppTheme.lightGrey.withValues(alpha: 0.05),
               ],
             ),
           ),
@@ -1128,8 +1129,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             itemBuilder: (context, index) {
               final tanggapan = tanggapanList[index];
               // Jika instansi tidak null/kosong = dari OPD, jika null = dari user
-              final isFromOPD = tanggapan.instansi != null && tanggapan.instansi!.isNotEmpty;
-              
+              final isFromOPD =
+                  tanggapan.instansi != null && tanggapan.instansi!.isNotEmpty;
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 20),
                 child: Row(
@@ -1158,22 +1160,23 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
     );
   }
 
-  Widget _buildChatBubble(BuildContext context, TanggapanModel tanggapan, bool isFromOPD) {
+  Widget _buildChatBubble(
+      BuildContext context, TanggapanModel tanggapan, bool isFromOPD) {
     return Container(
       decoration: BoxDecoration(
-        gradient: isFromOPD 
+        gradient: isFromOPD
             ? LinearGradient(
                 colors: [
-                  AppTheme.lightGrey.withOpacity(0.3),
-                  AppTheme.lightGrey.withOpacity(0.1),
+                  AppTheme.lightGrey.withValues(alpha: 0.3),
+                  AppTheme.lightGrey.withValues(alpha: 0.1),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )
             : LinearGradient(
                 colors: [
-                  AppTheme.primaryRed.withOpacity(0.1),
-                  AppTheme.primaryRed.withOpacity(0.05),
+                  AppTheme.primaryRed.withValues(alpha: 0.1),
+                  AppTheme.primaryRed.withValues(alpha: 0.05),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -1181,18 +1184,21 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(20),
           topRight: const Radius.circular(20),
-          bottomLeft: isFromOPD ? const Radius.circular(6) : const Radius.circular(20),
-          bottomRight: isFromOPD ? const Radius.circular(20) : const Radius.circular(6),
+          bottomLeft:
+              isFromOPD ? const Radius.circular(6) : const Radius.circular(20),
+          bottomRight:
+              isFromOPD ? const Radius.circular(20) : const Radius.circular(6),
         ),
         border: Border.all(
-          color: isFromOPD 
-              ? AppTheme.lightGrey.withOpacity(0.4)
-              : AppTheme.primaryRed.withOpacity(0.2),
+          color: isFromOPD
+              ? AppTheme.lightGrey.withValues(alpha: 0.4)
+              : AppTheme.primaryRed.withValues(alpha: 0.2),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isFromOPD ? Colors.black : AppTheme.primaryRed).withOpacity(0.08),
+            color: (isFromOPD ? Colors.black : AppTheme.primaryRed)
+                .withValues(alpha: 0.08),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1211,15 +1217,17 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    gradient: isFromOPD 
-                        ? LinearGradient(
+                    gradient: isFromOPD
+                        ? const LinearGradient(
                             colors: [AppTheme.darkGrey, AppTheme.grey],
                           )
                         : AppTheme.primaryGradient,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isFromOPD ? Icons.support_agent_rounded : Icons.person_rounded,
+                    isFromOPD
+                        ? Icons.support_agent_rounded
+                        : Icons.person_rounded,
                     color: Colors.white,
                     size: 18,
                   ),
@@ -1231,37 +1239,42 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       String senderName;
                       if (isFromOPD) {
                         // Pesan dari OPD - tampilkan nama petugas dan instansi
-                        senderName = '${tanggapan.user ?? 'Petugas'} - ${tanggapan.instansi}';
+                        senderName =
+                            '${tanggapan.user ?? 'Petugas'} - ${tanggapan.instansi}';
                       } else {
                         // Pesan dari user - ambil nama dari AuthProvider atau fallback
-                        senderName = authProvider.user?.nama ?? tanggapan.user ?? 'Anda';
+                        senderName =
+                            authProvider.user?.nama ?? tanggapan.user ?? 'Anda';
                       }
-                      
+
                       return Text(
                         senderName,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
+                          color: isFromOPD
+                              ? AppTheme.darkGrey
+                              : AppTheme.primaryRed,
                         ),
                       );
                     },
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    gradient: isFromOPD 
+                    gradient: isFromOPD
                         ? LinearGradient(
                             colors: [
-                              AppTheme.darkGrey.withOpacity(0.15),
-                              AppTheme.darkGrey.withOpacity(0.1),
+                              AppTheme.darkGrey.withValues(alpha: 0.15),
+                              AppTheme.darkGrey.withValues(alpha: 0.1),
                             ],
                           )
                         : LinearGradient(
                             colors: [
-                              AppTheme.primaryRed.withOpacity(0.25),
-                              AppTheme.primaryRed.withOpacity(0.15),
+                              AppTheme.primaryRed.withValues(alpha: 0.25),
+                              AppTheme.primaryRed.withValues(alpha: 0.15),
                             ],
                           ),
                     borderRadius: BorderRadius.circular(12),
@@ -1271,44 +1284,45 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
+                      color:
+                          isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
                       letterSpacing: 0.5,
                     ),
                   ),
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 12),
-            
+
             // Message content
             Text(
               tanggapan.tanggapan,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 color: AppTheme.darkGrey,
                 height: 1.5,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            
+
             const SizedBox(height: 12),
-            
+
             // Timestamp
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Icon(
+                const Icon(
                   Icons.access_time_rounded,
                   size: 12,
-                  color: AppTheme.grey.withOpacity(0.7),
+                  color: AppTheme.grey,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   tanggapan.formattedDate,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11,
-                    color: AppTheme.grey.withOpacity(0.8),
+                    color: AppTheme.grey,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1337,8 +1351,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
   void _loadKeluhanDetail(int keluhanId) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final keluhanProvider = Provider.of<KeluhanProvider>(context, listen: false);
-    
+    final keluhanProvider =
+        Provider.of<KeluhanProvider>(context, listen: false);
+
     if (authProvider.tokenMedcen != null) {
       keluhanProvider.fetchKeluhanDetail(authProvider.tokenMedcen!, keluhanId);
     }
@@ -1346,8 +1361,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
   void _loadTanggapanChat(int keluhanId) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final keluhanProvider = Provider.of<KeluhanProvider>(context, listen: false);
-    
+    final keluhanProvider =
+        Provider.of<KeluhanProvider>(context, listen: false);
+
     if (authProvider.tokenMedcen != null) {
       keluhanProvider.fetchTanggapanChat(authProvider.tokenMedcen!, keluhanId);
     }
@@ -1404,8 +1420,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    (statusColor ?? AppTheme.grey).withOpacity(0.1),
-                    (statusColor ?? AppTheme.grey).withOpacity(0.05),
+                    (statusColor ?? AppTheme.grey).withValues(alpha: 0.1),
+                    (statusColor ?? AppTheme.grey).withValues(alpha: 0.05),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -1415,7 +1431,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (statusColor ?? AppTheme.grey).withOpacity(0.1),
+                    color:
+                        (statusColor ?? AppTheme.grey).withValues(alpha: 0.1),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -1449,15 +1466,15 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppTheme.lightGrey.withOpacity(0.2),
+                color: AppTheme.lightGrey.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppTheme.lightGrey.withOpacity(0.5),
+                  color: AppTheme.lightGrey.withValues(alpha: 0.5),
                   width: 1,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
