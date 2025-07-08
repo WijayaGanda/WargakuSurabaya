@@ -109,7 +109,8 @@ class KeluhanProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
+      final response =
+          await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
 
       if (response.status) {
         _tanggapanList = response.result;
@@ -132,12 +133,14 @@ class KeluhanProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
+      final response =
+          await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
 
       if (response.status) {
         _tanggapanList = response.result;
         // Sort by date (oldest first for chat-like display)
-        _tanggapanList.sort((a, b) => a.tanggalTanggapan.compareTo(b.tanggalTanggapan));
+        _tanggapanList
+            .sort((a, b) => a.tanggalTanggapan.compareTo(b.tanggalTanggapan));
       } else {
         _tanggapanErrorMessage = response.message ?? 'Gagal memuat tanggapan';
       }
@@ -157,7 +160,8 @@ class KeluhanProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _apiService.getKeluhanDetail(tokenMedcen, keluhanId);
+      final response =
+          await _apiService.getKeluhanDetail(tokenMedcen, keluhanId);
 
       if (response.status) {
         _keluhanDetail = response.result;
@@ -440,13 +444,16 @@ class KeluhanProvider with ChangeNotifier {
     if (_keyword.isNotEmpty) filters.add('Kata kunci: "$_keyword"');
     if (_nomorTiket.isNotEmpty) filters.add('Tiket: $_nomorTiket');
     if (_selectedStatus.isNotEmpty) filters.add('Status: $_selectedStatus');
-    if (_selectedKategori.isNotEmpty)
+    if (_selectedKategori.isNotEmpty) {
       filters.add('Kategori: $_selectedKategori');
+    }
     if (_selectedTopik.isNotEmpty) filters.add('Topik: $_selectedTopik');
-    if (_selectedKecamatan.isNotEmpty)
+    if (_selectedKecamatan.isNotEmpty) {
       filters.add('Kecamatan: $_selectedKecamatan');
-    if (_selectedKelurahan.isNotEmpty)
+    }
+    if (_selectedKelurahan.isNotEmpty) {
       filters.add('Kelurahan: $_selectedKelurahan');
+    }
     if (_startDate != null && _endDate != null) {
       filters.add(
           'Periode: ${_formatDate(_startDate!)} - ${_formatDate(_endDate!)}');
