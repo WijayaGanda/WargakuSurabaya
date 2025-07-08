@@ -28,7 +28,11 @@ class LoginResponse {
 
   // Helper methods
   bool get isSuccess => status && statusCode == 200;
-  bool get needsProfileUpdate => status && statusCode == 77;
+  bool get needsProfileUpdate =>
+      status &&
+      statusCode == 403 &&
+      message.toLowerCase().contains('redirect to webview') &&
+      data is String;
   bool get hasRedirectUrl => needsProfileUpdate && data is String;
   String? get redirectUrl => hasRedirectUrl ? data as String : null;
   Map<String, dynamic>? get userData =>
@@ -42,8 +46,9 @@ class LoginResponse {
     return false;
   }
 
-  // Helper untuk cek apakah perlu verifikasi email (status code 403)
-  bool get needsEmailVerification => status && statusCode == 403;
+  // Helper untuk cek apakah perlu verifikasi email (status code 403 tapi bukan profile update)
+  bool get needsEmailVerification =>
+      status && statusCode == 403 && !needsProfileUpdate;
 
   // Helper untuk mendapatkan URL verifikasi email
   String? get verificationUrl =>

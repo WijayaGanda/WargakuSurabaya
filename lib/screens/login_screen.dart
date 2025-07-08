@@ -4,7 +4,7 @@ import 'package:slider_captcha/slider_captcha.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import 'register_screen.dart';
-import 'webview_update_profile_screen.dart';
+import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Check if email needs verification first (perform login without captcha)
+    // Check if email needs verification or profile update first (perform login without captcha)
     final authProvider = context.read<AuthProvider>();
     final loginResponse = await authProvider.loginWithResponse(
       _nikOrEmailController.text.trim(),
@@ -101,6 +101,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (loginResponse.needsEmailVerification) {
         // Status code 403 - Email verification needed, don't show captcha
         _showEmailVerificationDialog();
+        return;
+      } else if (loginResponse.needsProfileUpdate) {
+        // Status code 403 with redirect to webview - Profile update needed, don't show captcha
+        _navigateToUpdateProfile();
         return;
       }
     }
@@ -154,12 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 77 - Redirect to profile update
-        if (loginResponse.redirectUrl != null) {
-          _navigateToWebViewUpdate(
-              loginResponse.redirectUrl!, loginResponse.tokenMedcen);
-        } else {
-          _showError('URL update profil tidak tersedia');
-        }
+        _navigateToUpdateProfile();
       } else if (loginResponse.needsEmailVerification) {
         // Status code 403 - Email verification needed
         _showEmailVerificationDialog();
@@ -172,13 +171,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _navigateToWebViewUpdate(String url, String? tokenMedcen) {
+  void _navigateToUpdateProfile() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => WebViewUpdateProfileScreen(
-          url: url,
-          tokenMedcen: tokenMedcen,
-        ),
+        builder: (context) => const UpdateProfileScreen(),
       ),
     );
   }

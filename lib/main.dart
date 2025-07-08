@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'providers/layanan_provider.dart';
 import 'providers/agenda_provider.dart';
 import 'providers/keluhan_provider.dart';
+import 'providers/update_profile_provider.dart';
 import 'services/connectivity_service.dart';
 import 'services/storage_service.dart';
 import 'screens/splash_screen.dart';
@@ -29,6 +30,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LayananProvider()),
         ChangeNotifierProvider(create: (_) => AgendaProvider()),
         ChangeNotifierProvider(create: (_) => KeluhanProvider()),
+        ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
       ],
       child: MaterialApp(
         title: AppConstants.appName,
