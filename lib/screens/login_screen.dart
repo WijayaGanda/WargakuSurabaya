@@ -48,7 +48,6 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     }
   }
-
   String? _validateNikOrEmail(String? value) {
     if (value == null || value.isEmpty) {
       return 'NIK atau Email tidak boleh kosong';
@@ -212,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else if (loginResponse.needsProfileUpdate) {
-        // Status code 77 - Redirect to profile update
+        // Status code 403 - Redirect to profile update
         _navigateToUpdateProfile();
       } else if (loginResponse.needsEmailVerification) {
         // Status code 403 - Email verification needed

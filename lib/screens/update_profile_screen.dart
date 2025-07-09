@@ -30,6 +30,10 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     });
   }
 
+  void _goBackToLogin() {
+    Navigator.of(context).pop(true); // Return true to indicate refresh needed
+  }
+
   Future<void> _loadMaskedPassword() async {
     final provider = context.read<UpdateProfileProvider>();
     final maskedPassword = await provider.getPasswordMasked();
@@ -282,11 +286,11 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                             color: AppTheme.white.withValues(alpha: 0.3),
                           ),
                         ),
-                        child: IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back_rounded,
-                              color: AppTheme.white),
-                        ),
+                        // child: IconButton(
+                        //   onPressed: () => Navigator.of(context).pop(),
+                        //   icon: const Icon(Icons.arrow_back_rounded,
+                        //       color: AppTheme.white),
+                        // ),
                       ),
                       const Spacer(),
                       // Title
@@ -434,14 +438,16 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                       colors: [
-                                        AppTheme.primaryRed.withValues(alpha: 0.1),
-                                        AppTheme.primaryPink.withValues(alpha: 0.1),
+                                        AppTheme.primaryRed
+                                            .withValues(alpha: 0.1),
+                                        AppTheme.primaryPink
+                                            .withValues(alpha: 0.1),
                                       ],
                                     ),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color:
-                                          AppTheme.primaryRed.withValues(alpha: 0.2),
+                                      color: AppTheme.primaryRed
+                                          .withValues(alpha: 0.2),
                                     ),
                                   ),
                                   child: Column(
@@ -750,6 +756,42 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                 ),
 
                                 const SizedBox(height: 24),
+                                Container(
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.lightGrey
+                                        .withValues(alpha: 0.3),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: AppTheme.primaryRed
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: _goBackToLogin,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                        ),
+                                        child: const Center(
+                                          child: Text(
+                                            'Kembali ke Login',
+                                            style: TextStyle(
+                                              color: AppTheme.primaryRed,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
