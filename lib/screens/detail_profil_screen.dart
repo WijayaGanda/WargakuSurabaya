@@ -132,9 +132,6 @@ class DetailProfilScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // Action Buttons
-            _buildActionButtons(context, authProvider),
-
             const SizedBox(height: 40),
           ],
         ),
@@ -430,37 +427,6 @@ class DetailProfilScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, AuthProvider authProvider) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Fitur edit profil akan segera hadir'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
-        icon: const Icon(Icons.edit, color: AppTheme.white),
-        label: const Text(
-          'Edit Profil',
-          style: TextStyle(
-            color: AppTheme.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.primaryRed,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 3,
-        ),
-      ),
-    );
-  }
 
   Widget _buildSection({
     required String title,
