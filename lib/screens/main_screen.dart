@@ -6,6 +6,7 @@ import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/connectivity_service.dart';
 import '../utils/constants.dart';
+import '../widgets/user_activity_detector.dart';
 import 'layanan_screen.dart';
 import 'agenda_screen.dart';
 import 'pengaduan_screen.dart';
@@ -35,7 +36,7 @@ class _MainScreenState extends State<MainScreen> {
         setState(() {
           _isConnected = isConnected;
         });
-        
+
         if (!isConnected) {
           _showNoInternetDialog();
         }
@@ -45,7 +46,7 @@ class _MainScreenState extends State<MainScreen> {
 
   void _showNoInternetDialog() {
     if (!mounted) return;
-    
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -74,7 +75,7 @@ class _MainScreenState extends State<MainScreen> {
   void _onPageChanged(dynamic pageId) {
     final authProvider = context.read<AuthProvider>();
     final String page = pageId.toString();
-    
+
     // Cek apakah tab memerlukan login
     if ((page == 'pengaduan' || page == 'profil') && !authProvider.isLoggedIn) {
       // Tab Pengaduan atau Profil memerlukan login
@@ -89,7 +90,7 @@ class _MainScreenState extends State<MainScreen> {
 
   void _navigateToLogin() {
     if (!mounted) return;
-    
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const LoginScreen(),
@@ -185,76 +186,79 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        return Scaffold(
-          extendBody: true,
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
-            child: PandaBar(
-              buttonData: [
-                PandaBarButtonData(
-                  id: 'layanan',
-                  icon: Icons.apps_rounded,
-                  title: 'Layanan',
-                ),
-                PandaBarButtonData(
-                  id: 'agenda',
-                  icon: Icons.event_note_rounded,
-                  title: 'Agenda',
-                ),
-                PandaBarButtonData(
-                  id: 'pengaduan',
-                  icon: Icons.report_problem_rounded,
-                  title: 'Pengaduan',
-                ),
-                PandaBarButtonData(
-                  id: 'profil',
-                  icon: Icons.person_rounded,
-                  title: 'Profil',
-                ),
-              ],
-              onChange: (dynamic id) => _onPageChanged(id),
-              onFabButtonPressed: _onFabPressed,
-              fabIcon: const Icon(Icons.phone, color: Colors.white),
-              fabColors: const [AppTheme.primaryRed, AppTheme.primaryPink],
-              backgroundColor: AppTheme.white,
-              buttonSelectedColor: AppTheme.primaryRed,
-            ),
-          ),
-          body: Builder(
-            builder: (context) {
-              switch (currentPage) {
-                case 'layanan':
-                  return const LayananScreen();
-                case 'agenda':
-                  return const AgendaScreen();
-                case 'pengaduan':
-                  return const PengaduanScreen();
-                case 'profil':
-                  return const ProfilScreen();
-                default:
-                  return const LayananScreen();
-              }
-            },
-          ),
-          floatingActionButton: !_isConnected
-              ? Container(
-                  margin: const EdgeInsets.only(bottom: 100),
-                  child: FloatingActionButton.small(
-                    onPressed: () => ConnectivityService().checkConnection(),
-                    backgroundColor: Colors.red,
-                    child: const Icon(Icons.wifi_off, color: Colors.white),
+        return UserActivityDetector(
+          child: Scaffold(
+            extendBody: true,
+            bottomNavigationBar: Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
                   ),
-                )
-              : null,
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+                ],
+              ),
+              child: PandaBar(
+                buttonData: [
+                  PandaBarButtonData(
+                    id: 'layanan',
+                    icon: Icons.apps_rounded,
+                    title: 'Layanan',
+                  ),
+                  PandaBarButtonData(
+                    id: 'agenda',
+                    icon: Icons.event_note_rounded,
+                    title: 'Agenda',
+                  ),
+                  PandaBarButtonData(
+                    id: 'pengaduan',
+                    icon: Icons.report_problem_rounded,
+                    title: 'Pengaduan',
+                  ),
+                  PandaBarButtonData(
+                    id: 'profil',
+                    icon: Icons.person_rounded,
+                    title: 'Profil',
+                  ),
+                ],
+                onChange: (dynamic id) => _onPageChanged(id),
+                onFabButtonPressed: _onFabPressed,
+                fabIcon: const Icon(Icons.phone, color: Colors.white),
+                fabColors: const [AppTheme.primaryRed, AppTheme.primaryPink],
+                backgroundColor: AppTheme.white,
+                buttonSelectedColor: AppTheme.primaryRed,
+              ),
+            ),
+            body: Builder(
+              builder: (context) {
+                switch (currentPage) {
+                  case 'layanan':
+                    return const LayananScreen();
+                  case 'agenda':
+                    return const AgendaScreen();
+                  case 'pengaduan':
+                    return const PengaduanScreen();
+                  case 'profil':
+                    return const ProfilScreen();
+                  default:
+                    return const LayananScreen();
+                }
+              },
+            ),
+            floatingActionButton: !_isConnected
+                ? Container(
+                    margin: const EdgeInsets.only(bottom: 100),
+                    child: FloatingActionButton.small(
+                      onPressed: () => ConnectivityService().checkConnection(),
+                      backgroundColor: Colors.red,
+                      child: const Icon(Icons.wifi_off, color: Colors.white),
+                    ),
+                  )
+                : null,
+            floatingActionButtonLocation:
+                FloatingActionButtonLocation.centerFloat,
+          ),
         );
       },
     );

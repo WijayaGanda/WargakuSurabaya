@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../models/login_response_model.dart';
+import '../models/user_response_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import '../services/auto_logout_service.dart';
 import 'package:http/http.dart' as http;
 
 class AuthProvider with ChangeNotifier {
@@ -288,6 +290,9 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
+      // Stop auto logout service
+      AutoLogoutService.instance.stop();
+
       // Clear storage terlebih dahulu
       await StorageService.clearAllData();
 
@@ -379,13 +384,28 @@ class AuthProvider with ChangeNotifier {
         final jsonResponse = json.decode(response.body);
 
         if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
+          // Parse user response model untuk mendapatkan event logout
+          final userResponseModel = UserResponseModel.fromJson(jsonResponse);
+
           // Update the user model with the fetched data
           _user = UserModel.fromJson(jsonResponse['data']);
 
           // Save the updated user data to storage
           await StorageService.saveUserData(_user!);
 
+          // Initialize auto logout service jika ada event logout
+          if (userResponseModel.data?.eventLogout.isNotEmpty == true) {
+            AutoLogoutService.instance.initialize(
+              userResponseModel.data!.eventLogout,
+              this,
+            );
+          }
+
           debugPrint('Profile fetched and updated successfully');
+          debugPrint('User role: ${_user!.role}');
+          debugPrint('User is admin: ${_user!.isAdmin()}');
+          debugPrint('User is user: ${_user!.isUser()}');
+
           notifyListeners();
           return true;
         } else {
@@ -430,11 +450,11 @@ class AuthProvider with ChangeNotifier {
 
   // Method untuk mengecek role user
   bool isAdmin() {
-    return _user?.role == 'admin';
+    return _user?.isAdmin() ?? false;
   }
 
   bool isUser() {
-    return _user?.role == 'user';
+    return _user?.isUser() ?? true;
   }
 
   // Method untuk mendapatkan route berdasarkan role
@@ -444,5 +464,15 @@ class AuthProvider with ChangeNotifier {
     } else {
       return '/main'; // atau route user dashboard
     }
+  }
+
+  // Method untuk update activity (untuk auto logout)
+  void updateActivity() {
+    AutoLogoutService.instance.updateLastActivity();
+  }
+
+  // Method untuk reset timers (untuk auto logout)
+  void resetAutoLogoutTimers() {
+    AutoLogoutService.instance.resetTimers();
   }
 }
