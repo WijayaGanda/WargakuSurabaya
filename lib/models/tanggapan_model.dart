@@ -2,7 +2,7 @@ class TanggapanModel {
   final String tanggapan;
   final String tanggalTanggapan;
   final String tanggalTindakLanjut;
-  final bool foto;
+  final String? fotoUrl; // Ubah dari bool ke String? untuk menyimpan URL foto
   final String? user;
   final String? instansi;
 
@@ -10,20 +10,34 @@ class TanggapanModel {
     required this.tanggapan,
     required this.tanggalTanggapan,
     required this.tanggalTindakLanjut,
-    required this.foto,
+    this.fotoUrl,
     this.user,
     this.instansi,
   });
+
+  // Helper getter untuk cek apakah ada foto
+  bool get hasFoto => fotoUrl != null && fotoUrl!.isNotEmpty;
 
   factory TanggapanModel.fromJson(Map<String, dynamic> json) {
     return TanggapanModel(
       tanggapan: json['tanggapan'] ?? '',
       tanggalTanggapan: json['tanggal_tanggapan'] ?? '',
       tanggalTindakLanjut: json['tanggal_tindak_lanjut'] ?? '',
-      foto: json['foto'] ?? false,
+      fotoUrl: _parseFoto(json['foto']),
       user: json['user'], // Biarkan null jika memang null
       instansi: json['instansi'],
     );
+  }
+
+  // Helper method untuk parsing foto yang fleksibel
+  static String? _parseFoto(dynamic value) {
+    if (value is String && value.isNotEmpty) {
+      return value; // Return URL string
+    }
+    if (value is bool && value == true) {
+      return null; // Jika true tapi tidak ada URL, return null
+    }
+    return null; // false atau null
   }
 
   Map<String, dynamic> toJson() {
@@ -31,7 +45,7 @@ class TanggapanModel {
       'tanggapan': tanggapan,
       'tanggal_tanggapan': tanggalTanggapan,
       'tanggal_tindak_lanjut': tanggalTindakLanjut,
-      'foto': foto,
+      'foto': fotoUrl,
       'user': user,
       'instansi': instansi,
     };

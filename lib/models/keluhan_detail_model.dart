@@ -97,7 +97,7 @@ class KeluhanDetailModel {
       telepon: json['telepon'] ?? '',
       email: json['email'] ?? '',
       foto: json['foto'] ?? '',
-      jawaban: json['jawaban'] ?? false,
+      jawaban: _parseBool(json['jawaban']),
       tindakLanjut: json['tindak_lanjut'],
       tanggapanIds: json['tanggapan_ids'] != null
           ? (json['tanggapan_ids'] as List)
@@ -168,6 +168,17 @@ class KeluhanDetailModel {
       return '$waktuRespon hari';
     }
   }
+
+  // Helper method untuk parsing boolean yang fleksibel
+  static bool _parseBool(dynamic value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is String) {
+      return value.toLowerCase() == 'true' || value == '1';
+    }
+    return false;
+  }
 }
 
 class TanggapanDetailModel {
@@ -197,7 +208,7 @@ class TanggapanDetailModel {
       tanggapan: json['tanggapan'] ?? '',
       tanggalTanggapan: json['tanggal_tanggapan'] ?? '',
       tanggalTindakLanjut: json['tanggal_tindak_lanjut'] ?? '',
-      foto: json['foto'] ?? false,
+      foto: KeluhanDetailModel._parseBool(json['foto']),
       namaPengirim: json['nama_pengirim'] ?? json['user'] ?? json['sender'],
       role: json['role'] ?? json['sender_type'],
       fromOPD: json['from_opd'] ?? json['is_opd'],
@@ -208,16 +219,16 @@ class TanggapanDetailModel {
   bool isFromOPD(int index) {
     // Jika ada field fromOPD, gunakan itu
     if (fromOPD != null) return fromOPD!;
-    
+
     // Jika ada role, cek apakah mengandung kata kunci OPD
     if (role != null) {
       final roleStr = role!.toLowerCase();
-      return roleStr.contains('opd') || 
-             roleStr.contains('dinas') || 
-             roleStr.contains('admin') ||
-             roleStr.contains('petugas');
+      return roleStr.contains('opd') ||
+          roleStr.contains('dinas') ||
+          roleStr.contains('admin') ||
+          roleStr.contains('petugas');
     }
-    
+
     // Fallback: berdasarkan pola - tanggapan ganjil (0, 2, 4...) dari OPD
     // tanggapan genap (1, 3, 5...) dari user
     return index % 2 == 0;
@@ -227,7 +238,7 @@ class TanggapanDetailModel {
   String get formattedDate {
     try {
       if (tanggalTanggapan.isEmpty) return '';
-      
+
       final parts = tanggalTanggapan.split(' ');
       if (parts.length >= 2) {
         final datePart = parts[0];
@@ -244,7 +255,7 @@ class TanggapanDetailModel {
   String get formattedTindakLanjut {
     try {
       if (tanggalTindakLanjut.isEmpty) return '';
-      
+
       final parts = tanggalTindakLanjut.split(' ');
       if (parts.length >= 2) {
         final datePart = parts[0];

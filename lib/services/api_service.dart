@@ -497,4 +497,72 @@ class ApiService {
       };
     }
   }
+
+  // === BALAS CHAT KELUHAN ===
+  Future<Map<String, dynamic>> balasKeluhan({
+    required String tokenMedcen,
+    required String tanggapan,
+    required int keluhanId,
+    String? fotoPath,
+  }) async {
+    try {
+      debugPrint(
+          'Starting balasKeluhan API call: tanggapan="$tanggapan", keluhanId=$keluhanId, fotoPath=$fotoPath');
+
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse(
+            'https://api-mc.surabaya.go.id/api/mediacenter/balas_riwikan'),
+      );
+
+      // Headers
+      request.headers.addAll({
+        'TOKEN': tokenMedcen,
+        'Accept': 'application/json',
+      });
+
+      debugPrint('Request headers: ${request.headers}');
+
+      // Fields
+      request.fields['tanggapan'] = tanggapan;
+      request.fields['keluhan_id'] = keluhanId.toString();
+
+      debugPrint('Request fields: ${request.fields}');
+
+      // File upload jika ada
+      if (fotoPath != null && fotoPath.isNotEmpty) {
+        debugPrint('Adding file: $fotoPath');
+        var file = await http.MultipartFile.fromPath('foto', fotoPath);
+        request.files.add(file);
+        debugPrint('File added to request');
+      }
+
+      debugPrint('Sending multipart request...');
+      final streamResponse = await request.send();
+      final response = await http.Response.fromStream(streamResponse);
+
+      debugPrint('Balas keluhan response status: ${response.statusCode}');
+      debugPrint('Balas keluhan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+        return {
+          'success': data['status'] == true,
+          'message': 'Pesan berhasil dikirim',
+          'data': data,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Gagal mengirim pesan',
+        };
+      }
+    } catch (e) {
+      debugPrint('Error balas keluhan: $e');
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan: $e',
+      };
+    }
+  }
 }
