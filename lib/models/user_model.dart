@@ -30,6 +30,18 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    String userRole = 'user'; // Default role
+
+    // Ambil role dari array roles jika ada
+    if (json['role'] is List && (json['role'] as List).isNotEmpty) {
+      final roleData = (json['role'] as List).first;
+      if (roleData is Map<String, dynamic> && roleData['name'] != null) {
+        userRole = roleData['name'].toString().toLowerCase();
+      }
+    } else if (json['role'] is String) {
+      userRole = json['role'].toString().toLowerCase();
+    }
+
     return UserModel(
       username: (json['username'] ?? '').toString(),
       nik: (json['nik'] ?? '').toString(),
@@ -51,7 +63,7 @@ class UserModel {
           .toString(),
       address: json['address'] is Map<String, dynamic> ? json['address'] : null,
       status: (json['status'] ?? '').toString(),
-      role: (json['role'] ?? 'user').toString(), // Ambil role dari JSON
+      role: userRole, // Use processed role
     );
   }
 
@@ -71,5 +83,28 @@ class UserModel {
       'status': status,
       'role': role, // Tambahkan role ke JSON
     };
+  }
+
+  // Helper methods untuk mengecek role
+  bool isAdmin() {
+    return role == 'opd' || role == 'admin';
+  }
+
+  bool isUser() {
+    return role == 'user';
+  }
+
+  // Method untuk mendapatkan role display name
+  String getRoleDisplayName() {
+    switch (role) {
+      case 'opd':
+        return 'OPD';
+      case 'admin':
+        return 'Admin';
+      case 'user':
+        return 'User';
+      default:
+        return 'User';
+    }
   }
 }

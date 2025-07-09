@@ -48,10 +48,14 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     }
   }
+
   String? _validateNikOrEmail(String? value) {
     if (value == null || value.isEmpty) {
-      return 'NIK atau Email tidak boleh kosong';
+      return 'NIK, Email, atau Username tidak boleh kosong';
     }
+
+    // Trim whitespace
+    value = value.trim();
 
     // Check if it's NIK (16 digits)
     if (RegExp(r'^\d{16}$').hasMatch(value)) {
@@ -63,7 +67,13 @@ class _LoginScreenState extends State<LoginScreen> {
       return null; // Valid email
     }
 
-    return 'Masukkan NIK (16 digit) atau email yang valid';
+    // Accept any other input as username (no additional validation)
+    // This allows users to enter username without specific format requirements
+    if (value.isNotEmpty) {
+      return null; // Valid username
+    }
+
+    return 'Masukkan NIK (16 digit), email yang valid, atau username';
   }
 
   String? _validatePassword(String? value) {
@@ -98,6 +108,15 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
+
+    // Debug: Log input type for debugging
+    String inputType = 'Username';
+    if (RegExp(r'^\d{16}$').hasMatch(username)) {
+      inputType = 'NIK';
+    } else if (RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(username)) {
+      inputType = 'Email';
+    }
+    debugPrint('🔍 Login attempt with $inputType: $username');
 
     // Check if this is admin login first
     if (AdminAuthProvider.isAdminUsername(username)) {
@@ -202,14 +221,32 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) {
       if (loginResponse.isSuccess) {
         // Status code 200 - Normal successful login
-        Navigator.of(context).pop(); // Return to main screen
+        // Check user role and navigate accordingly
+        final authProvider = context.read<AuthProvider>();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Login berhasil!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        // Wait for profile fetch to complete to get accurate role
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        if (mounted) {
+          if (authProvider.isAdmin()) {
+            // User role is OPD/Admin - navigate to admin dashboard
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (context) => const AdminDashboardScreen(),
+              ),
+            );
+          } else {
+            // User role is regular user - navigate to main screen
+            Navigator.of(context).pop(); // Return to main screen
+          }
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Login berhasil!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 403 - Redirect to profile update
         _navigateToUpdateProfile();
@@ -594,7 +631,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     validator: _validateNikOrEmail,
                                     keyboardType: TextInputType.text,
                                     decoration: InputDecoration(
-                                      hintText: 'Masukkan NIK atau email',
+                                      hintText:
+                                          'Masukkan NIK, email, atau username',
                                       hintStyle: TextStyle(
                                         color: AppTheme.grey
                                             .withValues(alpha: 0.7),
