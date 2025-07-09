@@ -21,6 +21,13 @@ class KeluhanProvider with ChangeNotifier {
   bool _isTanggapanLoading = false;
   List<TanggapanModel> _tanggapanList = [];
   String? _tanggapanErrorMessage;
+  int _previousMessageCount = 0;
+  bool _hasNewMessages = false;
+
+  // Send balas chat
+  bool _isSendingMessage = false;
+  bool get isSendingMessage => _isSendingMessage;
+  bool get hasNewMessages => _hasNewMessages;
 
   // Filter variables
   String _keyword = '';
@@ -77,6 +84,11 @@ class KeluhanProvider with ChangeNotifier {
   Future<void> fetchKeluhanHistory(String tokenMedcen) async {
     _isLoading = true;
     _errorMessage = null;
+
+    // Clear previous detail and tanggapan data when refreshing
+    clearKeluhanDetail();
+    clearTanggapan();
+
     notifyListeners();
 
     try {
@@ -137,10 +149,57 @@ class KeluhanProvider with ChangeNotifier {
           await _apiService.getTanggapanChat(tokenMedcen, keluhanId);
 
       if (response.status) {
+        final newMessageCount = response.result.length;
+
+        // Check for new messages (only after first load)
+        if (_previousMessageCount > 0 &&
+            newMessageCount > _previousMessageCount) {
+          _hasNewMessages = true;
+          debugPrint(
+              'New messages detected! Old: $_previousMessageCount, New: $newMessageCount');
+        } else {
+          _hasNewMessages = false;
+        }
+
+        _previousMessageCount = newMessageCount;
         _tanggapanList = response.result;
-        // Sort by date (oldest first for chat-like display)
-        _tanggapanList
-            .sort((a, b) => a.tanggalTanggapan.compareTo(b.tanggalTanggapan));
+        debugPrint('Fetched ${_tanggapanList.length} tanggapan messages');
+
+        // Debug print untuk setiap tanggapan
+        for (int i = 0; i < _tanggapanList.length; i++) {
+          final tanggapan = _tanggapanList[i];
+          debugPrint(
+              'Tanggapan $i: ${tanggapan.tanggapan} - User: ${tanggapan.user} - Instansi: ${tanggapan.instansi} - Tanggal: ${tanggapan.tanggalTanggapan}');
+        }
+
+        // Sort by tanggal_tanggapan (newest last for chat-like display)
+        _tanggapanList.sort((a, b) {
+          try {
+            // Parse tanggal format: "dd-MM-yyyy HH:mm"
+            DateTime dateA = _parseDateTime(a.tanggalTanggapan);
+            DateTime dateB = _parseDateTime(b.tanggalTanggapan);
+
+            // Sort ascending (oldest first, newest last)
+            int comparison = dateA.compareTo(dateB);
+            debugPrint(
+                'Comparing ${a.tanggalTanggapan} vs ${b.tanggalTanggapan} = $comparison');
+            return comparison;
+          } catch (e) {
+            debugPrint('Error parsing date for sorting: $e');
+            // Fallback to string comparison
+            return a.tanggalTanggapan.compareTo(b.tanggalTanggapan);
+          }
+        });
+
+        debugPrint(
+            'After sorting: ${_tanggapanList.length} messages ordered by date');
+        for (int i = 0; i < _tanggapanList.length; i++) {
+          final tanggapan = _tanggapanList[i];
+          final preview = tanggapan.tanggapan.length > 20
+              ? '${tanggapan.tanggapan.substring(0, 20)}...'
+              : tanggapan.tanggapan;
+          debugPrint('Sorted $i: ${tanggapan.tanggalTanggapan} - $preview');
+        }
       } else {
         _tanggapanErrorMessage = response.message ?? 'Gagal memuat tanggapan';
       }
@@ -157,6 +216,10 @@ class KeluhanProvider with ChangeNotifier {
   Future<void> fetchKeluhanDetail(String tokenMedcen, int keluhanId) async {
     _isDetailLoading = true;
     _detailErrorMessage = null;
+
+    // Clear previous tanggapan data when loading new detail
+    clearTanggapan();
+
     notifyListeners();
 
     try {
@@ -173,6 +236,50 @@ class KeluhanProvider with ChangeNotifier {
       debugPrint('Error fetching detail keluhan: $e');
     } finally {
       _isDetailLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Send balas chat
+  Future<bool> sendBalasChat({
+    required String tokenMedcen,
+    required String tanggapan,
+    required int keluhanId,
+    String? fotoPath,
+  }) async {
+    debugPrint(
+        'Starting sendBalasChat: tanggapan="$tanggapan", keluhanId=$keluhanId, fotoPath=$fotoPath');
+
+    _isSendingMessage = true;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.balasKeluhan(
+        tokenMedcen: tokenMedcen,
+        tanggapan: tanggapan,
+        keluhanId: keluhanId,
+        fotoPath: fotoPath,
+      );
+
+      debugPrint('API balasKeluhan response: $response');
+
+      if (response['success'] == true) {
+        debugPrint('Message sent successfully, refreshing tanggapan list');
+        // Refresh tanggapan list after sending message
+        await fetchTanggapanChat(tokenMedcen, keluhanId);
+        return true;
+      } else {
+        debugPrint('Message failed: ${response['message']}');
+        _tanggapanErrorMessage = response['message'] ?? 'Gagal mengirim pesan';
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Exception in sendBalasChat: $e');
+      _tanggapanErrorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error sending balas chat: $e');
+      return false;
+    } finally {
+      _isSendingMessage = false;
       notifyListeners();
     }
   }
@@ -411,6 +518,14 @@ class KeluhanProvider with ChangeNotifier {
   void clearTanggapan() {
     _tanggapanList = [];
     _tanggapanErrorMessage = null;
+    _previousMessageCount = 0; // Reset message count tracking
+    _hasNewMessages = false; // Reset new messages flag
+    notifyListeners();
+  }
+
+  // Clear new messages notification
+  void clearNewMessagesNotification() {
+    _hasNewMessages = false;
     notifyListeners();
   }
 
@@ -468,5 +583,38 @@ class KeluhanProvider with ChangeNotifier {
 
   String _formatDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  // Helper method untuk parsing tanggal dari format "dd-MM-yyyy HH:mm"
+  DateTime _parseDateTime(String dateTimeString) {
+    try {
+      // Format: "dd-MM-yyyy HH:mm"
+      final parts = dateTimeString.trim().split(' ');
+      if (parts.length < 2) {
+        throw FormatException('Invalid datetime format: $dateTimeString');
+      }
+
+      final datePart = parts[0]; // "dd-MM-yyyy"
+      final timePart = parts[1]; // "HH:mm"
+
+      final dateParts = datePart.split('-');
+      final timeParts = timePart.split(':');
+
+      if (dateParts.length != 3 || timeParts.length != 2) {
+        throw FormatException('Invalid datetime format: $dateTimeString');
+      }
+
+      final day = int.parse(dateParts[0]);
+      final month = int.parse(dateParts[1]);
+      final year = int.parse(dateParts[2]);
+      final hour = int.parse(timeParts[0]);
+      final minute = int.parse(timeParts[1]);
+
+      return DateTime(year, month, day, hour, minute);
+    } catch (e) {
+      debugPrint('Error parsing datetime "$dateTimeString": $e');
+      // Fallback: return current time to avoid crash
+      return DateTime.now();
+    }
   }
 }
