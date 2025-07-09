@@ -565,4 +565,118 @@ class ApiService {
       };
     }
   }
+
+  // Hapus keluhan
+  Future<Map<String, dynamic>> hapusKeluhan({
+    required String tokenMedcen,
+    required int keluhanId,
+  }) async {
+    const String url =
+        'https://api-mc.surabaya.go.id/api/mediacenter/hapus_keluhan';
+
+    try {
+      debugPrint('Hapus keluhan API call:');
+      debugPrint('URL: $url');
+      debugPrint('TOKEN: $tokenMedcen');
+      debugPrint('keluhan_id: $keluhanId');
+
+      final request = http.MultipartRequest('POST', Uri.parse(url));
+
+      // Add headers
+      request.headers.addAll({
+        'TOKEN': tokenMedcen,
+      });
+
+      // Add form data
+      request.fields['keluhan_id'] = keluhanId.toString();
+
+      debugPrint('Request headers: ${request.headers}');
+      debugPrint('Request fields: ${request.fields}');
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      debugPrint('Hapus keluhan response status: ${response.statusCode}');
+      debugPrint('Hapus keluhan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+        debugPrint('Parsed hapus keluhan response: $data');
+
+        return {
+          'success': data['status'] == true,
+          'message': data['message'] ?? 'Keluhan berhasil dihapus',
+          'data': data,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Gagal menghapus keluhan',
+        };
+      }
+    } catch (e) {
+      debugPrint('Error hapus keluhan: $e');
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan: $e',
+      };
+    }
+  }
+
+  // === SELESAIKAN KELUHAN ===
+  Future<Map<String, dynamic>> selesaikanKeluhan({
+    required String tokenMedcen,
+    required int keluhanId,
+  }) async {
+    const String url =
+        'https://api-mc.surabaya.go.id/api/mediacenter/keluhan_selesai';
+
+    try {
+      debugPrint('Selesaikan keluhan API call:');
+      debugPrint('URL: $url');
+      debugPrint('TOKEN: $tokenMedcen');
+      debugPrint('id_keluhan: $keluhanId');
+
+      final request = http.MultipartRequest('POST', Uri.parse(url));
+
+      // Add headers
+      request.headers.addAll({
+        'TOKEN': tokenMedcen,
+      });
+
+      // Add form data
+      request.fields['id_keluhan'] = keluhanId.toString();
+
+      debugPrint('Request headers: ${request.headers}');
+      debugPrint('Request fields: ${request.fields}');
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      debugPrint('Selesaikan keluhan response status: ${response.statusCode}');
+      debugPrint('Selesaikan keluhan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+        debugPrint('Parsed selesaikan keluhan response: $data');
+
+        return {
+          'success': data['status'] == true,
+          'message': data['message'] ?? 'Keluhan berhasil diselesaikan',
+          'data': data,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Gagal menyelesaikan keluhan',
+        };
+      }
+    } catch (e) {
+      debugPrint('Error selesaikan keluhan: $e');
+      return {
+        'success': false,
+        'message': 'Terjadi kesalahan: $e',
+      };
+    }
+  }
 }

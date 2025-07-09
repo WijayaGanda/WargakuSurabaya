@@ -29,6 +29,14 @@ class KeluhanProvider with ChangeNotifier {
   bool get isSendingMessage => _isSendingMessage;
   bool get hasNewMessages => _hasNewMessages;
 
+  // Delete keluhan variables
+  bool _isDeletingKeluhan = false;
+  bool get isDeletingKeluhan => _isDeletingKeluhan;
+
+  // Complete keluhan variables
+  bool _isCompletingKeluhan = false;
+  bool get isCompletingKeluhan => _isCompletingKeluhan;
+
   // Filter variables
   String _keyword = '';
   String _nomorTiket = '';
@@ -282,6 +290,94 @@ class KeluhanProvider with ChangeNotifier {
       _isSendingMessage = false;
       notifyListeners();
     }
+  }
+
+  // Delete keluhan
+  Future<bool> deleteKeluhan({
+    required String tokenMedcen,
+    required int keluhanId,
+  }) async {
+    debugPrint('Starting deleteKeluhan: keluhanId=$keluhanId');
+
+    _isDeletingKeluhan = true;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.hapusKeluhan(
+        tokenMedcen: tokenMedcen,
+        keluhanId: keluhanId,
+      );
+
+      debugPrint('API hapusKeluhan response: $response');
+
+      if (response['success'] == true) {
+        debugPrint('Keluhan deleted successfully, refreshing list');
+        // Refresh keluhan list after successful delete
+        await fetchKeluhanHistory(tokenMedcen);
+        return true;
+      } else {
+        debugPrint('Delete failed: ${response['message']}');
+        _errorMessage = response['message'] ?? 'Gagal menghapus keluhan';
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Exception in deleteKeluhan: $e');
+      _errorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error deleting keluhan: $e');
+      return false;
+    } finally {
+      _isDeletingKeluhan = false;
+      notifyListeners();
+    }
+  }
+
+  // Complete keluhan
+  Future<bool> completeKeluhan({
+    required String tokenMedcen,
+    required int keluhanId,
+  }) async {
+    debugPrint('Starting completeKeluhan: keluhanId=$keluhanId');
+
+    _isCompletingKeluhan = true;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.selesaikanKeluhan(
+        tokenMedcen: tokenMedcen,
+        keluhanId: keluhanId,
+      );
+
+      debugPrint('API selesaikanKeluhan response: $response');
+
+      if (response['success'] == true) {
+        debugPrint('Keluhan completed successfully, refreshing list');
+        // Refresh keluhan list after successful completion
+        await fetchKeluhanHistory(tokenMedcen);
+        return true;
+      } else {
+        debugPrint('Complete failed: ${response['message']}');
+        _errorMessage = response['message'] ?? 'Gagal menyelesaikan keluhan';
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Exception in completeKeluhan: $e');
+      _errorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('Error completing keluhan: $e');
+      return false;
+    } finally {
+      _isCompletingKeluhan = false;
+      notifyListeners();
+    }
+  }
+
+  // Check if keluhan can be deleted (status BELUM DITANGGAPI)
+  bool canDeleteKeluhan(String status) {
+    return status.toUpperCase() == 'BELUM DITANGGAPI';
+  }
+
+  // Check if keluhan can be completed (status SUDAH DITINDAKLANJUTI)
+  bool canCompleteKeluhan(String status) {
+    return status.toUpperCase() == 'SUDAH DITINDAKLANJUTI';
   }
 
   // Apply filters
