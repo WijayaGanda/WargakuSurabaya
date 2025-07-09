@@ -764,7 +764,8 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                            const Icon(Icons.chat_bubble_outline_rounded,
+                                size: 18),
                             const SizedBox(width: 8),
                             const Text('Tanggapan'),
                             const SizedBox(width: 8),
@@ -882,8 +883,20 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryRed,
                     foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
                   ),
-                  child: const Text('Coba Lagi'),
+                  child: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -997,6 +1010,18 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
               _buildDetailSection('NIK', detail.nik),
               _buildDetailSection('Telepon', detail.telepon),
               _buildDetailSection('Email', detail.email),
+
+              // Delete button (only show if status is BELUM DITANGGAPI)
+              if (keluhanProvider.canDeleteKeluhan(detail.status)) ...[
+                const SizedBox(height: 24),
+                _buildDeleteKeluhanButton(keluhan, keluhanProvider),
+              ],
+
+              // Complete button (only show if status is SUDAH DITINDAKLANJUTI)
+              if (keluhanProvider.canCompleteKeluhan(detail.status)) ...[
+                const SizedBox(height: 24),
+                _buildCompleteKeluhanButton(keluhan, keluhanProvider),
+              ],
 
               const SizedBox(height: 40),
             ],
@@ -1113,8 +1138,20 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryRed,
                     foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
                   ),
-                  child: const Text('Coba Lagi'),
+                  child: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2237,5 +2274,396 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
         );
       }
     }
+  }
+
+  Widget _buildDeleteKeluhanButton(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      child: ElevatedButton(
+        onPressed: keluhanProvider.isDeletingKeluhan
+            ? null
+            : () => _showDeleteConfirmation(keluhan, keluhanProvider),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.red,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 12,
+          ),
+        ),
+        child: keluhanProvider.isDeletingKeluhan
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.delete_outline, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Hapus Keluhan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _showDeleteConfirmation(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+              SizedBox(width: 12),
+              Text('Konfirmasi Hapus'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Apakah Anda yakin ingin menghapus keluhan ini?',
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.lightGrey.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ID: ${keluhan.id}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      keluhan.keluhan.length > 50
+                          ? '${keluhan.keluhan.substring(0, 50)}...'
+                          : keluhan.keluhan,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Tindakan ini tidak dapat dibatalkan.',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(
+                'Batal',
+                style: TextStyle(
+                  color: AppTheme.grey,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _deleteKeluhan(keluhan, keluhanProvider);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text(
+                'Hapus',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteKeluhan(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (authProvider.tokenMedcen == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sesi telah berakhir, silakan login kembali'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      final success = await keluhanProvider.deleteKeluhan(
+        tokenMedcen: authProvider.tokenMedcen!,
+        keluhanId: keluhan.id,
+      );
+
+      if (mounted) {
+        if (success) {
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Keluhan berhasil dihapus'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // Close modal after successful delete and refresh
+          Navigator.of(context).pop();
+        } else {
+          // Show error message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                  keluhanProvider.errorMessage ?? 'Gagal menghapus keluhan'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Terjadi kesalahan saat menghapus keluhan'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showCompleteConfirmation(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.check_circle_outline, color: Colors.green, size: 28),
+              SizedBox(width: 12),
+              Text(
+                'Selesaikan Laporan',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Apakah Anda yakin ingin menyelesaikan laporan ini?',
+                style: TextStyle(
+                  fontSize: 16,
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Laporan yang sudah diselesaikan tidak dapat diubah lagi.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(
+                'Batal',
+                style: TextStyle(
+                  color: AppTheme.grey,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _completeKeluhan(keluhan, keluhanProvider);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text(
+                'Selesaikan',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _completeKeluhan(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (authProvider.tokenMedcen == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sesi telah berakhir, silakan login kembali'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      final success = await keluhanProvider.completeKeluhan(
+        tokenMedcen: authProvider.tokenMedcen!,
+        keluhanId: keluhan.id,
+      );
+
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Laporan berhasil diselesaikan'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          // Close the modal after successful completion
+          Navigator.of(context).pop();
+        } else {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Gagal'),
+              content: Text(keluhanProvider.errorMessage ??
+                  'Gagal menyelesaikan laporan'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Terjadi kesalahan saat menyelesaikan laporan'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildCompleteKeluhanButton(
+      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      child: ElevatedButton(
+        onPressed: keluhanProvider.isCompletingKeluhan
+            ? null
+            : () => _showCompleteConfirmation(keluhan, keluhanProvider),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.green,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 12,
+          ),
+        ),
+        child: keluhanProvider.isCompletingKeluhan
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Selesaikan Laporan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
   }
 }
