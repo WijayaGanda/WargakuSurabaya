@@ -196,10 +196,10 @@ class AutoLogoutService {
 
   // Perform logout
   void _performLogout(String reason) {
-    debugPrint('🚪 Performing logout: $reason');
+    debugPrint('🚪 Performing auto logout: $reason');
 
     if (_authProvider != null) {
-      _authProvider!.logout();
+      _authProvider!.logout(isAutoLogout: true); // Mark as auto logout
     }
 
     _cancelAllTimers();
