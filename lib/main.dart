@@ -77,7 +77,7 @@ class MyApp extends StatelessWidget {
               return MaterialPageRoute(builder: (_) => const MainScreen());
           }
         },
-        navigatorObservers: [],
+        navigatorObservers: const [],
         builder: (context, child) {
           // Error boundary untuk Navigator issues
           if (child == null) {
