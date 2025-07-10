@@ -29,8 +29,13 @@ class AdminPengaduanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: EdgeInsets.symmetric(
+        horizontal: screenWidth * 0.02,
+        vertical: 8,
+      ),
       elevation: 4,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -39,7 +44,7 @@ class AdminPengaduanCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(screenWidth * 0.04),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -58,7 +63,8 @@ class AdminPengaduanCard extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: _getStatusColor(),
                       borderRadius: BorderRadius.circular(8),
@@ -90,6 +96,8 @@ class AdminPengaduanCard extends StatelessWidget {
                   fontSize: 14,
                   color: AppTheme.darkGrey,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               Text(
@@ -105,11 +113,13 @@ class AdminPengaduanCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    '${pengaduan.tanggalPengaduan.day}/${pengaduan.tanggalPengaduan.month}/${pengaduan.tanggalPengaduan.year}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.grey,
+                  Expanded(
+                    child: Text(
+                      '${pengaduan.tanggalPengaduan.day}/${pengaduan.tanggalPengaduan.month}/${pengaduan.tanggalPengaduan.year}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.grey,
+                      ),
                     ),
                   ),
                   const Icon(
