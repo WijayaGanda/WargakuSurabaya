@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:slider_captcha/slider_captcha.dart';
+import '../admin/screens/admin_main_screen.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../admin/providers/admin_auth_provider.dart';
-import '../admin/screens/admin_dashboard_screen.dart';
 import 'register_screen.dart';
 import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
@@ -153,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (success) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (context) => const AdminDashboardScreen(),
+                builder: (context) => const AdminMainScreen(),
               ),
             );
           } else {
@@ -245,13 +245,33 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) {
       if (loginResponse.isSuccess) {
         // Status code 200 - Normal successful login
-        // Check user role and navigate accordingly
+        // Profile sudah di-fetch di AuthProvider.loginWithResponse()
         final authProvider = context.read<AuthProvider>();
 
-        // Wait for profile fetch to complete to get accurate role
-        await Future.delayed(const Duration(milliseconds: 500));
+        // Debug: Print routing decision
+        debugPrint('🔀 === ROUTING DECISION ===');
+        debugPrint('Auth Provider logged in: ${authProvider.isLoggedIn}');
+        debugPrint('User: ${authProvider.user?.username}');
+        debugPrint('User role: ${authProvider.user?.role}');
+        debugPrint('Is Admin: ${authProvider.isAdmin()}');
+        debugPrint('Is User: ${authProvider.isUser()}');
+        debugPrint('==========================');
 
         if (mounted) {
+          if (authProvider.isAdmin()) {
+            debugPrint('🏃 Navigating to AdminMainScreen');
+            // User role is OPD/Admin - navigate to admin dashboard
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (context) => const AdminMainScreen(),
+              ),
+            );
+          } else {
+            debugPrint('🏃 Navigating to Main Screen (pop)');
+            // User role is regular user - navigate to main screen
+            Navigator.of(context).pop(); // Return to main screen
+          }
+
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Login berhasil!'),
