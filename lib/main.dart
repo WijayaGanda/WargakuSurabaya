@@ -12,7 +12,7 @@ import 'admin/providers/pengaduan_admin_provider.dart';
 import 'admin/providers/admin_auth_provider.dart'; // Tambahkan ini
 import 'services/connectivity_service.dart';
 import 'services/storage_service.dart';
-import 'screens/splash_screen.dart';
+import 'screens/main_screen.dart';
 import 'admin/screens/admin_main_screen.dart';
 
 Future<void> main() async {
@@ -42,9 +42,55 @@ class MyApp extends StatelessWidget {
         title: AppConstants.appName,
         theme: AppTheme.lightTheme,
         debugShowCheckedModeBanner: false,
-        home: const AppInitializer(),
-        routes: {
-          '/admin-main': (context) => const AdminMainScreen(), // Tambahkan ini
+        initialRoute: '/',
+        onGenerateRoute: (settings) {
+          debugPrint('🛣️ Generating route: ${settings.name}');
+          // Custom route generation untuk handle edge cases
+          switch (settings.name) {
+            case '/':
+              return MaterialPageRoute(builder: (_) => const AppInitializer());
+            case '/admin-main':
+              // Extra check untuk memastikan admin benar-benar login sebelum mengakses admin screen
+              return MaterialPageRoute(
+                builder: (context) {
+                  final adminAuthProvider = context.read<AdminAuthProvider>();
+                  final authProvider = context.read<AuthProvider>();
+                  final isAdminLoggedIn = adminAuthProvider.isLoggedIn ||
+                      (authProvider.isLoggedIn && authProvider.isAdmin());
+
+                  if (isAdminLoggedIn) {
+                    return const AdminMainScreen();
+                  } else {
+                    debugPrint(
+                        '⚠️ Unauthorized access to admin route, redirecting to MainScreen');
+                    return const MainScreen();
+                  }
+                },
+              );
+            case '/splash':
+              // Jika ada yang eksplisit memanggil splash, arahkan ke main screen
+              debugPrint('⚠️ Splash route called, redirecting to MainScreen');
+              return MaterialPageRoute(builder: (_) => const MainScreen());
+            default:
+              debugPrint(
+                  '⚠️ Unknown route: ${settings.name}, redirecting to MainScreen');
+              return MaterialPageRoute(builder: (_) => const MainScreen());
+          }
+        },
+        navigatorObservers: [],
+        builder: (context, child) {
+          // Error boundary untuk Navigator issues
+          if (child == null) {
+            return const Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                ),
+              ),
+            );
+          }
+          return child;
         },
       ),
     );
@@ -59,6 +105,8 @@ class AppInitializer extends StatefulWidget {
 }
 
 class _AppInitializerState extends State<AppInitializer> {
+  bool _hasNavigated = false;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +114,8 @@ class _AppInitializerState extends State<AppInitializer> {
   }
 
   Future<void> _initializeApp() async {
+    debugPrint('🚀 === STARTING APP INITIALIZATION ===');
+
     // Initialize connectivity service
     ConnectivityService().initialize();
 
@@ -94,34 +144,70 @@ class _AppInitializerState extends State<AppInitializer> {
       debugPrint('==========================');
     }
 
-    // Small delay for smooth transition
+    // Small delay for smooth transition and ensure navigation is safe
     if (mounted) {
       await Future.delayed(const Duration(milliseconds: 500));
+      debugPrint('⏰ Initialization delay completed, performing navigation...');
 
       if (mounted) {
-        final authProvider = context.read<AuthProvider>();
-        final adminAuthProvider = context.read<AdminAuthProvider>();
-
-        // Cek jika admin sudah login (dummy admin)
-        if (adminAuthProvider.isLoggedIn) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const AdminMainScreen()),
-          );
-        }
-        // Cek jika user sudah login dan rolenya OPD (admin dari API)
-        else if (authProvider.isLoggedIn && authProvider.isAdmin()) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const AdminMainScreen()),
-          );
-        }
-        // Jika user biasa atau belum login
-        else {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const SplashScreen()),
-          );
-        }
+        _performNavigation();
       }
     }
+  }
+
+  void _performNavigation() {
+    if (_hasNavigated) {
+      debugPrint('⚠️ Navigation already performed, skipping...');
+      return;
+    }
+
+    final authProvider = context.read<AuthProvider>();
+    final adminAuthProvider = context.read<AdminAuthProvider>();
+
+    debugPrint('🔀 === NAVIGATION DECISION ===');
+    debugPrint('Admin logged in: ${adminAuthProvider.isLoggedIn}');
+    debugPrint('User logged in: ${authProvider.isLoggedIn}');
+    debugPrint('User is admin: ${authProvider.isAdmin()}');
+    debugPrint('============================');
+
+    _hasNavigated = true;
+
+    // Pastikan hanya satu navigation yang terjadi
+    if (adminAuthProvider.isLoggedIn) {
+      // Dummy admin navigation
+      debugPrint('🏃 Navigating to Admin (dummy)');
+      _navigateToAdminScreen();
+    } else if (authProvider.isLoggedIn && authProvider.isAdmin()) {
+      // OPD user navigation
+      debugPrint('🏃 Navigating to Admin (OPD)');
+      _navigateToAdminScreen();
+    } else if (authProvider.isLoggedIn && authProvider.isUser()) {
+      // Regular user yang sudah login - langsung ke MainScreen
+      debugPrint('🏃 Navigating to MainScreen (logged in user)');
+      _navigateToMainScreen();
+    } else {
+      // Not logged in - langsung ke MainScreen (yang berisi layanan)
+      debugPrint('🏃 Navigating to MainScreen (not logged in)');
+      _navigateToMainScreen();
+    }
+  }
+
+  void _navigateToAdminScreen() {
+    if (!mounted) return;
+
+    debugPrint('🏃‍♂️ Executing navigation to AdminMainScreen...');
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const AdminMainScreen()),
+    );
+  }
+
+  void _navigateToMainScreen() {
+    if (!mounted) return;
+
+    debugPrint('🏃‍♀️ Executing navigation to MainScreen...');
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainScreen()),
+    );
   }
 
   @override

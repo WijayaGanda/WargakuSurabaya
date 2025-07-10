@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../utils/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../screens/main_screen.dart';
 import '../providers/admin_auth_provider.dart';
 import '../providers/pengaduan_admin_provider.dart';
 import '../models/pengaduan_admin_model.dart';
 import '../widgets/admin_navigation_wrapper.dart';
 import '../../widgets/app_header.dart';
-import '../../screens/splash_screen.dart';
 import 'admin_detail_pengaduan_screen.dart';
 import 'admin_statistik_screen.dart';
 
@@ -20,6 +20,7 @@ class AdminMainScreen extends StatefulWidget {
 
 class _AdminMainScreenState extends State<AdminMainScreen> {
   String _currentPage = 'dashboard';
+  bool _hasRedirected = false;
 
   final Map<String, Widget> _screens = {
     'dashboard': const AdminDashboardWidget(),
@@ -51,14 +52,19 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
             (authProvider.isLoggedIn && authProvider.isAdmin());
 
         if (!isAdminLoggedIn) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const SplashScreen()),
-                (route) => false,
-              );
-            }
-          });
+          // Redirect ke MainScreen langsung tanpa loop
+          if (!_hasRedirected) {
+            debugPrint(
+                '⚠️ Admin not logged in, redirecting to MainScreen directly');
+            _hasRedirected = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const MainScreen()),
+                );
+              }
+            });
+          }
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(
@@ -461,24 +467,25 @@ class AdminProfilScreen extends StatelessWidget {
                   final adminAuthProvider = context.read<AdminAuthProvider>();
                   final authProvider = context.read<AuthProvider>();
 
-                  // Logout dari provider yang sesuai
-                  if (adminAuthProvider.isLoggedIn) {
-                    // Dummy admin logout
-                    await adminAuthProvider.logoutAdmin();
-                  } else if (authProvider.isLoggedIn &&
-                      authProvider.isAdmin()) {
-                    // OPD user logout
-                    await authProvider.logout();
-                  }
+                  debugPrint('🚪 Starting logout process...');
+
+                  // Logout dari semua provider untuk memastikan state bersih
+                  await Future.wait([
+                    adminAuthProvider.logoutAdmin(),
+                    authProvider.logout(),
+                  ]);
+
+                  debugPrint('✅ All providers logged out');
 
                   if (context.mounted) {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                          builder: (context) => const SplashScreen()),
+                    // Gunakan pushNamedAndRemoveUntil untuk reset navigation stack
+                    Navigator.of(context).pushNamedAndRemoveUntil(
+                      '/',
                       (route) => false,
                     );
                   }
                 } catch (e) {
+                  debugPrint('❌ Logout error: $e');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
