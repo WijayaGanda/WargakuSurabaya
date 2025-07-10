@@ -14,6 +14,7 @@ import 'services/connectivity_service.dart';
 import 'services/storage_service.dart';
 import 'screens/main_screen.dart';
 import 'admin/screens/admin_main_screen.dart';
+import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,58 +43,36 @@ class MyApp extends StatelessWidget {
         title: AppConstants.appName,
         theme: AppTheme.lightTheme,
         debugShowCheckedModeBanner: false,
-        initialRoute: '/',
-        onGenerateRoute: (settings) {
-          debugPrint('🛣️ Generating route: ${settings.name}');
-          // Custom route generation untuk handle edge cases
-          switch (settings.name) {
-            case '/':
-              return MaterialPageRoute(builder: (_) => const AppInitializer());
-            case '/admin-main':
-              // Extra check untuk memastikan admin benar-benar login sebelum mengakses admin screen
-              return MaterialPageRoute(
-                builder: (context) {
-                  final adminAuthProvider = context.read<AdminAuthProvider>();
-                  final authProvider = context.read<AuthProvider>();
-                  final isAdminLoggedIn = adminAuthProvider.isLoggedIn ||
-                      (authProvider.isLoggedIn && authProvider.isAdmin());
-
-                  if (isAdminLoggedIn) {
-                    return const AdminMainScreen();
-                  } else {
-                    debugPrint(
-                        '⚠️ Unauthorized access to admin route, redirecting to MainScreen');
-                    return const MainScreen();
-                  }
-                },
-              );
-            case '/splash':
-              // Jika ada yang eksplisit memanggil splash, arahkan ke main screen
-              debugPrint('⚠️ Splash route called, redirecting to MainScreen');
-              return MaterialPageRoute(builder: (_) => const MainScreen());
-            default:
-              debugPrint(
-                  '⚠️ Unknown route: ${settings.name}, redirecting to MainScreen');
-              return MaterialPageRoute(builder: (_) => const MainScreen());
-          }
-        },
-        navigatorObservers: const [],
-        builder: (context, child) {
-          // Error boundary untuk Navigator issues
-          if (child == null) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
-                ),
-              ),
-            );
-          }
-          return child;
-        },
+        home: const SplashScreenWrapper(),
       ),
     );
+  }
+}
+
+class SplashScreenWrapper extends StatefulWidget {
+  const SplashScreenWrapper({super.key});
+
+  @override
+  State<SplashScreenWrapper> createState() => _SplashScreenWrapperState();
+}
+
+class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SplashScreen();
   }
 }
 
