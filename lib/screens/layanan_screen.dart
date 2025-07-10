@@ -398,7 +398,7 @@ class _LayananScreenState extends State<LayananScreen> {
           // Quick Access Apps (Featured)
           if (applicationsList.isNotEmpty) ...[
             const Text(
-              'Akses Cepat',
+              'Layanan Terakhir Dibuka',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
