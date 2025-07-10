@@ -260,14 +260,16 @@ class _LoginScreenState extends State<LoginScreen> {
         if (mounted) {
           if (authProvider.isAdmin()) {
             // User role is OPD/Admin - navigate to admin dashboard
+            debugPrint('🏃 Navigating to AdminMainScreen (OPD role)');
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (context) => const AdminMainScreen(),
               ),
             );
           } else {
-            // User role is regular user - navigate to main screen
-            Navigator.of(context).pop(); // Return to main screen
+            // User role is regular user - return to main screen
+            debugPrint('🏃 Navigating back to MainScreen (user role)');
+            Navigator.of(context).pop();
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
@@ -276,20 +278,6 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: Colors.green,
             ),
           );
-
-          if (mounted) {
-            if (authProvider.isAdmin()) {
-              // User role is OPD/Admin - navigate to admin dashboard
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => const AdminMainScreen(),
-                ),
-              );
-            } else {
-              // User role is regular user - navigate to main screen
-              Navigator.of(context).pop(); // Return to main screen
-            }
-          }
         }
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 403 - Redirect to profile update
@@ -322,14 +310,18 @@ class _LoginScreenState extends State<LoginScreen> {
           if (mounted) {
             if (authProvider.isAdmin()) {
               // User role is OPD/Admin - navigate to admin dashboard
+              debugPrint(
+                  '🏃 Navigating to AdminMainScreen (biometric, OPD role)');
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
                   builder: (context) => const AdminMainScreen(),
                 ),
               );
             } else {
-              // User role is regular user - navigate to main screen
-              Navigator.of(context).pop(); // Return to main screen
+              // User role is regular user - return to main screen
+              debugPrint(
+                  '🏃 Navigating back to MainScreen (biometric, user role)');
+              Navigator.of(context).pop();
             }
 
             ScaffoldMessenger.of(context).showSnackBar(
@@ -1036,7 +1028,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                                           .withValues(
                                                               alpha: 0.9),
                                                       fontSize: 13,
-                                                      fontWeight: FontWeight.w400,
+                                                      fontWeight:
+                                                          FontWeight.w400,
                                                     ),
                                                   ),
                                               ],
