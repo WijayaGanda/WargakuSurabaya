@@ -124,7 +124,8 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Gagal mengaktifkan biometric'),
+              content: Text(authProvider.errorMessage ??
+                  'Gagal mengaktifkan biometric. Pastikan password Anda benar.'),
               backgroundColor: Colors.red,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
