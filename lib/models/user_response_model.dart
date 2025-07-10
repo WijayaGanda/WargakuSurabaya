@@ -85,15 +85,12 @@ class UserData {
       isKecKel: json['is_kec_kel'],
       kirimVerifikasiEmail: json['kirim_verifikasi_email'],
       lastLogin: json['last_login'] ?? '',
-      address: json['address'] != null
-          ? AddressData.fromJson(json['address'])
-          : null,
-      roles: json['role'] != null
+      address: json['address'] != null ? AddressData.fromJson(json['address']) : null,
+      roles: json['role'] != null 
           ? List<RoleData>.from(json['role'].map((x) => RoleData.fromJson(x)))
           : [],
-      eventLogout: json['event_logout'] != null
-          ? List<EventLogout>.from(
-              json['event_logout'].map((x) => EventLogout.fromJson(x)))
+      eventLogout: json['event_logout'] != null 
+          ? List<EventLogout>.from(json['event_logout'].map((x) => EventLogout.fromJson(x)))
           : [],
     );
   }
