@@ -134,79 +134,8 @@ class StorageService {
       await prefs.remove(_tokenKey);
       await prefs.remove(_tokenMedcenKey);
       await prefs.remove(_userDataKey);
-      await clearLoginState();
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Check if user is authenticated (token exists and persistent login enabled)
-  static Future<bool> isAuthenticated() async {
-    try {
-      final String? token = await getToken();
-      final bool persistentLogin = await getPersistentLoginState();
-
-      debugPrint('🔍 StorageService.isAuthenticated()');
-      debugPrint('  - Token exists: ${token != null && token.isNotEmpty}');
-      debugPrint('  - Persistent login: $persistentLogin');
-      debugPrint(
-          '  - Final result: ${token != null && token.isNotEmpty && persistentLogin}');
-
-      return token != null && token.isNotEmpty && persistentLogin;
-    } catch (e) {
-      debugPrint('❌ StorageService.isAuthenticated() error: $e');
-      return false;
-    }
-  }
-
-  // Save login state persistently
-  static Future<bool> saveLoginState(bool isLoggedIn) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_isLoggedInKey, isLoggedIn);
-      if (isLoggedIn) {
-        await prefs.setInt(
-            _lastLoginTimeKey, DateTime.now().millisecondsSinceEpoch);
-        await prefs.setBool(_rememberLoginKey, true);
-      }
-
-      debugPrint('💾 StorageService.saveLoginState($isLoggedIn)');
-      debugPrint('  - isLoggedIn saved: $isLoggedIn');
-      debugPrint('  - rememberLogin saved: $isLoggedIn');
-
-      return true;
-    } catch (e) {
-      debugPrint('❌ StorageService.saveLoginState() error: $e');
-      return false;
-    }
-  }
-
-  // Get persistent login state
-  static Future<bool> getPersistentLoginState() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final bool isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
-      final bool rememberLogin = prefs.getBool(_rememberLoginKey) ?? false;
-
-      debugPrint('📖 StorageService.getPersistentLoginState()');
-      debugPrint('  - isLoggedIn: $isLoggedIn');
-      debugPrint('  - rememberLogin: $rememberLogin');
-      debugPrint('  - Result: ${isLoggedIn && rememberLogin}');
-
-      return isLoggedIn && rememberLogin;
-    } catch (e) {
-      debugPrint('❌ StorageService.getPersistentLoginState() error: $e');
-      return false;
-    }
-  }
-
-  // Clear login state
-  static Future<bool> clearLoginState() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('login_username'); // Clear username for biometric
       await prefs.remove(_isLoggedInKey);
-      await prefs.remove(_lastLoginTimeKey);
       await prefs.remove(_rememberLoginKey);
       return true;
     } catch (e) {
@@ -214,31 +143,54 @@ class StorageService {
     }
   }
 
-  // Save temporary password (for update profile)
-  static Future<bool> saveTempPassword(String password) async {
+  // Clear data for manual logout (hapus semua termasuk biometric)
+  static Future<bool> clearAllDataManualLogout() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.setString(_tempPasswordKey, password);
+      await prefs.remove(_tokenKey);
+      await prefs.remove(_tokenMedcenKey);
+      await prefs.remove(_userDataKey);
+      await prefs.remove('login_username');
+      await prefs.remove('biometric_enabled');
+      await prefs.remove('encrypted_credentials');
+      await prefs.remove('biometric_user');
+      await prefs.remove(_isLoggedInKey);
+      await prefs.remove(_rememberLoginKey);
+      debugPrint('🧹 Manual logout - All data including biometric cleared');
+      return true;
     } catch (e) {
       return false;
     }
   }
 
-  // Get temporary password
-  static Future<String?> getTempPassword() async {
+  // Clear data for auto logout (pertahankan biometric)
+  static Future<bool> clearDataAutoLogout() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_tempPasswordKey);
+      await prefs.remove(_tokenKey);
+      await prefs.remove(_tokenMedcenKey);
+      await prefs.remove(_userDataKey);
+      // TIDAK hapus login_username, biometric_enabled, encrypted_credentials
+      await prefs.remove(_isLoggedInKey);
+      await prefs.remove(_rememberLoginKey);
+      debugPrint('⏰ Auto logout - Session data cleared, biometric preserved');
+      return true;
     } catch (e) {
-      return null;
+      return false;
     }
   }
 
-  // Remove temporary password
-  static Future<bool> removeTempPassword() async {
+  // Check if biometric data exists for quick re-login
+  static Future<bool> hasBiometricDataForRelogin() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await prefs.remove(_tempPasswordKey);
+      final hasUsername = prefs.getString('login_username') != null;
+      final hasBiometric = prefs.getBool('biometric_enabled') ?? false;
+      final hasCredentials = prefs.getString('encrypted_credentials') != null;
+
+      debugPrint(
+          '🔍 Biometric relogin check: username=$hasUsername, enabled=$hasBiometric, credentials=$hasCredentials');
+      return hasUsername && hasBiometric && hasCredentials;
     } catch (e) {
       return false;
     }
@@ -259,6 +211,96 @@ class StorageService {
       debugPrint('========================');
     } catch (e) {
       debugPrint('❌ Error reading stored data: $e');
+    }
+  }
+
+  // Simpan username untuk biometric
+  static Future<void> saveUsername(String username) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('login_username', username);
+      debugPrint('📝 Username saved for biometric: $username');
+    } catch (e) {
+      debugPrint('❌ Error saving username: $e');
+    }
+  }
+
+  // Ambil username untuk biometric
+  static Future<String?> getUsername() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final username = prefs.getString('login_username');
+      debugPrint('📖 Username retrieved for biometric: $username');
+      return username;
+    } catch (e) {
+      debugPrint('❌ Error getting username: $e');
+      return null;
+    }
+  }
+
+  // Save login state
+  static Future<bool> saveLoginState(bool isLoggedIn) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_isLoggedInKey, isLoggedIn);
+      if (isLoggedIn) {
+        await prefs.setBool(_rememberLoginKey, true);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Save temporary password
+  static Future<bool> saveTempPassword(String password) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tempPasswordKey, password);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Get temporary password
+  static Future<String?> getTempPassword() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tempPasswordKey);
+    } catch (e) {
+      debugPrint('❌ Error getting temp password: $e');
+      return null;
+    }
+  }
+
+  // Remove temporary password
+  static Future<bool> removeTempPassword() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tempPasswordKey);
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error removing temp password: $e');
+      return false;
+    }
+  }
+
+  // Check if user is authenticated (token exists and persistent login enabled)
+  static Future<bool> isAuthenticated() async {
+    try {
+      final String? token = await getToken();
+      final prefs = await SharedPreferences.getInstance();
+      final bool isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
+
+      debugPrint('🔍 StorageService.isAuthenticated()');
+      debugPrint('  - Token exists: ${token != null}');
+      debugPrint('  - IsLoggedIn: $isLoggedIn');
+
+      return token != null && isLoggedIn;
+    } catch (e) {
+      debugPrint('❌ Error checking authentication: $e');
+      return false;
     }
   }
 }

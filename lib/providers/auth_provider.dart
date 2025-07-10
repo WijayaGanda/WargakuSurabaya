@@ -6,10 +6,12 @@ import '../models/user_response_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../services/auto_logout_service.dart';
+import '../services/biometric_service.dart';
 import 'package:http/http.dart' as http;
 
 class AuthProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
+  final BiometricService _biometricService = BiometricService();
 
   bool _isLoading = false;
   bool _isLoggedIn = false;
@@ -39,43 +41,32 @@ class AuthProvider with ChangeNotifier {
 
   // Initialize auth state from storage
   Future<void> initializeAuth() async {
-    debugPrint('🚀 AuthProvider.initializeAuth() started');
     _isLoading = true;
     notifyListeners();
 
     try {
       // Cek persistent login state
       _isLoggedIn = await StorageService.isAuthenticated();
-      debugPrint('📱 Initial auth check: $_isLoggedIn');
 
       if (_isLoggedIn) {
         _token = await StorageService.getToken();
         _tokenMedcen = await StorageService.getTokenMedcen();
         _user = await StorageService.getUserData();
 
-        debugPrint('🔑 Token loaded: ${_token != null}');
-        debugPrint('🔑 TokenMedcen loaded: ${_tokenMedcen != null}');
-        debugPrint('👤 User loaded: ${_user != null}');
-        if (_user != null) {
-          debugPrint('👤 Username: ${_user!.username}');
-          debugPrint('👤 Name: ${_user!.nama}');
-          debugPrint('👤 Email: ${_user!.email}');
-        }
+        debugPrint(
+            '🔍 Auth initialized - User from storage: ${_user?.toJson()}');
 
         // Jika token atau user data tidak ada, reset status login
         if (_token == null || _user == null) {
-          debugPrint('⚠️  Inconsistent data detected, clearing all data');
+          debugPrint('⚠️ Missing token or user data, resetting login state');
           _isLoggedIn = false;
           _token = null;
           _tokenMedcen = null;
           _user = null;
           await StorageService.clearAllData();
-        } else {
-          debugPrint('✅ Login state restored successfully');
         }
       }
     } catch (e) {
-      debugPrint('❌ AuthProvider.initializeAuth() error: $e');
       _isLoggedIn = false;
       _token = null;
       _tokenMedcen = null;
@@ -85,8 +76,6 @@ class AuthProvider with ChangeNotifier {
     }
 
     _isLoading = false;
-    debugPrint(
-        '🏁 AuthProvider.initializeAuth() completed. isLoggedIn: $_isLoggedIn');
     notifyListeners();
 
     // Fetch updated profile if user is logged in
@@ -129,7 +118,8 @@ class AuthProvider with ChangeNotifier {
 
         // Selalu simpan user, walau hanya username
         _user = UserModel.fromJson({
-          'username': userData['username'] ?? username,
+          'username':
+              username, // Gunakan username dari parameter login (lebih reliable)
           'nama': userData['nama'] ?? userData['name'] ?? '',
           'email': userData['email'] ?? '',
           'nomorTelepon': userData['nomorTelepon'] ??
@@ -139,15 +129,15 @@ class AuthProvider with ChangeNotifier {
           'nik': userData['nik'] ?? '', // NIK tetap diisi kosong jika tidak ada
         });
 
-        debugPrint('💾 Saving user data to storage:');
-        debugPrint('  - Username: ${_user!.username}');
-        debugPrint('  - Name: ${_user!.nama}');
-        debugPrint('  - Email: ${_user!.email}');
+        debugPrint('🔍 User created after login: ${_user?.toJson()}');
 
         await StorageService.saveUserData(_user!);
 
         // Simpan status login persisten
         await StorageService.saveLoginState(true);
+
+        // Simpan username untuk biometric
+        await StorageService.saveUsername(username);
 
         // Simpan password temporary untuk update profile
         await StorageService.saveTempPassword(password);
@@ -155,10 +145,6 @@ class AuthProvider with ChangeNotifier {
         _errorMessage = null;
         _isLoading = false;
         _isLoggedIn = true;
-
-        debugPrint('Login successful for user: ${_user!.username}');
-        debugPrint('Token saved: ${_token != null}');
-        debugPrint('TokenMedcen saved: ${_tokenMedcen != null}');
 
         notifyListeners();
 
@@ -198,11 +184,6 @@ class AuthProvider with ChangeNotifier {
       final data = jsonDecode(response.body);
       final loginResponse = LoginResponse.fromJson(data);
 
-      debugPrint('🚀 Login Response: ${response.body}');
-      debugPrint('📊 Status Code: ${loginResponse.statusCode}');
-      debugPrint('📊 Status: ${loginResponse.status}');
-      debugPrint('📊 Message: ${loginResponse.message}');
-
       if (loginResponse.status) {
         _tokenMedcen = loginResponse.tokenMedcen;
 
@@ -226,7 +207,8 @@ class AuthProvider with ChangeNotifier {
             // Save user data
             final userInfo = userData?['user'] ?? {'username': username};
             _user = UserModel.fromJson({
-              'username': userInfo['username'] ?? username,
+              'username':
+                  username, // Gunakan username dari parameter login (lebih reliable)
               'nama': userInfo['nama'] ?? userInfo['name'] ?? '',
               'email': userInfo['email'] ?? '',
               'nomorTelepon': userInfo['nomorTelepon'] ??
@@ -236,15 +218,19 @@ class AuthProvider with ChangeNotifier {
               'nik': userInfo['nik'] ?? '',
             });
 
+            debugPrint(
+                '🔍 User created after loginWithResponse: ${_user?.toJson()}');
+
             await StorageService.saveUserData(_user!);
             await StorageService.saveLoginState(true);
+
+            // Simpan username untuk biometric
+            await StorageService.saveUsername(username);
 
             _errorMessage = null;
             _isLoading = false;
             _isLoggedIn = true;
 
-            debugPrint(
-                '✅ Normal login successful for user: ${_user!.username}');
             notifyListeners();
             await _autoFetchProfile();
           }
@@ -285,7 +271,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   // Logout function
-  Future<void> logout() async {
+  Future<void> logout({bool isAutoLogout = false}) async {
     _isLoading = true;
     notifyListeners();
 
@@ -293,8 +279,14 @@ class AuthProvider with ChangeNotifier {
       // Stop auto logout service
       AutoLogoutService.instance.stop();
 
-      // Clear storage terlebih dahulu
-      await StorageService.clearAllData();
+      // Clear storage berdasarkan tipe logout
+      if (isAutoLogout) {
+        await StorageService.clearDataAutoLogout();
+        debugPrint('⏰ Auto logout completed - biometric data preserved');
+      } else {
+        await StorageService.clearAllDataManualLogout();
+        debugPrint('🧹 Manual logout completed - all data cleared');
+      }
 
       // Clear state
       _isLoggedIn = false;
@@ -387,8 +379,24 @@ class AuthProvider with ChangeNotifier {
           // Parse user response model untuk mendapatkan event logout
           final userResponseModel = UserResponseModel.fromJson(jsonResponse);
 
+          // Simpan username lama sebelum update (karena server mungkin tidak mengirim username)
+          final oldUsername = _user?.username;
+
           // Update the user model with the fetched data
-          _user = UserModel.fromJson(jsonResponse['data']);
+          final newUserData = UserModel.fromJson(jsonResponse['data']);
+
+          // Jika username dari server kosong tapi kita punya username lama, gunakan yang lama
+          if (newUserData.username.isEmpty &&
+              (oldUsername != null && oldUsername.isNotEmpty)) {
+            _user = UserModel.fromJson({
+              ...newUserData.toJson(),
+              'username': oldUsername, // Pertahankan username lama
+            });
+            debugPrint(
+                '🔄 Username preserved from previous data: $oldUsername');
+          } else {
+            _user = newUserData;
+          }
 
           // Save the updated user data to storage
           await StorageService.saveUserData(_user!);
@@ -437,6 +445,42 @@ class AuthProvider with ChangeNotifier {
     await initializeAuth();
   }
 
+  // Check if can auto re-login with biometric after session timeout
+  Future<bool> canAutoReloginWithBiometric() async {
+    return await StorageService.hasBiometricDataForRelogin();
+  }
+
+  // Auto re-login with biometric after session timeout
+  Future<bool> autoReloginWithBiometric() async {
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      debugPrint('🔄 Attempting auto re-login with biometric...');
+
+      final credentials =
+          await _biometricService.authenticateAndGetCredentials();
+      if (credentials != null) {
+        final success =
+            await login(credentials['username']!, credentials['password']!);
+        if (success) {
+          debugPrint('✅ Auto re-login successful');
+          return true;
+        }
+      }
+
+      debugPrint('❌ Auto re-login failed');
+      return false;
+    } catch (e) {
+      debugPrint('❌ Auto re-login error: $e');
+      _errorMessage = 'Auto re-login gagal: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Method untuk mengecek apakah user masih valid
   bool get hasValidSession {
     return _isLoggedIn && _token != null && _user != null;
@@ -474,5 +518,73 @@ class AuthProvider with ChangeNotifier {
   // Method untuk reset timers (untuk auto logout)
   void resetAutoLogoutTimers() {
     AutoLogoutService.instance.resetTimers();
+  }
+
+  // ========== BIOMETRIC METHODS ==========
+
+  /// Check if biometric authentication is available on device
+  Future<bool> isBiometricAvailable() async {
+    return await _biometricService.isBiometricAvailable();
+  }
+
+  /// Check if biometric authentication is enabled for current user
+  Future<bool> isBiometricEnabled() async {
+    return await _biometricService.isBiometricEnabled();
+  }
+
+  /// Get biometric type name (fingerprint/Face ID/etc)
+  Future<String> getBiometricTypeName() async {
+    final types = await _biometricService.getAvailableBiometrics();
+    return _biometricService.getBiometricTypeName(types);
+  }
+
+  /// Get username stored for biometric login
+  Future<String?> getBiometricUsername() async {
+    return await _biometricService.getBiometricUsername();
+  }
+
+  /// Enable biometric authentication for current user
+  Future<bool> enableBiometric(String username, String password) async {
+    final success = await _biometricService.enableBiometricLogin(
+      username: username,
+      password: password,
+    );
+    if (success) {
+      notifyListeners();
+    }
+    return success;
+  }
+
+  /// Disable biometric authentication
+  Future<bool> disableBiometric() async {
+    final success = await _biometricService.disableBiometricLogin();
+    if (success) {
+      notifyListeners();
+    }
+    return success;
+  }
+
+  /// Login using biometric authentication
+  Future<bool> loginWithBiometric() async {
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      final credentials =
+          await _biometricService.authenticateAndGetCredentials();
+      if (credentials != null) {
+        // Perform login with stored credentials
+        final success =
+            await login(credentials['username']!, credentials['password']!);
+        return success;
+      }
+      return false;
+    } catch (e) {
+      _errorMessage = 'Autentikasi biometrik gagal: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }
