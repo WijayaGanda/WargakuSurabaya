@@ -7,6 +7,7 @@ import '../widgets/app_header.dart';
 import 'login_screen.dart';
 import 'detail_profil_screen.dart';
 import 'riwayat_pengaduan_screen.dart';
+import 'security_settings_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
@@ -565,10 +566,9 @@ class ProfilScreen extends StatelessWidget {
   }
 
   void _securitySettings(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Fitur pengaturan keamanan akan segera hadir'),
-        duration: Duration(seconds: 2),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const SecuritySettingsScreen(),
       ),
     );
   }
