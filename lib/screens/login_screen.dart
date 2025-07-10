@@ -259,7 +259,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            debugPrint('🏃 Navigating to AdminMainScreen');
             // User role is OPD/Admin - navigate to admin dashboard
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -267,7 +266,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             );
           } else {
-            debugPrint('🏃 Navigating to Main Screen (pop)');
             // User role is regular user - navigate to main screen
             Navigator.of(context).pop(); // Return to main screen
           }
@@ -278,20 +276,6 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: Colors.green,
             ),
           );
-
-          if (mounted) {
-            if (authProvider.isAdmin()) {
-              // User role is OPD/Admin - navigate to admin dashboard
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => const AdminDashboardScreen(),
-                ),
-              );
-            } else {
-              // User role is regular user - navigate to main screen
-              Navigator.of(context).pop(); // Return to main screen
-            }
-          }
         }
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 403 - Redirect to profile update
@@ -326,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // User role is OPD/Admin - navigate to admin dashboard
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const AdminDashboardScreen(),
+                  builder: (context) => const AdminMainScreen(),
                 ),
               );
             } else {
