@@ -284,7 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // User role is OPD/Admin - navigate to admin dashboard
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const AdminDashboardScreen(),
+                  builder: (context) => const AdminMainScreen(),
                 ),
               );
             } else {
@@ -326,7 +326,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // User role is OPD/Admin - navigate to admin dashboard
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const AdminDashboardScreen(),
+                  builder: (context) => const AdminMainScreen(),
                 ),
               );
             } else {
