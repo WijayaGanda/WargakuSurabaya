@@ -276,6 +276,20 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: Colors.green,
             ),
           );
+
+          if (mounted) {
+            if (authProvider.isAdmin()) {
+              // User role is OPD/Admin - navigate to admin dashboard
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const AdminMainScreen(),
+                ),
+              );
+            } else {
+              // User role is regular user - navigate to main screen
+              Navigator.of(context).pop(); // Return to main screen
+            }
+          }
         }
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 403 - Redirect to profile update
