@@ -413,7 +413,7 @@ class AuthProvider with ChangeNotifier {
           debugPrint('User role: ${_user!.role}');
           debugPrint('User is admin: ${_user!.isAdmin()}');
           debugPrint('User is user: ${_user!.isUser()}');
-          
+
           notifyListeners();
           return true;
         } else {
@@ -545,6 +545,16 @@ class AuthProvider with ChangeNotifier {
 
   /// Enable biometric authentication for current user
   Future<bool> enableBiometric(String username, String password) async {
+    // First validate if password is correct
+    final isValidPassword = await validatePassword(password);
+
+    if (!isValidPassword) {
+      _errorMessage = 'Password tidak valid';
+      notifyListeners();
+      return false;
+    }
+
+    // If password is valid, proceed with enabling biometric
     final success = await _biometricService.enableBiometricLogin(
       username: username,
       password: password,
@@ -585,6 +595,65 @@ class AuthProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  // Check if password is valid for current logged in user
+  Future<bool> validatePassword(String password) async {
+    if (!_isLoggedIn || _token == null) return false;
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await http.post(
+        Uri.parse(
+            'https://wargaku.surabaya.go.id/api/v1/auth/validate-password'),
+        body: {
+          'password': password,
+        },
+        headers: {
+          'Authorization': 'Bearer $_token',
+        },
+      );
+
+      _isLoading = false;
+      notifyListeners();
+
+      final data = jsonDecode(response.body);
+      return data['status'] == true;
+    } catch (e) {
+      debugPrint('❌ Error validating password: $e');
+      _isLoading = false;
+      _errorMessage = 'Gagal memvalidasi password';
+      notifyListeners();
+
+      // Use fallback validation method if API call fails
+      return await validatePasswordFallback(password);
+    }
+  }
+
+  // Fallback password validation by attempting login with current username
+  Future<bool> validatePasswordFallback(String password) async {
+    try {
+      if (_user?.username == null && _user?.email == null) return false;
+
+      // Try to use username or email as identifier
+      final identifier = _user?.username ?? _user?.email ?? '';
+
+      final response = await http.post(
+        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        body: {
+          'username': identifier,
+          'password': password,
+        },
+      );
+
+      final data = jsonDecode(response.body);
+      return data['status'] == true;
+    } catch (e) {
+      debugPrint('❌ Error with fallback password validation: $e');
+      return false;
     }
   }
 }
