@@ -51,7 +51,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
             (authProvider.isLoggedIn && authProvider.isAdmin());
 
         if (!isAdminLoggedIn) {
-          Future.microtask(() {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (context) => const SplashScreen()),
