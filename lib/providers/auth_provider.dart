@@ -413,7 +413,7 @@ class AuthProvider with ChangeNotifier {
           debugPrint('User role: ${_user!.role}');
           debugPrint('User is admin: ${_user!.isAdmin()}');
           debugPrint('User is user: ${_user!.isUser()}');
-
+          
           notifyListeners();
           return true;
         } else {
