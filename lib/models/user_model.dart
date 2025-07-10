@@ -31,7 +31,7 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     String userRole = 'user'; // Default role
-
+    
     // Ambil role dari array roles jika ada
     if (json['role'] is List && (json['role'] as List).isNotEmpty) {
       final roleData = (json['role'] as List).first;
@@ -41,7 +41,7 @@ class UserModel {
     } else if (json['role'] is String) {
       userRole = json['role'].toString().toLowerCase();
     }
-
+    
     return UserModel(
       username: (json['username'] ?? '').toString(),
       nik: (json['nik'] ?? '').toString(),

@@ -292,7 +292,7 @@ class AuthProvider with ChangeNotifier {
     try {
       // Stop auto logout service
       AutoLogoutService.instance.stop();
-
+      
       // Clear storage terlebih dahulu
       await StorageService.clearAllData();
 
@@ -386,7 +386,7 @@ class AuthProvider with ChangeNotifier {
         if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
           // Parse user response model untuk mendapatkan event logout
           final userResponseModel = UserResponseModel.fromJson(jsonResponse);
-
+          
           // Update the user model with the fetched data
           _user = UserModel.fromJson(jsonResponse['data']);
 
@@ -405,7 +405,7 @@ class AuthProvider with ChangeNotifier {
           debugPrint('User role: ${_user!.role}');
           debugPrint('User is admin: ${_user!.isAdmin()}');
           debugPrint('User is user: ${_user!.isUser()}');
-
+          
           notifyListeners();
           return true;
         } else {

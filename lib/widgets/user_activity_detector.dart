@@ -19,6 +19,7 @@ class _UserActivityDetectorState extends State<UserActivityDetector> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => _updateActivity(),
+      onPanUpdate: (_) => _updateActivity(),
       onScaleUpdate: (_) => _updateActivity(),
       child: Listener(
         onPointerDown: (_) => _updateActivity(),

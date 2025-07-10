@@ -35,8 +35,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => KeluhanProvider()),
         ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
         ChangeNotifierProvider(create: (_) => PengaduanAdminProvider()),
-        ChangeNotifierProvider(
-            create: (_) => AdminAuthProvider()), // Tambahkan ini
+        ChangeNotifierProvider(create: (_) => AdminAuthProvider()), // Tambahkan ini
       ],
       child: MaterialApp(
         title: AppConstants.appName,
@@ -44,8 +43,7 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         home: const AppInitializer(),
         routes: {
-          '/admin-dashboard': (context) =>
-              const AdminDashboardScreen(), // Tambahkan ini
+          '/admin-dashboard': (context) => const AdminDashboardScreen(), // Tambahkan ini
         },
       ),
     );
@@ -77,7 +75,7 @@ class _AppInitializerState extends State<AppInitializer> {
     if (mounted) {
       final authProvider = context.read<AuthProvider>();
       final adminAuthProvider = context.read<AdminAuthProvider>();
-
+      
       await authProvider.initializeAuth();
       await adminAuthProvider.initializeAdminAuth();
 
@@ -102,13 +100,13 @@ class _AppInitializerState extends State<AppInitializer> {
       if (mounted) {
         final authProvider = context.read<AuthProvider>();
         final adminAuthProvider = context.read<AdminAuthProvider>();
-
+        
         // Cek jika admin sudah login (dummy admin)
         if (adminAuthProvider.isLoggedIn) {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
           );
-        }
+        } 
         // Cek jika user sudah login dan rolenya OPD (admin dari API)
         else if (authProvider.isLoggedIn && authProvider.isAdmin()) {
           Navigator.of(context).pushReplacement(
