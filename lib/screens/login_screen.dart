@@ -25,6 +25,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isFormValid = false;
 
+  // Biometric state
+  bool _isBiometricEnabled = false;
+  String? _biometricUsername;
+  String _biometricType = 'Biometric';
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +39,35 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     _nikOrEmailController.addListener(_validateForm);
     _passwordController.addListener(_validateForm);
+
+    // Initialize biometric state
+    _initializeBiometric();
   }
+
+  Future<void> _initializeBiometric() async {
+    if (!mounted) return;
+
+    final authProvider = context.read<AuthProvider>();
+
+    try {
+      final isEnabled = await authProvider.isBiometricEnabled();
+      final username = await authProvider.getBiometricUsername();
+      final typeName = await authProvider.getBiometricTypeName();
+
+      if (mounted) {
+        setState(() {
+          _isBiometricEnabled = isEnabled;
+          _biometricUsername = username;
+          _biometricType = typeName;
+        });
+      }
+    } catch (e) {
+      // Error initializing biometric - silently fail
+    }
+  }
+
+  // Check if we should show biometric setup dialog (removed unused method)
+  // This logic is now handled directly in login flow
 
   void _validateForm() {
     final isValid = _nikOrEmailController.text.isNotEmpty &&
@@ -108,15 +141,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
-
-    // Debug: Log input type for debugging
-    String inputType = 'Username';
-    if (RegExp(r'^\d{16}$').hasMatch(username)) {
-      inputType = 'NIK';
-    } else if (RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(username)) {
-      inputType = 'Email';
-    }
-    debugPrint('🔍 Login attempt with $inputType: $username');
 
     // Check if this is admin login first
     if (AdminAuthProvider.isAdminUsername(username)) {
@@ -235,7 +259,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            debugPrint('🏃 Navigating to AdminMainScreen');
             // User role is OPD/Admin - navigate to admin dashboard
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -243,7 +266,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             );
           } else {
-            debugPrint('🏃 Navigating to Main Screen (pop)');
             // User role is regular user - navigate to main screen
             Navigator.of(context).pop(); // Return to main screen
           }
@@ -266,6 +288,61 @@ class _LoginScreenState extends State<LoginScreen> {
         _showError(loginResponse.message.isNotEmpty
             ? loginResponse.message
             : 'Login gagal');
+      }
+    }
+  }
+
+  // Biometric login method
+  Future<void> _biometricLogin() async {
+    final authProvider = context.read<AuthProvider>();
+
+    try {
+      final success = await authProvider.loginWithBiometric();
+
+      if (mounted) {
+        if (success) {
+          // Check user role and navigate accordingly
+          // Wait for profile fetch to complete to get accurate role
+          await Future.delayed(const Duration(milliseconds: 500));
+
+          if (mounted) {
+            if (authProvider.isAdmin()) {
+              // User role is OPD/Admin - navigate to admin dashboard
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const AdminMainScreen(),
+                ),
+              );
+            } else {
+              // User role is regular user - navigate to main screen
+              Navigator.of(context).pop(); // Return to main screen
+            }
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Login biometrik berhasil!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(authProvider.errorMessage ?? 'Login biometrik gagal'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error login biometrik: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
@@ -882,6 +959,83 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
 
                             const SizedBox(height: 20),
+
+                            // Biometric login button (only show if enabled)
+                            if (_isBiometricEnabled) ...[
+                              Consumer<AuthProvider>(
+                                builder: (context, authProvider, child) {
+                                  return Container(
+                                    width: double.infinity,
+                                    height: 56,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 0),
+                                    child: InkWell(
+                                      onTap: authProvider.isLoading
+                                          ? null
+                                          : _biometricLogin,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: AppTheme.primaryGradient,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppTheme.primaryRed
+                                                  .withValues(alpha: 0.3),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 6),
+                                              spreadRadius: 2,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                              Icons.fingerprint,
+                                              color: Colors.white,
+                                              size: 28,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'Masuk dengan $_biometricType',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 0.5,
+                                                  ),
+                                                ),
+                                                if (_biometricUsername != null)
+                                                  Text(
+                                                    _biometricUsername!,
+                                                    style: TextStyle(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                              alpha: 0.9),
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w400,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 20),
+                            ],
 
                             // Register link dengan design baru di bawah
                             Container(
