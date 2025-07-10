@@ -259,7 +259,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            debugPrint('🏃 Navigating to AdminMainScreen');
             // User role is OPD/Admin - navigate to admin dashboard
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -267,7 +266,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             );
           } else {
-            debugPrint('🏃 Navigating to Main Screen (pop)');
             // User role is regular user - navigate to main screen
             Navigator.of(context).pop(); // Return to main screen
           }
