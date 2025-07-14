@@ -1156,7 +1156,9 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                                     if (success) {
                                       debugPrint(
                                           '🔐 Password change successful, closing dialog...');
-                                      Navigator.of(context).pop();
+                                      if (context.mounted) {
+                                        Navigator.of(context).pop();
+                                      }
 
                                       // Start auto logout process
                                       debugPrint(
@@ -1166,19 +1168,22 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                                     } else {
                                       debugPrint('🔐 Password change failed');
                                       // Show error snackbar
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(provider.errorMessage ??
-                                              'Gagal mengubah password'),
-                                          backgroundColor: Colors.red,
-                                          behavior: SnackBarBehavior.floating,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                provider.errorMessage ??
+                                                    'Gagal mengubah password'),
+                                            backgroundColor: Colors.red,
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
                                           ),
-                                        ),
-                                      );
+                                        );
+                                      }
                                     }
                                   }
                                 } catch (e, stackTrace) {
@@ -1186,16 +1191,19 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                                       '🔐 Exception during password change: $e');
                                   debugPrint('🔐 Stack trace: $stackTrace');
                                   // Show error snackbar
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Terjadi kesalahan: $e'),
-                                      backgroundColor: Colors.red,
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Terjadi kesalahan: $e'),
+                                        backgroundColor: Colors.red,
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
                                       ),
-                                    ),
-                                  );
+                                    );
+                                  }
                                 }
                               },
                         child: provider.isLoading
