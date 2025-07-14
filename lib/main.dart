@@ -10,6 +10,7 @@ import 'providers/auth_provider.dart';
 import 'providers/keluhan_provider.dart';
 import 'providers/layanan_provider.dart';
 import 'providers/update_profile_provider.dart';
+import 'providers/change_password_provider.dart';
 import 'screens/main_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/connectivity_service.dart';
@@ -24,6 +25,9 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+// Global navigation key
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -36,6 +40,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AgendaProvider()),
         ChangeNotifierProvider(create: (_) => KeluhanProvider()),
         ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
+        ChangeNotifierProvider(create: (_) => ChangePasswordProvider()),
         ChangeNotifierProvider(create: (_) => PengaduanAdminProvider()),
         ChangeNotifierProvider(
             create: (_) => AdminAuthProvider()), // Tambahkan ini
@@ -44,6 +49,7 @@ class MyApp extends StatelessWidget {
         title: AppConstants.appName,
         theme: AppTheme.lightTheme,
         debugShowCheckedModeBanner: false,
+        navigatorKey: navigatorKey,
         home: const SplashScreenWrapper(),
       ),
     );

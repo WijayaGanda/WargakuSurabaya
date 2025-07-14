@@ -8,6 +8,7 @@ import '../admin/providers/admin_auth_provider.dart';
 import 'register_screen.dart';
 import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
+import 'main_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? prefilledEmail;
@@ -269,7 +270,11 @@ class _LoginScreenState extends State<LoginScreen> {
           } else {
             // User role is regular user - return to main screen
             debugPrint('🏃 Navigating back to MainScreen (user role)');
-            Navigator.of(context).pop();
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (context) => const MainScreen(),
+              ),
+            );
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
@@ -321,7 +326,11 @@ class _LoginScreenState extends State<LoginScreen> {
               // User role is regular user - return to main screen
               debugPrint(
                   '🏃 Navigating back to MainScreen (biometric, user role)');
-              Navigator.of(context).pop();
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const MainScreen(),
+                ),
+              );
             }
 
             ScaffoldMessenger.of(context).showSnackBar(

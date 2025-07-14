@@ -28,6 +28,20 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _listenToConnectivity();
+    _checkAuthStatus();
+  }
+
+  void _checkAuthStatus() {
+    // Check auth status when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final authProvider = context.read<AuthProvider>();
+      debugPrint(
+          '🔍 MainScreen initialized - Auth Status: ${authProvider.isLoggedIn}');
+      debugPrint(
+          '🔍 MainScreen initialized - User: ${authProvider.user?.username}');
+      debugPrint(
+          '🔍 MainScreen initialized - Has Token: ${authProvider.token != null}');
+    });
   }
 
   void _listenToConnectivity() {
@@ -76,9 +90,16 @@ class _MainScreenState extends State<MainScreen> {
     final authProvider = context.read<AuthProvider>();
     final String page = pageId.toString();
 
+    debugPrint('🔍 Page changed to: $page');
+    debugPrint('🔍 Auth Status: ${authProvider.isLoggedIn}');
+    debugPrint('🔍 User: ${authProvider.user?.username}');
+    debugPrint(
+        '🔍 Token: ${authProvider.token != null ? 'Present' : 'Missing'}');
+
     // Cek apakah tab memerlukan login
     if ((page == 'pengaduan' || page == 'profil') && !authProvider.isLoggedIn) {
       // Tab Pengaduan atau Profil memerlukan login
+      debugPrint('🔍 Redirecting to login because user not logged in');
       _navigateToLogin();
       return;
     }
