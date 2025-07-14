@@ -1,61 +1,38 @@
 name: wargakuv3
 description: "Aplikasi Pemerintah Surabaya"
-publish_to: 'none'
+publish_to: "none"
 
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.4.3 <4.0.0'
+    sdk: ">=3.4.3 <4.0.0"
 
 dependencies:
-  flutter:
-    sdk: flutter
-  
-  # State Management
-  provider: 
-  
-  # HTTP Requests
-  http: 
-  
-  # Local Storage
-  shared_preferences: 
-  
-  # WebView
-  webview_flutter:
-  
-  url_launcher: 
-  
-  # Connectivity Check
-  connectivity_plus: 
-  
-  # Bottom Navigation
-  pandabar: ^0.1.1
-  
-  # Captcha Slider
-  slider_captcha: ^1.0.2
-  
-  # Cupertino Icons
-  cupertino_icons: 
-  intl: ^0.20.2
-  
-  # Image Picker for chat
-  image_picker: ^1.0.8
-  
-  # File Size Check
-  path: ^1.8.3
-  
-  # Biometric Authentication
-  local_auth: ^2.1.6
+    connectivity_plus: ^6.1.4
+    cupertino_icons: ^1.0.8
+    flutter:
+        sdk: flutter
+    http: ^1.4.0
+    image_picker: ^1.0.8
+    intl: ^0.20.2
+    local_auth: ^2.1.6
+    pandabar: ^0.1.1
+    path: ^1.8.3
+    provider: ^6.1.5
+    shared_preferences: ^2.5.3
+    slider_captcha: ^1.0.2
+    url_launcher: ^6.3.2
+    webview_flutter: ^4.13.0
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
+    flutter_lints: ^3.0.0
+    flutter_test:
+        sdk: flutter
 
 flutter:
-  uses-material-design: true
-  
-  # Assets folder
-  assets:
-    - assets/images/
-    - assets/icons/
+    uses-material-design: true
+
+    # Assets folder
+    assets:
+        - assets/images/
+        # - assets/icons/
