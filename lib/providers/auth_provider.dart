@@ -146,6 +146,11 @@ class AuthProvider with ChangeNotifier {
         _isLoading = false;
         _isLoggedIn = true;
 
+        debugPrint(
+            '🔍 AuthProvider: Login state updated - isLoggedIn: $_isLoggedIn');
+        debugPrint('🔍 AuthProvider: User set - ${_user?.username}');
+        debugPrint('🔍 AuthProvider: Token set - ${_token != null}');
+
         notifyListeners();
 
         // Fetch updated profile after successful login
@@ -183,6 +188,11 @@ class AuthProvider with ChangeNotifier {
 
       final data = jsonDecode(response.body);
       final loginResponse = LoginResponse.fromJson(data);
+
+      debugPrint('🔍 Login response: ${response.body}');
+      debugPrint('🔍 Login status: ${loginResponse.status}');
+      debugPrint('🔍 Login statusCode: ${loginResponse.statusCode}');
+      debugPrint('🔍 Login isSuccess: ${loginResponse.isSuccess}');
 
       if (loginResponse.status) {
         _tokenMedcen = loginResponse.tokenMedcen;
@@ -231,8 +241,19 @@ class AuthProvider with ChangeNotifier {
             _isLoading = false;
             _isLoggedIn = true;
 
+            debugPrint(
+                '🔍 AuthProvider: Login state updated (loginWithResponse) - isLoggedIn: $_isLoggedIn');
+            debugPrint('🔍 AuthProvider: User set - ${_user?.username}');
+            debugPrint('🔍 AuthProvider: Token set - ${_token != null}');
+
             notifyListeners();
+
+            debugPrint('🔍 About to call _autoFetchProfile...');
             await _autoFetchProfile();
+            debugPrint('🔍 _autoFetchProfile completed');
+
+            debugPrint(
+                '🔍 Final state after login - isLoggedIn: $_isLoggedIn, user: ${_user?.username}');
           }
         } else if (loginResponse.needsProfileUpdate) {
           // Status code 403 with redirect to webview - Needs profile update
@@ -376,6 +397,8 @@ class AuthProvider with ChangeNotifier {
         final jsonResponse = json.decode(response.body);
 
         if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
+          debugPrint('🔍 fetchUserProfile: Profile data received successfully');
+
           // Parse user response model untuk mendapatkan event logout
           final userResponseModel = UserResponseModel.fromJson(jsonResponse);
 
@@ -384,6 +407,9 @@ class AuthProvider with ChangeNotifier {
 
           // Update the user model with the fetched data
           final newUserData = UserModel.fromJson(jsonResponse['data']);
+
+          debugPrint(
+              '🔍 fetchUserProfile: New user data from API: ${newUserData.toJson()}');
 
           // Jika username dari server kosong tapi kita punya username lama, gunakan yang lama
           if (newUserData.username.isEmpty &&
@@ -398,8 +424,18 @@ class AuthProvider with ChangeNotifier {
             _user = newUserData;
           }
 
+          debugPrint(
+              '🔍 fetchUserProfile: Final user data: ${_user?.toJson()}');
+
           // Save the updated user data to storage
           await StorageService.saveUserData(_user!);
+
+          // CRITICAL: Ensure login state is preserved
+          if (!_isLoggedIn) {
+            debugPrint(
+                '🔍 fetchUserProfile: Login state was lost, restoring...');
+            _isLoggedIn = true;
+          }
 
           // Initialize auto logout service jika ada event logout
           if (userResponseModel.data?.eventLogout.isNotEmpty == true) {
@@ -413,30 +449,47 @@ class AuthProvider with ChangeNotifier {
           debugPrint('User role: ${_user!.role}');
           debugPrint('User is admin: ${_user!.isAdmin()}');
           debugPrint('User is user: ${_user!.isUser()}');
+          debugPrint('🔍 fetchUserProfile: Final login state: $_isLoggedIn');
 
           notifyListeners();
           return true;
         } else {
           debugPrint(
               'Profile fetch failed: ${jsonResponse['message'] ?? 'Unknown error'}');
+          debugPrint(
+              '🔍 fetchUserProfile returning false - profile fetch failed');
           return false;
         }
       } else {
         debugPrint(
             'Profile fetch failed with status code: ${response.statusCode}');
         debugPrint('Response body: ${response.body}');
+        debugPrint('🔍 fetchUserProfile returning false - HTTP error');
         return false;
       }
     } catch (e) {
       debugPrint('Error fetching user profile: $e');
+      debugPrint('🔍 fetchUserProfile returning false - exception');
       return false;
     }
   }
 
   // Auto fetch profile after login or app start
   Future<void> _autoFetchProfile() async {
+    debugPrint(
+        '🔍 _autoFetchProfile called - isLoggedIn: $_isLoggedIn, token: ${_token != null}');
     if (_isLoggedIn && _token != null) {
-      await fetchUserProfile();
+      debugPrint('🔍 Calling fetchUserProfile...');
+      final success = await fetchUserProfile();
+      debugPrint('🔍 fetchUserProfile completed with success: $success');
+
+      if (!success) {
+        debugPrint('🔍 fetchUserProfile failed, but maintaining login state');
+        // Even if profile fetch fails, maintain the login state
+        // The user is still logged in with the data we have
+      }
+    } else {
+      debugPrint('🔍 Skipping fetchUserProfile - not logged in or no token');
     }
   }
 
