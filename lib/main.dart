@@ -9,6 +9,7 @@ import 'providers/agenda_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/keluhan_provider.dart';
 import 'providers/layanan_provider.dart';
+import 'providers/location_provider.dart';
 import 'providers/update_profile_provider.dart';
 import 'providers/change_password_provider.dart';
 import 'screens/main_screen.dart';
@@ -41,6 +42,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => KeluhanProvider()),
         ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
         ChangeNotifierProvider(create: (_) => ChangePasswordProvider()),
+        ChangeNotifierProvider(create: (_) => LocationProvider()),
         ChangeNotifierProvider(create: (_) => PengaduanAdminProvider()),
         ChangeNotifierProvider(
             create: (_) => AdminAuthProvider()), // Tambahkan ini
