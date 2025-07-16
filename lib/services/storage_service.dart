@@ -130,6 +130,7 @@ class StorageService {
   // Clear all stored data (for logout)
   static Future<bool> clearAllData() async {
     try {
+      debugPrint('🧹 StorageService.clearAllData() called');
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
       await prefs.remove(_tokenMedcenKey);
@@ -137,8 +138,10 @@ class StorageService {
       await prefs.remove('login_username'); // Clear username for biometric
       await prefs.remove(_isLoggedInKey);
       await prefs.remove(_rememberLoginKey);
+      debugPrint('🧹 All data cleared from storage');
       return true;
     } catch (e) {
+      debugPrint('❌ Error clearing all data: $e');
       return false;
     }
   }
@@ -293,9 +296,13 @@ class StorageService {
       final prefs = await SharedPreferences.getInstance();
       final bool isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
 
-      debugPrint('🔍 StorageService.isAuthenticated()');
-      debugPrint('  - Token exists: ${token != null}');
-      debugPrint('  - IsLoggedIn: $isLoggedIn');
+      debugPrint('🔍 === StorageService.isAuthenticated() ===');
+      debugPrint('🔍 Token exists: ${token != null}');
+      debugPrint(
+          '🔍 Token value: ${token != null ? token.substring(0, 20) + "..." : "NULL"}');
+      debugPrint('🔍 IsLoggedIn flag: $isLoggedIn');
+      debugPrint('🔍 Final result: ${token != null && isLoggedIn}');
+      debugPrint('🔍 =======================================');
 
       return token != null && isLoggedIn;
     } catch (e) {
