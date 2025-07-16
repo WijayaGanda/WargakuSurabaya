@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/location_provider.dart';
 import '../utils/app_theme.dart';
 import '../widgets/app_header.dart';
+import '../widgets/location_picker_bottom_sheet.dart';
 
 class PengaduanScreen extends StatefulWidget {
   const PengaduanScreen({super.key});
@@ -21,6 +24,10 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   String? _selectedKecamatan;
   String? _selectedKelurahan;
   final List<String> _selectedImages = [];
+
+  // Location data
+  double? _selectedLatitude;
+  double? _selectedLongitude;
 
   // Data dummy untuk dropdown
   final List<String> _kategoriList = [
@@ -247,130 +254,35 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   }
 
   void _openMaps() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.location_on, color: AppTheme.primaryRed),
-            SizedBox(width: 8),
-            Text('Pilih Lokasi'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 200,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.map_outlined,
-                    size: 64,
-                    color: AppTheme.primaryRed,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'Peta Interaktif',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.darkGrey,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      'Fitur peta akan tersedia setelah integrasi dengan Google Maps API',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.grey,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Dummy location options
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Lokasi Umum di Surabaya:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      _buildLocationChip('Balai Kota Surabaya'),
-                      _buildLocationChip('Tugu Pahlawan'),
-                      _buildLocationChip('Jembatan Suramadu'),
-                      _buildLocationChip('Terminal Bungurasih'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
-  }
+    // Clear previous selection
+    context.read<LocationProvider>().resetSelection();
 
-  Widget _buildLocationChip(String location) {
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _lokasiController.text = location;
-        });
-        Navigator.of(context).pop();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppTheme.primaryRed.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.3)),
-        ),
-        child: Text(
-          location,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppTheme.primaryRed,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      enableDrag: false,
+      isDismissible: false,
+      builder: (context) => LocationPickerBottomSheet(
+        onLocationSelected: (address, latitude, longitude) {
+          setState(() {
+            _lokasiController.text = address;
+            _selectedLatitude = latitude;
+            _selectedLongitude = longitude;
+          });
+
+          // Show success snackbar
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Lokasi berhasil dipilih'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -420,6 +332,38 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
                   'Pengaduan Anda akan segera ditinjau oleh instansi terkait.',
                   textAlign: TextAlign.center,
                 ),
+                if (_selectedLatitude != null &&
+                    _selectedLongitude != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Lokasi Tersimpan:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.green,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Lat: ${_selectedLatitude!.toStringAsFixed(6)}\nLng: ${_selectedLongitude!.toStringAsFixed(6)}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.green,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: () {
@@ -450,9 +394,13 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
       _selectedKecamatan = null;
       _selectedKelurahan = null;
       _selectedImages.clear();
+      _selectedLatitude = null;
+      _selectedLongitude = null;
     });
     _isiPengaduanController.clear();
     _lokasiController.clear();
+    _selectedLatitude = null;
+    _selectedLongitude = null;
   }
 
   // Helper methods untuk membangun widget form
