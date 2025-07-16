@@ -28,7 +28,24 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _listenToConnectivity();
-    _checkAuthStatus();
+    _initializeAuth();
+  }
+
+  void _initializeAuth() {
+    // Initialize auth when MainScreen starts
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final authProvider = context.read<AuthProvider>();
+
+      debugPrint('🔄 MainScreen: Initializing auth...');
+      await authProvider.initializeAuth();
+
+      debugPrint('🔄 MainScreen: Auth initialized');
+      debugPrint('🔄 Auth Status: ${authProvider.isLoggedIn}');
+      debugPrint('🔄 User: ${authProvider.user?.username}');
+      debugPrint('🔄 Has Token: ${authProvider.token != null}');
+
+      _checkAuthStatus();
+    });
   }
 
   void _checkAuthStatus() {

@@ -69,14 +69,37 @@ class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 3), () {
+    _initializeAndNavigate();
+  }
+
+  Future<void> _initializeAndNavigate() async {
+    // Wait for splash screen duration
+    await Future.delayed(const Duration(seconds: 3));
+
+    if (mounted) {
+      debugPrint(
+          '🚀 SplashScreenWrapper: Initializing auth before navigation...');
+
+      final authProvider = context.read<AuthProvider>();
+      final adminAuthProvider = context.read<AdminAuthProvider>();
+
+      // Initialize auth providers
+      await authProvider.initializeAuth();
+      await adminAuthProvider.initializeAdminAuth();
+
+      debugPrint('🚀 SplashScreenWrapper: Auth initialized');
+      debugPrint('🚀 Auth Status: ${authProvider.isLoggedIn}');
+      debugPrint('🚀 Admin Status: ${adminAuthProvider.isLoggedIn}');
+      debugPrint('🚀 User: ${authProvider.user?.username}');
+      debugPrint('🚀 Has Token: ${authProvider.token != null}');
+
       if (mounted) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const MainScreen()),
         );
       }
-    });
+    }
   }
 
   @override

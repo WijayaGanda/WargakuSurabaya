@@ -45,8 +45,11 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
+      debugPrint('🔍 === AUTH INITIALIZATION START ===');
+
       // Cek persistent login state
       _isLoggedIn = await StorageService.isAuthenticated();
+      debugPrint('🔍 isAuthenticated from storage: $_isLoggedIn');
 
       if (_isLoggedIn) {
         _token = await StorageService.getToken();
@@ -54,19 +57,36 @@ class AuthProvider with ChangeNotifier {
         _user = await StorageService.getUserData();
 
         debugPrint(
-            '🔍 Auth initialized - User from storage: ${_user?.toJson()}');
+            '🔍 Token from storage: ${_token != null ? "EXISTS" : "NULL"}');
+        debugPrint(
+            '🔍 TokenMedcen from storage: ${_tokenMedcen != null ? "EXISTS" : "NULL"}');
+        debugPrint(
+            '🔍 User from storage: ${_user != null ? _user!.toJson() : "NULL"}');
 
         // Jika token atau user data tidak ada, reset status login
         if (_token == null || _user == null) {
           debugPrint('⚠️ Missing token or user data, resetting login state');
+          debugPrint('⚠️ Token is null: ${_token == null}');
+          debugPrint('⚠️ User is null: ${_user == null}');
           _isLoggedIn = false;
           _token = null;
           _tokenMedcen = null;
           _user = null;
           await StorageService.clearAllData();
+        } else {
+          debugPrint('✅ Auth state successfully restored from storage');
+          debugPrint('✅ Username: ${_user!.username}');
+          debugPrint('✅ Name: ${_user!.nama}');
+          debugPrint('✅ Role: ${_user!.role}');
         }
+      } else {
+        debugPrint('🔍 User not authenticated - clearing local state');
+        _token = null;
+        _tokenMedcen = null;
+        _user = null;
       }
     } catch (e) {
+      debugPrint('❌ Error during auth initialization: $e');
       _isLoggedIn = false;
       _token = null;
       _tokenMedcen = null;
@@ -75,12 +95,21 @@ class AuthProvider with ChangeNotifier {
       await StorageService.clearAllData();
     }
 
+    debugPrint(
+        '🔍 Final auth state - isLoggedIn: $_isLoggedIn, hasToken: ${_token != null}, hasUser: ${_user != null}');
+    debugPrint('🔍 === AUTH INITIALIZATION END ===');
+
     _isLoading = false;
     notifyListeners();
 
     // Fetch updated profile if user is logged in
     if (_isLoggedIn) {
       await _autoFetchProfile();
+    }
+
+    // Restore auto logout service from storage if user is logged in
+    if (_isLoggedIn) {
+      await AutoLogoutService.instance.restoreFromStorage(this);
     }
   }
 
@@ -571,6 +600,11 @@ class AuthProvider with ChangeNotifier {
   // Method untuk reset timers (untuk auto logout)
   void resetAutoLogoutTimers() {
     AutoLogoutService.instance.resetTimers();
+  }
+
+  // Debug method untuk memeriksa status auto logout
+  Future<Map<String, dynamic>> getAutoLogoutStatus() async {
+    return await AutoLogoutService.instance.checkSessionValidity();
   }
 
   // ========== BIOMETRIC METHODS ==========
