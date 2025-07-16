@@ -42,7 +42,7 @@ class _FilterModalState extends State<FilterModal> {
     final provider = Provider.of<AgendaProvider>(context);
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.9,
+      height: MediaQuery.of(context).size.height * 0.85,
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
