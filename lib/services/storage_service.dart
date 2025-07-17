@@ -299,7 +299,7 @@ class StorageService {
       debugPrint('🔍 === StorageService.isAuthenticated() ===');
       debugPrint('🔍 Token exists: ${token != null}');
       debugPrint(
-          '🔍 Token value: ${token != null ? token.substring(0, 20) + "..." : "NULL"}');
+          '🔍 Token value: ${token != null ? "${token.substring(0, 20)}..." : "NULL"}');
       debugPrint('🔍 IsLoggedIn flag: $isLoggedIn');
       debugPrint('🔍 Final result: ${token != null && isLoggedIn}');
       debugPrint('🔍 =======================================');

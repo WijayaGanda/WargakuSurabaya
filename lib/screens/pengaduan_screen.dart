@@ -50,6 +50,10 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: false, // Disable drag to prevent conflicts with map gestures
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => LocationPickerBottomSheet(
         onLocationSelected: (address, latitude, longitude) {
           setState(() {
