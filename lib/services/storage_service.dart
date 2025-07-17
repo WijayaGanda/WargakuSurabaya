@@ -159,6 +159,7 @@ class StorageService {
       await prefs.remove('biometric_user');
       await prefs.remove(_isLoggedInKey);
       await prefs.remove(_rememberLoginKey);
+      await prefs.remove('recent_applications'); // Clear recent applications
       debugPrint('🧹 Manual logout - All data including biometric cleared');
       return true;
     } catch (e) {
@@ -299,7 +300,7 @@ class StorageService {
       debugPrint('🔍 === StorageService.isAuthenticated() ===');
       debugPrint('🔍 Token exists: ${token != null}');
       debugPrint(
-          '🔍 Token value: ${token != null ? token.substring(0, 20) + "..." : "NULL"}');
+          '🔍 Token value: ${token != null ? "${token.substring(0, 20)}..." : "NULL"}');
       debugPrint('🔍 IsLoggedIn flag: $isLoggedIn');
       debugPrint('🔍 Final result: ${token != null && isLoggedIn}');
       debugPrint('🔍 =======================================');
