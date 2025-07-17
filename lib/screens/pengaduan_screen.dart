@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/location_provider.dart';
+import 'package:image_picker/image_picker.dart';
+import '../providers/pengaduan_provider.dart';
+import '../providers/auth_provider.dart';
+import '../models/kategori_keluhan_model.dart';
 import '../utils/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/location_picker_bottom_sheet.dart';
+import 'dart:io';
 
 class PengaduanScreen extends StatefulWidget {
   const PengaduanScreen({super.key});
@@ -17,137 +21,23 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   final _isiPengaduanController = TextEditingController();
   final _lokasiController = TextEditingController();
 
-  String? _selectedKategori;
-  String? _selectedTopik;
-  String? _selectedJenisTopik;
-  String? _selectedInstansi;
-  String? _selectedKecamatan;
-  String? _selectedKelurahan;
-  final List<String> _selectedImages = [];
-
   // Location data
   double? _selectedLatitude;
   double? _selectedLongitude;
+  File? _selectedImage;
 
-  // Data dummy untuk dropdown
-  final List<String> _kategoriList = [
-    'Infrastruktur',
-    'Pelayanan Publik',
-    'Lingkungan',
-    'Transportasi',
-    'Kesehatan',
-    'Pendidikan',
-    'Lainnya'
-  ];
-
-  final Map<String, List<String>> _topikMap = {
-    'Infrastruktur': ['Jalan Rusak', 'Lampu Jalan', 'Drainase', 'Jembatan'],
-    'Pelayanan Publik': ['Administrasi', 'Perizinan', 'Pajak', 'Retribusi'],
-    'Lingkungan': ['Sampah', 'Pencemaran', 'Kebersihan', 'Penghijauan'],
-    'Transportasi': [
-      'Angkutan Umum',
-      'Parkir',
-      'Rambu Lalu Lintas',
-      'Terminal'
-    ],
-    'Kesehatan': ['Puskesmas', 'Posyandu', 'Sanitasi', 'Air Bersih'],
-    'Pendidikan': ['Sekolah', 'Perpustakaan', 'Fasilitas Pendidikan'],
-    'Lainnya': ['Keamanan', 'Sosial', 'Ekonomi', 'Budaya']
-  };
-
-  final Map<String, List<String>> _jenisTopikMap = {
-    'Jalan Rusak': ['Berlubang', 'Retak', 'Ambles', 'Bergelombang'],
-    'Lampu Jalan': ['Mati', 'Redup', 'Berkedip', 'Rusak'],
-    'Drainase': ['Tersumbat', 'Rusak', 'Bau', 'Meluap'],
-    'Administrasi': ['Lambat', 'Berbelit', 'Tidak Jelas', 'Ditolak'],
-    'Sampah': ['Menumpuk', 'Tidak Diangkut', 'Berserakan', 'Bau'],
-    'Jembatan': ['Rusak', 'Retak', 'Licin', 'Tidak Aman'],
-    'Perizinan': ['Lambat', 'Berbelit', 'Mahal', 'Tidak Jelas'],
-    'Pencemaran': ['Air', 'Udara', 'Suara', 'Tanah'],
-    'Angkutan Umum': ['Tidak Teratur', 'Rusak', 'Tidak Nyaman', 'Mahal']
-  };
-
-  final List<String> _instansiList = [
-    'Dinas Pekerjaan Umum',
-    'Dinas Lingkungan Hidup',
-    'Dinas Perhubungan',
-    'Dinas Kesehatan',
-    'Dinas Pendidikan',
-    'Dinas Kependudukan dan Pencatatan Sipil',
-    'Dinas Penanaman Modal dan PTSP',
-    'Satpol PP',
-    'Dinas Sosial'
-  ];
-
-  final List<String> _kecamatanList = [
-    'Asemrowo',
-    'Benowo',
-    'Bubutan',
-    'Bulak',
-    'Dukuh Pakis',
-    'Gayungan',
-    'Genteng',
-    'Gubeng',
-    'Gununganyar',
-    'Jambangan',
-    'Karang Pilang',
-    'Kenjeran',
-    'Krembangan',
-    'Lakarsantri',
-    'Mulyorejo',
-    'Pabean Cantian',
-    'Pakal',
-    'Rungkut',
-    'Sambikerep',
-    'Sawahan',
-    'Semampir',
-    'Simokerto',
-    'Sukolilo',
-    'Sukomanunggal',
-    'Tambaksari',
-    'Tandes',
-    'Tegalsari',
-    'Tenggilis Mejoyo',
-    'Wiyung',
-    'Wonocolo',
-    'Wonokromo'
-  ];
-
-  final Map<String, List<String>> _kelurahanMap = {
-    'Gubeng': [
-      'Gubeng',
-      'Airlangga',
-      'Barata Jaya',
-      'Mojo',
-      'Pucang Sewu',
-      'Kertajaya'
-    ],
-    'Sukolilo': [
-      'Sukolilo',
-      'Medokan Ayu',
-      'Menur Pumpungan',
-      'Nginden Jangkungan',
-      'Semolowaru',
-      'Klampis Ngasem'
-    ],
-    'Wonokromo': [
-      'Wonokromo',
-      'Darmo',
-      'Jagir',
-      'Ngagel',
-      'Ngagel Rejo',
-      'Sawunggaling'
-    ],
-    'Bubutan': [
-      'Bubutan',
-      'Gundih',
-      'Jepara',
-      'Tembok Dukuh',
-      'Alun-Alun Contong'
-    ],
-    'Sawahan': ['Sawahan', 'Banyu Urip', 'Kupang Krajan', 'Pakis', 'Petemon'],
-    'Genteng': ['Genteng', 'Embong Kaliasin', 'Kapasari', 'Ketabang', 'Peneleh']
-  };
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pengaduanProvider = context.read<PengaduanProvider>();
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.tokenMedcen != null && authProvider.token != null) {
+        pengaduanProvider.initializeData(
+            authProvider.tokenMedcen!, authProvider.token!);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -156,22 +46,23 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
     super.dispose();
   }
 
-  List<String> _getTopikList() {
-    if (_selectedKategori == null) return [];
-    return _topikMap[_selectedKategori] ?? [];
+  void _showLocationPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => LocationPickerBottomSheet(
+        onLocationSelected: (address, latitude, longitude) {
+          setState(() {
+            _selectedLatitude = latitude;
+            _selectedLongitude = longitude;
+            _lokasiController.text = address;
+          });
+        },
+      ),
+    );
   }
 
-  List<String> _getJenisTopikList() {
-    if (_selectedTopik == null) return [];
-    return _jenisTopikMap[_selectedTopik] ?? [];
-  }
-
-  List<String> _getKelurahanList() {
-    if (_selectedKecamatan == null) return [];
-    return _kelurahanMap[_selectedKecamatan] ?? [];
-  }
-
-  void _selectImages() {
+  Future<void> _pickImage() async {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -196,7 +87,7 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.pop(context);
-                      _addDummyImage('camera');
+                      _getImage(ImageSource.camera);
                     },
                     icon: const Icon(Icons.camera_alt),
                     label: const Text('Kamera'),
@@ -207,14 +98,14 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.pop(context);
-                      _addDummyImage('gallery');
+                      _getImage(ImageSource.gallery);
                     },
-                    icon: const Icon(Icons.photo_library),
+                    icon: const Icon(Icons.photo),
                     label: const Text('Galeri'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryRed,
@@ -231,185 +122,367 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
     );
   }
 
-  void _addDummyImage(String source) {
-    if (_selectedImages.length < 5) {
+  Future<void> _getImage(ImageSource source) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: source);
+    if (image != null) {
       setState(() {
-        _selectedImages
-            .add('dummy_image_${_selectedImages.length + 1}_$source.jpg');
+        _selectedImage = File(image.path);
       });
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Maksimal 5 foto'),
-          backgroundColor: Colors.orange,
-        ),
-      );
     }
   }
 
-  void _removeImage(int index) {
-    setState(() {
-      _selectedImages.removeAt(index);
-    });
-  }
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
-  void _openMaps() {
-    // Clear previous selection
-    context.read<LocationProvider>().resetSelection();
+    // Validasi foto wajib
+    if (_selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Foto wajib dipilih untuk melaporkan keluhan.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      enableDrag: false,
-      isDismissible: false,
-      builder: (context) => LocationPickerBottomSheet(
-        onLocationSelected: (address, latitude, longitude) {
-          setState(() {
-            _lokasiController.text = address;
-            _selectedLatitude = latitude;
-            _selectedLongitude = longitude;
-          });
+    // Validasi alamat tidak kosong
+    if (_lokasiController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Alamat harus diisi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-          // Show success snackbar
+    final pengaduanProvider = context.read<PengaduanProvider>();
+    final authProvider = context.read<AuthProvider>();
+
+    // Ambil nilai dropdown yang dipilih
+    final selectedKategori = pengaduanProvider.selectedKategori;
+    final selectedTopik = pengaduanProvider.selectedTopik;
+    final selectedInstansi = pengaduanProvider.selectedInstansi;
+    final selectedKecamatan = pengaduanProvider.selectedKecamatan;
+    final selectedKelurahan = pengaduanProvider.selectedKelurahan;
+
+    if (selectedKategori == null ||
+        selectedTopik == null ||
+        selectedInstansi == null ||
+        selectedKecamatan == null ||
+        selectedKelurahan == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap lengkapi semua dropdown yang wajib diisi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final success = await pengaduanProvider.submitKeluhan(
+        tokenMedcen: authProvider.tokenMedcen!,
+        keluhan: _isiPengaduanController.text,
+        alamat: _lokasiController.text,
+        latitude: (_selectedLatitude ?? 0.0).toString(),
+        longitude: (_selectedLongitude ?? 0.0).toString(),
+        fotoPath: _selectedImage!.path,
+      );
+
+      if (mounted) {
+        if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Lokasi berhasil dipilih'),
+            const SnackBar(
+              content: Text('Pengaduan berhasil dikirim!'),
               backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
             ),
           );
-        },
+
+          // Reset form
+          _formKey.currentState!.reset();
+          _isiPengaduanController.clear();
+          _lokasiController.clear();
+          setState(() {
+            _selectedImage = null;
+            _selectedLatitude = null;
+            _selectedLongitude = null;
+          });
+          pengaduanProvider.clearSelections();
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppTheme.primaryRed, AppTheme.primaryPink],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              const AppHeader(
+                title: 'Pengaduan Warga',
+                subtitle: 'Pemerintah Kota Surabaya',
+                showBookmark: false,
+              ),
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(30),
+                      topRight: Radius.circular(30),
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Title section
+                          const Text(
+                            'Sampaikan Keluhan Anda',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.darkGrey,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Isi formulir berikut untuk menyampaikan keluhan atau aspirasi Anda',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppTheme.grey,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Kategori Dropdown with Search
+                          _buildSearchableDropdown<KategoriKeluhanModel>(
+                            label: 'Kategori Keluhan *',
+                            hint: 'Pilih Kategori',
+                            items:
+                                context.watch<PengaduanProvider>().kategoriList,
+                            selectedValue: context
+                                .watch<PengaduanProvider>()
+                                .selectedKategori,
+                            onChanged: (value) {
+                              final authProvider = context.read<AuthProvider>();
+                              context.read<PengaduanProvider>().selectKategori(
+                                    value,
+                                    tokenMedcen: authProvider.tokenMedcen,
+                                  );
+                            },
+                            displayText: (item) => item.namaKategori,
+                            isLoading: context
+                                .watch<PengaduanProvider>()
+                                .isLoadingKategori,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Topik Dropdown with Search
+                          _buildSearchableDropdown<TopikKeluhanModel>(
+                            label: 'Topik Keluhan *',
+                            hint: context
+                                        .watch<PengaduanProvider>()
+                                        .selectedKategori ==
+                                    null
+                                ? 'Pilih kategori terlebih dahulu'
+                                : 'Pilih Topik',
+                            items: context.watch<PengaduanProvider>().topikList,
+                            selectedValue: context
+                                .watch<PengaduanProvider>()
+                                .selectedTopik,
+                            onChanged: context
+                                        .watch<PengaduanProvider>()
+                                        .selectedKategori ==
+                                    null
+                                ? null
+                                : (value) {
+                                    context
+                                        .read<PengaduanProvider>()
+                                        .selectTopik(value);
+                                  },
+                            displayText: (item) => item.namaTopik,
+                            isLoading: context
+                                .watch<PengaduanProvider>()
+                                .isLoadingTopik,
+                            enabled: context
+                                    .watch<PengaduanProvider>()
+                                    .selectedKategori !=
+                                null,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Auto-populated Jenis Topik
+                          _buildAutoField(
+                            label: 'Jenis Topik',
+                            value: context
+                                    .watch<PengaduanProvider>()
+                                    .jenisTopik ??
+                                'Akan terisi otomatis setelah memilih topik',
+                            isActive:
+                                context.watch<PengaduanProvider>().jenisTopik !=
+                                    null,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Instansi Dropdown with Search
+                          _buildSearchableDropdown<InstansiModel>(
+                            label: 'Instansi Terkait *',
+                            hint: context
+                                    .watch<PengaduanProvider>()
+                                    .instansiFiltered
+                                    .isEmpty
+                                ? 'Pilih topik terlebih dahulu'
+                                : 'Pilih Instansi',
+                            items: context
+                                .watch<PengaduanProvider>()
+                                .instansiFiltered,
+                            selectedValue: context
+                                .watch<PengaduanProvider>()
+                                .selectedInstansi,
+                            onChanged: context
+                                    .watch<PengaduanProvider>()
+                                    .instansiFiltered
+                                    .isEmpty
+                                ? null
+                                : (value) {
+                                    context
+                                        .read<PengaduanProvider>()
+                                        .selectInstansi(value);
+                                  },
+                            displayText: (item) => item.namaInstansi,
+                            enabled: context
+                                .watch<PengaduanProvider>()
+                                .instansiFiltered
+                                .isNotEmpty,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Isi Pengaduan
+                          _buildTextField(
+                            label: 'Isi Pengaduan *',
+                            controller: _isiPengaduanController,
+                            hintText: 'Jelaskan detail pengaduan Anda...',
+                            maxLines: 5,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Isi pengaduan harus diisi';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Location section
+                          _buildLocationSection(),
+                          const SizedBox(height: 20),
+
+                          // Kecamatan & Kelurahan dropdowns
+                          Row(
+                            children: [
+                              Expanded(
+                                child:
+                                    Consumer2<PengaduanProvider, AuthProvider>(
+                                  builder:
+                                      (context, provider, authProvider, child) {
+                                    return _buildSearchableDropdown<
+                                        WilayahModel>(
+                                      label: 'Kecamatan *',
+                                      hint: 'Pilih Kecamatan',
+                                      items: provider.kecamatanList,
+                                      selectedValue: provider.selectedKecamatan,
+                                      onChanged: (value) =>
+                                          provider.selectKecamatan(value,
+                                              bearerToken: authProvider.token),
+                                      displayText: (item) => item.nama,
+                                      isLoading: provider.isLoadingKecamatan,
+                                    );
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Consumer<PengaduanProvider>(
+                                  builder: (context, provider, child) {
+                                    return _buildSearchableDropdown<
+                                        WilayahModel>(
+                                      label: 'Kelurahan *',
+                                      hint: provider.selectedKecamatan == null
+                                          ? 'Pilih kecamatan terlebih dahulu'
+                                          : 'Pilih Kelurahan',
+                                      items: provider.kelurahanList,
+                                      selectedValue: provider.selectedKelurahan,
+                                      onChanged: provider.selectedKecamatan ==
+                                              null
+                                          ? null
+                                          : (value) =>
+                                              provider.selectKelurahan(value),
+                                      displayText: (item) => item.nama,
+                                      isLoading: provider.isLoadingKelurahan,
+                                      enabled:
+                                          provider.selectedKecamatan != null,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Photo section
+                          _buildPhotoSection(),
+                          const SizedBox(height: 32),
+
+                          // Submit button
+                          _buildSubmitButton(),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  void _submitPengaduan() {
-    if (_formKey.currentState!.validate()) {
-      // Show loading
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(
-          child: CircularProgressIndicator(color: AppTheme.primaryRed),
-        ),
-      );
-
-      // Simulate API call
-      Future.delayed(const Duration(seconds: 2), () {
-        if (!mounted) return;
-        Navigator.of(context).pop(); // Close loading
-
-        // Show success dialog
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: Colors.green,
-                  size: 64,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Pengaduan Berhasil Dikirim!',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Pengaduan Anda akan segera ditinjau oleh instansi terkait.',
-                  textAlign: TextAlign.center,
-                ),
-                if (_selectedLatitude != null &&
-                    _selectedLongitude != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'Lokasi Tersimpan:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.green,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Lat: ${_selectedLatitude!.toStringAsFixed(6)}\nLng: ${_selectedLongitude!.toStringAsFixed(6)}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.green,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    _resetForm();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryRed,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('OK'),
-                ),
-              ],
-            ),
-          ),
-        );
-      });
-    }
-  }
-
-  void _resetForm() {
-    _formKey.currentState!.reset();
-    setState(() {
-      _selectedKategori = null;
-      _selectedTopik = null;
-      _selectedJenisTopik = null;
-      _selectedInstansi = null;
-      _selectedKecamatan = null;
-      _selectedKelurahan = null;
-      _selectedImages.clear();
-      _selectedLatitude = null;
-      _selectedLongitude = null;
-    });
-    _isiPengaduanController.clear();
-    _lokasiController.clear();
-    _selectedLatitude = null;
-    _selectedLongitude = null;
-  }
-
-  // Helper methods untuk membangun widget form
-  Widget _buildDropdownField({
+  // Searchable dropdown widget
+  Widget _buildSearchableDropdown<T>({
     required String label,
-    required String? value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-    FormFieldValidator<String>? validator,
+    required String hint,
+    required List<T> items,
+    required T? selectedValue,
+    required ValueChanged<T?>? onChanged,
+    required String Function(T) displayText,
+    bool isLoading = false,
     bool enabled = true,
   }) {
     return Column(
@@ -424,53 +497,134 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: value,
-          items: items.map((item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
-          }).toList(),
-          onChanged: enabled ? onChanged : null,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText:
-                enabled ? 'Pilih $label' : 'Pilih kategori terlebih dahulu',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.lightGrey),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.lightGrey),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: AppTheme.primaryRed, width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.lightGrey),
-            ),
-            filled: true,
-            fillColor: enabled ? Colors.white : Colors.grey.shade100,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: enabled
+                ? AppTheme.lightGrey
+                : AppTheme.lightGrey.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(8),
           ),
-          icon: const Icon(Icons.keyboard_arrow_down),
-          isExpanded: true,
+          child: InkWell(
+            onTap:
+                enabled && !isLoading && items.isNotEmpty && onChanged != null
+                    ? () => _showSearchableDropdown<T>(
+                          context: context,
+                          title: label,
+                          items: items,
+                          selectedValue: selectedValue,
+                          onChanged: onChanged,
+                          displayText: displayText,
+                        )
+                    : null,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      selectedValue != null ? displayText(selectedValue) : hint,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: selectedValue != null
+                            ? AppTheme.darkGrey
+                            : (enabled
+                                ? AppTheme.grey
+                                : AppTheme.grey.withValues(alpha: 0.5)),
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                  if (isLoading)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.keyboard_arrow_down,
+                      color: enabled
+                          ? AppTheme.grey
+                          : AppTheme.grey.withValues(alpha: 0.5),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildTextAreaField({
+  // Auto-filled field widget
+  Widget _buildAutoField({
+    required String label,
+    required String value,
+    bool isActive = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.darkGrey,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppTheme.lightGrey.withValues(alpha: 0.3)
+                : AppTheme.lightGrey,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              color: isActive ? AppTheme.darkGrey : AppTheme.grey,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Show searchable dropdown modal
+  void _showSearchableDropdown<T>({
+    required BuildContext context,
+    required String title,
+    required List<T> items,
+    required T? selectedValue,
+    required ValueChanged<T> onChanged,
+    required String Function(T) displayText,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _SearchableDropdownModal<T>(
+        title: title,
+        items: items,
+        selectedValue: selectedValue,
+        onChanged: onChanged,
+        displayText: displayText,
+      ),
+    );
+  }
+
+  Widget _buildTextField({
     required String label,
     required TextEditingController controller,
     required String hintText,
@@ -495,26 +649,15 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
           validator: validator,
           decoration: InputDecoration(
             hintText: hintText,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.lightGrey),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.lightGrey),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: AppTheme.primaryRed, width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
+            hintStyle: const TextStyle(color: AppTheme.grey),
             filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.all(16),
+            fillColor: AppTheme.lightGrey,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
         ),
       ],
@@ -526,7 +669,7 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Lokasi Kejadian',
+          'Lokasi Kejadian *',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -534,463 +677,366 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _lokasiController,
-                decoration: InputDecoration(
-                  hintText: 'Alamat atau deskripsi lokasi',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.lightGrey),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.lightGrey),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide:
-                        const BorderSide(color: AppTheme.primaryRed, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.all(16),
-                ),
-              ),
+        TextFormField(
+          controller: _lokasiController,
+          readOnly: true,
+          onTap: _showLocationPicker,
+          decoration: InputDecoration(
+            hintText: 'Pilih lokasi kejadian',
+            hintStyle: const TextStyle(color: AppTheme.grey),
+            filled: true,
+            fillColor: AppTheme.lightGrey,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
             ),
-            const SizedBox(width: 12),
-            Container(
-              height: 50,
-              width: 50,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryRed,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: IconButton(
-                onPressed: _openMaps,
-                icon: const Icon(
-                  Icons.location_on,
-                  color: Colors.white,
-                ),
-                tooltip: 'Pilih dari peta',
-              ),
-            ),
-          ],
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            suffixIcon:
+                const Icon(Icons.location_on, color: AppTheme.primaryRed),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Lokasi kejadian harus dipilih';
+            }
+            return null;
+          },
         ),
       ],
     );
   }
 
-  Widget _buildImageSection() {
+  Widget _buildPhotoSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text(
-              'Lampiran Foto',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.darkGrey,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Opsional',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.orange,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
+        const Text(
+          'Lampiran Foto *',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.darkGrey,
+          ),
         ),
         const SizedBox(height: 8),
         const Text(
-          'Maksimal 5 foto untuk mendukung pengaduan Anda',
+          'Pilih foto untuk mendukung pengaduan Anda',
           style: TextStyle(
             fontSize: 12,
             color: AppTheme.grey,
           ),
         ),
         const SizedBox(height: 12),
-
-        // Add Photo Button
+        // Image picker or display
         InkWell(
-          onTap: _selectedImages.length < 5 ? _selectImages : null,
+          onTap: _pickImage,
           child: Container(
             width: double.infinity,
-            height: 120,
+            height: 200,
             decoration: BoxDecoration(
-              color: _selectedImages.length < 5
-                  ? Colors.grey.shade50
-                  : Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(12),
+              color: AppTheme.lightGrey,
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: _selectedImages.length < 5
-                    ? AppTheme.lightGrey
-                    : AppTheme.grey,
+                color: AppTheme.grey.withValues(alpha: 0.3),
                 style: BorderStyle.solid,
               ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.add_photo_alternate_outlined,
-                  size: 40,
-                  color: _selectedImages.length < 5
-                      ? AppTheme.primaryRed
-                      : AppTheme.grey,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _selectedImages.length < 5
-                      ? 'Tambah Foto'
-                      : 'Maksimal 5 foto',
-                  style: TextStyle(
-                    color: _selectedImages.length < 5
-                        ? AppTheme.primaryRed
-                        : AppTheme.grey,
-                    fontWeight: FontWeight.w500,
+            child: _selectedImage != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(
+                      _selectedImage!,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_a_photo,
+                        size: 48,
+                        color: AppTheme.grey,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Ketuk untuk memilih foto',
+                        style: TextStyle(
+                          color: AppTheme.grey,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
-
-        // Selected Images List
-        if (_selectedImages.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.green.shade200),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.check_circle,
-                        color: Colors.green, size: 16),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_selectedImages.length} foto dipilih',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: Colors.green,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ...List.generate(_selectedImages.length, (index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.image, color: Colors.green, size: 16),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _selectedImages[index],
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.green),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => _removeImage(index),
-                          icon: const Icon(Icons.close,
-                              color: Colors.red, size: 16),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
+        if (_selectedImage != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.green, size: 16),
+              const SizedBox(width: 4),
+              const Text(
+                'Foto terpilih',
+                style: TextStyle(color: Colors.green, fontSize: 12),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() => _selectedImage = null),
+                child: const Text('Hapus', style: TextStyle(color: Colors.red)),
+              ),
+            ],
           ),
         ],
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppTheme.primaryGradient,
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              const AppHeader(
-                title: 'Pengaduan',
-                subtitle: 'Pemerintah Kota Surabaya',
-                showBookmark: true,
+  Widget _buildSubmitButton() {
+    return Consumer<PengaduanProvider>(
+      builder: (context, provider, child) {
+        final isSubmitting = provider.isSubmitting;
+
+        return AnimatedScale(
+          scale: isSubmitting ? 0.98 : 1.0,
+          duration: const Duration(milliseconds: 150),
+          child: Container(
+            width: double.infinity,
+            height: 50,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isSubmitting
+                    ? [
+                        AppTheme.grey.withValues(alpha: 0.6),
+                        AppTheme.grey.withValues(alpha: 0.8)
+                      ]
+                    : [AppTheme.primaryRed, AppTheme.primaryPink],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               ),
-
-              // Content
-              Expanded(
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: AppTheme.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(30),
-                      topRight: Radius.circular(30),
-                    ),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Info Section
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.blue.shade200),
-                            ),
-                            child: const Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.info_outline,
-                                        color: Colors.blue),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Form Pengaduan',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.blue,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Sampaikan keluhan, masukan, dan saran Anda untuk perbaikan pelayanan publik di Kota Surabaya.',
-                                  style: TextStyle(
-                                      fontSize: 12, color: Colors.blue),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Kategori Dropdown
-                          _buildDropdownField(
-                            label: 'Kategori Pengaduan *',
-                            value: _selectedKategori,
-                            items: _kategoriList,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedKategori = value;
-                                _selectedTopik = null;
-                                _selectedJenisTopik = null;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Kategori harus dipilih';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Topik Dropdown
-                          _buildDropdownField(
-                            label: 'Topik Pengaduan *',
-                            value: _selectedTopik,
-                            items: _getTopikList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedTopik = value;
-                                _selectedJenisTopik = null;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Topik harus dipilih';
-                              }
-                              return null;
-                            },
-                            enabled: _selectedKategori != null,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Jenis Topik Dropdown
-                          _buildDropdownField(
-                            label: 'Jenis Topik *',
-                            value: _selectedJenisTopik,
-                            items: _getJenisTopikList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedJenisTopik = value;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Jenis topik harus dipilih';
-                              }
-                              return null;
-                            },
-                            enabled: _selectedTopik != null,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Instansi Dropdown
-                          _buildDropdownField(
-                            label: 'Instansi Tujuan *',
-                            value: _selectedInstansi,
-                            items: _instansiList,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedInstansi = value;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Instansi harus dipilih';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Isi Pengaduan TextArea
-                          _buildTextAreaField(
-                            label: 'Isi Pengaduan *',
-                            controller: _isiPengaduanController,
-                            hintText: 'Jelaskan detail pengaduan Anda...',
-                            maxLines: 5,
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Isi pengaduan harus diisi';
-                              }
-                              if (value.trim().length < 10) {
-                                return 'Isi pengaduan minimal 10 karakter';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Lokasi Section
-                          _buildLocationSection(),
-                          const SizedBox(height: 16),
-
-                          // Kecamatan Dropdown
-                          _buildDropdownField(
-                            label: 'Kecamatan *',
-                            value: _selectedKecamatan,
-                            items: _kecamatanList,
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedKecamatan = value;
-                                _selectedKelurahan = null;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Kecamatan harus dipilih';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Kelurahan Dropdown
-                          _buildDropdownField(
-                            label: 'Kelurahan *',
-                            value: _selectedKelurahan,
-                            items: _getKelurahanList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedKelurahan = value;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Kelurahan harus dipilih';
-                              }
-                              return null;
-                            },
-                            enabled: _selectedKecamatan != null,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Lampiran Foto Section
-                          _buildImageSection(),
-                          const SizedBox(height: 30),
-
-                          // Submit Button
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _submitPengaduan,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.primaryRed,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 2,
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.send),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Kirim Pengaduan',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+              borderRadius: BorderRadius.circular(25),
+              boxShadow: isSubmitting
+                  ? []
+                  : [
+                      BoxShadow(
+                        color: AppTheme.primaryRed.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
+                    ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: isSubmitting ? null : _submitForm,
+                borderRadius: BorderRadius.circular(25),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Center(
+                    key: ValueKey(isSubmitting),
+                    child: isSubmitting
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
+                                ),
+                              ),
+                              SizedBox(width: 12),
+                              Text(
+                                'Mengirim Pengaduan...',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          )
+                        : const Text(
+                            'Kirim Pengaduan',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        );
+      },
+    );
+  }
+}
+
+// Searchable dropdown modal widget
+class _SearchableDropdownModal<T> extends StatefulWidget {
+  final String title;
+  final List<T> items;
+  final T? selectedValue;
+  final ValueChanged<T> onChanged;
+  final String Function(T) displayText;
+
+  const _SearchableDropdownModal({
+    required this.title,
+    required this.items,
+    required this.selectedValue,
+    required this.onChanged,
+    required this.displayText,
+  });
+
+  @override
+  State<_SearchableDropdownModal<T>> createState() =>
+      _SearchableDropdownModalState<T>();
+}
+
+class _SearchableDropdownModalState<T>
+    extends State<_SearchableDropdownModal<T>> {
+  late TextEditingController _searchController;
+  List<T> _filteredItems = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _filteredItems = widget.items;
+    _searchController.addListener(_filterItems);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filterItems() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _filteredItems = widget.items
+          .where(
+              (item) => widget.displayText(item).toLowerCase().contains(query))
+          .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppTheme.primaryRed, AppTheme.primaryPink],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Search field
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      hintText: 'Cari...',
+                      prefixIcon: Icon(Icons.search, color: AppTheme.grey),
+                      border: InputBorder.none,
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // List
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _filteredItems.length,
+              itemBuilder: (context, index) {
+                final item = _filteredItems[index];
+                final isSelected = item == widget.selectedValue;
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  elevation: 0,
+                  color: isSelected
+                      ? AppTheme.primaryRed.withValues(alpha: 0.1)
+                      : Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(
+                      color:
+                          isSelected ? AppTheme.primaryRed : AppTheme.lightGrey,
+                      width: 1,
+                    ),
+                  ),
+                  child: ListTile(
+                    title: Text(
+                      widget.displayText(item),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
+                        color: isSelected
+                            ? AppTheme.primaryRed
+                            : AppTheme.darkGrey,
+                      ),
+                    ),
+                    trailing: isSelected
+                        ? const Icon(Icons.check_circle,
+                            color: AppTheme.primaryRed)
+                        : null,
+                    onTap: () {
+                      widget.onChanged(item);
+                      Navigator.pop(context);
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
