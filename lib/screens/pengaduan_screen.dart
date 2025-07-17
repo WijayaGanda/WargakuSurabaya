@@ -247,7 +247,7 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
               const AppHeader(
                 title: 'Pengaduan Warga',
                 subtitle: 'Pemerintah Kota Surabaya',
-                showBookmark: false,
+                showBookmark: true,
               ),
               Expanded(
                 child: Container(

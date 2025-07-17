@@ -596,9 +596,11 @@ class _LayananScreenState extends State<LayananScreen> {
               onTap: () => _openApplication(app),
               borderRadius: BorderRadius.circular(24),
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(6), // Kurangi padding dari 8 ke 6
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize:
+                      MainAxisSize.min, // Tambahkan ini untuk mengurangi space
                   children: [
                     // Icon dengan fallback
                     Container(
@@ -643,17 +645,19 @@ class _LayananScreenState extends State<LayananScreen> {
                               ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      app.nama,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.white,
+                    const SizedBox(height: 4), // Kurangi spacing dari 6 ke 4
+                    Flexible(
+                      child: Text(
+                        app.nama,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.white,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
