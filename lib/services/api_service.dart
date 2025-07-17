@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as path;
+import 'package:image/image.dart' as img;
 import '../models/kategori_model.dart';
 import '../models/kategori_event_model.dart';
 import '../models/application_model.dart';
@@ -8,6 +11,8 @@ import '../models/event_model.dart';
 import '../models/keluhan_model.dart';
 import '../models/keluhan_detail_model.dart';
 import '../models/tanggapan_model.dart';
+import '../models/kategori_keluhan_model.dart';
+import '../models/keluhan_submission_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
@@ -677,6 +682,439 @@ class ApiService {
         'success': false,
         'message': 'Terjadi kesalahan: $e',
       };
+    }
+  }
+
+  // === PENGADUAN KELUHAN ENDPOINTS ===
+
+  // Get kategori keluhan
+  Future<List<KategoriKeluhanModel>> getKategoriKeluhan(
+      String tokenMedcen) async {
+    const String url = 'https://api-mc.surabaya.go.id/api/mediacenter/kategori';
+
+    try {
+      debugPrint('Fetching kategori keluhan from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $tokenMedcen',
+        },
+      );
+
+      debugPrint('Kategori keluhan response status: ${response.statusCode}');
+      debugPrint('Kategori keluhan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['status'] == true && data['result'] is List) {
+          final List<dynamic> dataList = data['result'];
+          // Filter out "Pilih Kategori" option
+          final filteredList =
+              dataList.where((item) => item['id'] != 0).toList();
+          return filteredList
+              .map((json) => KategoriKeluhanModel.fromJson({
+                    'id': json['id'],
+                    'nama_kategori': json['name'],
+                  }))
+              .toList();
+        } else {
+          throw Exception('Unexpected response format: $data');
+        }
+      } else {
+        throw Exception(
+            'Failed to load kategori keluhan: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching kategori keluhan: $e');
+      throw Exception('Error fetching kategori keluhan: $e');
+    }
+  }
+
+  // Get topik by kategori
+  Future<List<TopikKeluhanModel>> getTopikByKategori(
+      int kategoriId, String tokenMedcen) async {
+    const String url = 'https://api-mc.surabaya.go.id/api/mediacenter/topik';
+
+    try {
+      debugPrint('Fetching topik for kategori $kategoriId from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $tokenMedcen',
+        },
+      );
+
+      debugPrint('Topik response status: ${response.statusCode}');
+      debugPrint('Topik response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['status'] == true && data['result'] is List) {
+          final List<dynamic> dataList = data['result'];
+
+          List<TopikKeluhanModel> topikList = [];
+          for (var json in dataList) {
+            try {
+              final topik = TopikKeluhanModel.fromJson(json);
+              topikList.add(topik);
+            } catch (e) {
+              debugPrint('❌ Error parsing topik ${json['name']}: $e');
+            }
+          }
+
+          return topikList;
+        } else {
+          return []; // Return empty list if no data
+        }
+      } else {
+        throw Exception('Failed to load topik: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching topik: $e');
+      throw Exception('Error fetching topik: $e');
+    }
+  }
+
+  // Get kecamatan
+  Future<List<WilayahModel>> getKecamatan(String bearerToken) async {
+    const String url =
+        'https://wargaku.surabaya.go.id/api/v1/wilayah/kecamatan';
+
+    try {
+      debugPrint('Fetching kecamatan from: $url');
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $bearerToken',
+        },
+        body: json.encode({
+          'provinsiId': 35,
+          'kotaKabupatenId': 78,
+        }),
+      );
+
+      debugPrint('Kecamatan response status: ${response.statusCode}');
+      debugPrint('Kecamatan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['data'] is List) {
+          final List<dynamic> dataList = data['data'];
+
+          List<WilayahModel> kecamatanList = [];
+          for (var json in dataList) {
+            try {
+              final kecamatan = WilayahModel.fromJson(json);
+              kecamatanList.add(kecamatan);
+            } catch (e) {
+              debugPrint(
+                  '❌ Error parsing kecamatan ${json['nm_kecamatan']}: $e');
+            }
+          }
+
+          return kecamatanList;
+        } else {
+          return [];
+        }
+      } else {
+        throw Exception('Failed to load kecamatan: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching kecamatan: $e');
+      throw Exception('Error fetching kecamatan: $e');
+    }
+  }
+
+  // Get kelurahan by kecamatan
+  Future<List<WilayahModel>> getKelurahanByKecamatan(
+      int kecamatanId, String bearerToken) async {
+    const String url =
+        'https://wargaku.surabaya.go.id/api/v1/wilayah/kelurahan';
+
+    try {
+      debugPrint('Fetching kelurahan for kecamatan $kecamatanId from: $url');
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $bearerToken',
+        },
+        body: json.encode({
+          'provinsiId': 35,
+          'kotaKabupatenId': 78,
+          'kecamatanId': kecamatanId,
+        }),
+      );
+
+      debugPrint('Kelurahan response status: ${response.statusCode}');
+      debugPrint('Kelurahan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['status'] == true && data['data'] is List) {
+          final List<dynamic> dataList = data['data'];
+
+          List<WilayahModel> kelurahanList = [];
+          for (var json in dataList) {
+            try {
+              final kelurahan = WilayahModel.fromJson(json);
+              kelurahanList.add(kelurahan);
+            } catch (e) {
+              debugPrint(
+                  '❌ Error parsing kelurahan ${json['nm_kelurahan']}: $e');
+            }
+          }
+
+          return kelurahanList;
+        } else {
+          return []; // Return empty list if no data
+        }
+      } else {
+        throw Exception('Failed to load kelurahan: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching kelurahan: $e');
+      throw Exception('Error fetching kelurahan: $e');
+    }
+  }
+
+  // Get instansi
+  Future<List<InstansiModel>> getInstansi() async {
+    const String url = 'https://api-mc.surabaya.go.id/api/mediacenter/instansi';
+
+    try {
+      debugPrint('Fetching instansi from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headers,
+      );
+
+      debugPrint('Instansi response status: ${response.statusCode}');
+      debugPrint('Instansi response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['status'] == true && data['result'] is List) {
+          final List<dynamic> dataList = data['result'];
+          return dataList
+              .map((json) => InstansiModel.fromJson({
+                    'id': json['id'],
+                    'nama_instansi': json['name'],
+                  }))
+              .toList();
+        } else {
+          throw Exception('Unexpected response format: $data');
+        }
+      } else {
+        throw Exception('Failed to load instansi: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching instansi: $e');
+      throw Exception('Error fetching instansi: $e');
+    }
+  }
+
+  // Compress image to max 1MB using image library
+  Future<String?> _compressImage(String imagePath) async {
+    try {
+      final file = File(imagePath);
+      final fileSize = await file.length();
+
+      debugPrint('Original image size: $fileSize bytes');
+
+      // If already under 1MB (1024 * 1024 = 1048576 bytes), return original
+      if (fileSize <= 1048576) {
+        debugPrint('Image already under 1MB, using original');
+        return imagePath;
+      }
+
+      // Read and decode the image
+      final bytes = await file.readAsBytes();
+      final image = img.decodeImage(bytes);
+
+      if (image == null) {
+        debugPrint('Failed to decode image, using original');
+        return imagePath;
+      }
+
+      // Calculate new dimensions to reduce file size
+      int quality = 85;
+      int maxWidth = 1200;
+      int maxHeight = 1200;
+
+      // Resize image if too large
+      img.Image resizedImage = image;
+      if (image.width > maxWidth || image.height > maxHeight) {
+        resizedImage = img.copyResize(
+          image,
+          width: image.width > image.height ? maxWidth : null,
+          height: image.height >= image.width ? maxHeight : null,
+        );
+        debugPrint(
+            'Resized from ${image.width}x${image.height} to ${resizedImage.width}x${resizedImage.height}');
+      }
+
+      // Create compressed file path
+      final dir = path.dirname(imagePath);
+      final fileName = path.basenameWithoutExtension(imagePath);
+      final extension = path.extension(imagePath).toLowerCase();
+      final compressedPath = path.join(dir, '${fileName}_compressed$extension');
+
+      // Compress and save with quality adjustment
+      List<int> compressedBytes;
+
+      if (extension == '.jpg' || extension == '.jpeg') {
+        compressedBytes = img.encodeJpg(resizedImage, quality: quality);
+      } else if (extension == '.png') {
+        compressedBytes = img.encodePng(resizedImage, level: 6);
+      } else {
+        // Convert to JPEG for other formats
+        compressedBytes = img.encodeJpg(resizedImage, quality: quality);
+      }
+
+      // If still too large, reduce quality further
+      while (compressedBytes.length > 1048576 && quality > 20) {
+        quality -= 15;
+        debugPrint('Reducing quality to $quality');
+
+        if (extension == '.jpg' || extension == '.jpeg') {
+          compressedBytes = img.encodeJpg(resizedImage, quality: quality);
+        } else {
+          compressedBytes = img.encodeJpg(resizedImage, quality: quality);
+        }
+      }
+
+      // If still too large, resize further
+      if (compressedBytes.length > 1048576) {
+        maxWidth = 800;
+        maxHeight = 800;
+        resizedImage = img.copyResize(
+          image,
+          width: image.width > image.height ? maxWidth : null,
+          height: image.height >= image.width ? maxHeight : null,
+        );
+        compressedBytes = img.encodeJpg(resizedImage, quality: 60);
+        debugPrint(
+            'Further resized to ${resizedImage.width}x${resizedImage.height}');
+      }
+
+      // Save compressed image
+      final compressedFile = File(compressedPath);
+      await compressedFile.writeAsBytes(compressedBytes);
+
+      final compressedSize = compressedBytes.length;
+      debugPrint('Final compressed image size: $compressedSize bytes');
+
+      if (compressedSize <= 1048576) {
+        debugPrint('Successfully compressed image under 1MB');
+        return compressedPath;
+      } else {
+        debugPrint('Warning: Could not compress image under 1MB');
+        return compressedPath; // Still try to upload
+      }
+    } catch (e) {
+      debugPrint('Error compressing image: $e');
+      // If compression fails, return original
+      return imagePath;
+    }
+  }
+
+  // Submit keluhan
+  Future<KeluhanSubmissionResponse> submitKeluhan({
+    required String tokenMedcen,
+    required KeluhanSubmissionModel keluhan,
+    required String fotoPath, // Foto sekarang wajib
+  }) async {
+    const String url =
+        'https://api-mc.surabaya.go.id/api/mediacenter/bikin_keluhan';
+
+    try {
+      debugPrint('Submitting keluhan to: $url');
+      debugPrint('Keluhan data: ${keluhan.toJson()}');
+
+      // Compress foto terlebih dahulu
+      final compressedPath = await _compressImage(fotoPath);
+      if (compressedPath == null) {
+        throw Exception('Gagal memproses foto');
+      }
+
+      var request = http.MultipartRequest('POST', Uri.parse(url));
+
+      // Headers
+      request.headers.addAll({
+        'TOKEN': tokenMedcen,
+        'Accept': 'application/json',
+      });
+
+      // Form fields sesuai spesifikasi API
+      final kecamatanIdToSend =
+          keluhan.kecamatanMedcenId ?? keluhan.kecamatanId;
+      final kelurahanIdToSend =
+          keluhan.kelurahanMedcenId ?? keluhan.kelurahanId;
+      debugPrint(
+          '🏘️ Kecamatan ID untuk API: m_kecamatan_id=${keluhan.kecamatanId}, kecamatan_medcen_id=${keluhan.kecamatanMedcenId}, akan kirim: $kecamatanIdToSend');
+      debugPrint(
+          '🏘️ Kelurahan ID untuk API: id=${keluhan.kelurahanId}, kelurahan_medcen_id=${keluhan.kelurahanMedcenId}, akan kirim: $kelurahanIdToSend');
+
+      request.fields.addAll({
+        'kategori_id': keluhan.kategoriId.toString(),
+        'topik_id': keluhan.topikId.toString(),
+        'instansi_id': keluhan.instansiId.toString(),
+        'keluhan': keluhan.keluhan,
+        'alamat': keluhan.alamat,
+        'latitude': keluhan.latitude,
+        'longitude': keluhan.longitude,
+        'kecamatan': kecamatanIdToSend.toString(),
+        'kelurahan':
+            kelurahanIdToSend.toString(), // Gunakan kelurahan_medcen_id
+      });
+
+      // Add compressed foto (wajib)
+      debugPrint('Adding compressed foto: $compressedPath');
+      var file = await http.MultipartFile.fromPath('foto', compressedPath);
+      request.files.add(file);
+
+      debugPrint('Request headers: ${request.headers}');
+      debugPrint('Request fields: ${request.fields}');
+
+      final streamResponse = await request.send();
+      final response = await http.Response.fromStream(streamResponse);
+
+      debugPrint('Submit keluhan response status: ${response.statusCode}');
+      debugPrint('Submit keluhan response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+        return KeluhanSubmissionResponse.fromJson(data);
+      } else {
+        return KeluhanSubmissionResponse(
+          status: false,
+          message: 'Gagal mengirim keluhan: ${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error submitting keluhan: $e');
+      return KeluhanSubmissionResponse(
+        status: false,
+        message: 'Terjadi kesalahan: $e',
+      );
     }
   }
 }
