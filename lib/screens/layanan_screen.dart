@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
@@ -26,6 +28,7 @@ class _LayananScreenState extends State<LayananScreen> {
   final TextEditingController _searchController = TextEditingController();
   final BookmarkService _bookmarkService = BookmarkService.instance;
   Set<int> _bookmarkedIds = <int>{};
+  List<ApplicationModel> _recentApplications = [];
 
   @override
   void initState() {
@@ -33,7 +36,59 @@ class _LayananScreenState extends State<LayananScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
       _loadBookmarks();
+      _loadRecentApplications();
     });
+  }
+
+  Future<void> _loadRecentApplications() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final recentData = prefs.getStringList('recent_applications') ?? [];
+
+      setState(() {
+        _recentApplications = recentData.map((jsonStr) {
+          final jsonData = json.decode(jsonStr);
+          return ApplicationModel.fromJson(jsonData);
+        }).toList();
+      });
+    } catch (e) {
+      // Jika error, set sebagai empty list
+      setState(() {
+        _recentApplications = [];
+      });
+    }
+  }
+
+  Future<void> _addToRecent(ApplicationModel app) async {
+    setState(() {
+      // Hapus app dari list jika sudah ada
+      _recentApplications.removeWhere((item) => item.id == app.id);
+
+      // Tambahkan di posisi pertama
+      _recentApplications.insert(0, app);
+
+      // Batasi maksimal 4 item
+      if (_recentApplications.length > 4) {
+        _recentApplications = _recentApplications.take(4).toList();
+      }
+    });
+
+    // Simpan ke SharedPreferences
+    await _saveRecentApplications();
+  }
+
+  Future<void> _saveRecentApplications() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final recentData = _recentApplications.map((app) {
+        return json.encode(app.toJson());
+      }).toList();
+
+      await prefs.setStringList('recent_applications', recentData);
+    } catch (e) {
+      // Handle error jika perlu
+      debugPrint('Error saving recent applications: $e');
+    }
   }
 
   Future<void> _loadData() async {
@@ -88,6 +143,9 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   void _openApplication(ApplicationModel app) async {
+    // Tambahkan ke recent applications
+    _addToRecent(app);
+
     final url = app.homeUrl;
     if (url == null || url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -395,8 +453,8 @@ class _LayananScreenState extends State<LayananScreen> {
             const SizedBox(height: 30),
           ],
 
-          // Quick Access Apps (Featured)
-          if (applicationsList.isNotEmpty) ...[
+          // Quick Access Apps (Recently Opened)
+          if (_recentApplications.isNotEmpty) ...[
             const Text(
               'Layanan Terakhir Dibuka',
               style: TextStyle(
@@ -406,7 +464,49 @@ class _LayananScreenState extends State<LayananScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildQuickAccessGrid(applicationsList.take(4).toList()),
+            _buildQuickAccessGrid(_recentApplications),
+            const SizedBox(height: 30),
+          ] else ...[
+            // Empty state for recent applications
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.grey.shade200,
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.history,
+                    size: 48,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Belum Ada Layanan yang Dibuka',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Layanan yang baru dibuka akan muncul di sini',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 30),
           ],
 
@@ -449,20 +549,23 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   Widget _buildQuickAccessGrid(List<ApplicationModel> apps) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        childAspectRatio: 0.9,
+    return Container(
+      padding: const EdgeInsets.only(top: 4),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 0.9,
+        ),
+        itemCount: apps.length,
+        itemBuilder: (context, index) {
+          final app = apps[index];
+          return _buildQuickAccessCard(app);
+        },
       ),
-      itemCount: apps.length,
-      itemBuilder: (context, index) {
-        final app = apps[index];
-        return _buildQuickAccessCard(app);
-      },
     );
   }
 
@@ -471,102 +574,117 @@ class _LayananScreenState extends State<LayananScreen> {
     final isBookmarked = _bookmarkedIds.contains(app.id);
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryRed.withValues(alpha: 0.2),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      margin: const EdgeInsets.only(top: 12, right: 12),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          InkWell(
-            onTap: () => _openApplication(app),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Icon dengan fallback
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              gradient: AppTheme.primaryGradient,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primaryRed.withValues(alpha: 0.2),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: InkWell(
+              onTap: () => _openApplication(app),
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Icon dengan fallback
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Center(
+                        child: imageUrl.isNotEmpty
+                            ? Image.network(
+                                imageUrl,
+                                width: 20,
+                                height: 20,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(
+                                    Icons.app_registration,
+                                    color: AppTheme.white,
+                                    size: 20,
+                                  );
+                                },
+                                loadingBuilder:
+                                    (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          AppTheme.white),
+                                    ),
+                                  );
+                                },
+                              )
+                            : const Icon(
+                                Icons.app_registration,
+                                color: AppTheme.white,
+                                size: 20,
+                              ),
+                      ),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: imageUrl.isNotEmpty
-                          ? Image.network(
-                              imageUrl,
-                              width: 32,
-                              height: 32,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const Icon(
-                                  Icons.app_registration,
-                                  color: AppTheme.white,
-                                  size: 20,
-                                );
-                              },
-                              loadingBuilder:
-                                  (context, child, loadingProgress) {
-                                if (loadingProgress == null) return child;
-                                return const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppTheme.white),
-                                  ),
-                                );
-                              },
-                            )
-                          : const Icon(
-                              Icons.app_registration,
-                              color: AppTheme.white,
-                              size: 20,
-                            ),
+                    const SizedBox(height: 6),
+                    Text(
+                      app.nama,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.white,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    app.nama,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.white,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-          // Bookmark button
+          // Bookmark button positioned outside card - floating style sama seperti semua layanan
           Positioned(
-            top: 4,
-            right: 4,
+            top: -12,
+            right: -12,
             child: GestureDetector(
               onTap: () => _toggleBookmark(app),
               child: Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.white.withValues(alpha: 0.9),
-                  shape: BoxShape.circle,
+                  color: isBookmarked
+                      ? AppTheme.primaryRed
+                      : Colors.grey.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(2, 3),
+                    ),
+                  ],
                 ),
                 child: Icon(
                   isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  color: isBookmarked ? AppTheme.primaryRed : AppTheme.grey,
-                  size: 12,
+                  color: AppTheme.white,
+                  size: 16,
                 ),
               ),
             ),
@@ -577,15 +695,18 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   Widget _buildApplicationsList(List<ApplicationModel> applications) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: applications.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final app = applications[index];
-        return _buildApplicationCard(app);
-      },
+    return Container(
+      padding: const EdgeInsets.only(top: 4),
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: applications.length,
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final app = applications[index];
+          return _buildApplicationCard(app);
+        },
+      ),
     );
   }
 
@@ -593,197 +714,188 @@ class _LayananScreenState extends State<LayananScreen> {
     final imageUrl = _getImageUrl(app.iconUrl);
     final isBookmarked = _bookmarkedIds.contains(app.id);
 
-    return InkWell(
-      onTap: () => _openApplication(app),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-          border: Border.all(
-            color: AppTheme.lightGrey,
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              // Icon Container dengan gambar dari API
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  gradient: imageUrl.isEmpty ? AppTheme.primaryGradient : null,
-                  color: imageUrl.isNotEmpty ? AppTheme.lightGrey : null,
-                  borderRadius: BorderRadius.circular(12),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 12, right: 12),
+          child: InkWell(
+            onTap: () => _openApplication(app),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppTheme.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+                border: Border.all(
+                  color: AppTheme.lightGrey,
+                  width: 1,
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          width: 48,
-                          height: 48,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                gradient: AppTheme.primaryGradient,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    // Icon Container dengan gambar dari API
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient:
+                            imageUrl.isEmpty ? AppTheme.primaryGradient : null,
+                        color: imageUrl.isNotEmpty ? AppTheme.lightGrey : null,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: imageUrl.isNotEmpty
+                            ? Image.network(
+                                imageUrl,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      gradient: AppTheme.primaryGradient,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.app_registration,
+                                      color: AppTheme.white,
+                                      size: 24,
+                                    ),
+                                  );
+                                },
+                                loadingBuilder:
+                                    (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return Container(
+                                    width: 48,
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.lightGrey,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Center(
+                                      child: SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                  AppTheme.primaryRed),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              )
+                            : const Icon(
                                 Icons.app_registration,
                                 color: AppTheme.white,
                                 size: 24,
                               ),
-                            );
-                          },
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: AppTheme.lightGrey,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppTheme.primaryRed),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        )
-                      : const Icon(
-                          Icons.app_registration,
-                          color: AppTheme.white,
-                          size: 24,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      app.nama,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.darkGrey,
                       ),
                     ),
-                    if (app.deskripsi != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        app.deskripsi!,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.grey,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: app.homeUrl != null &&
-                                    app.homeUrl!
-                                        .isNotEmpty // Ganti dari urlWebsite ke homeUrl
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.orange.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                ? 'Tersedia'
-                                : 'Segera Hadir', // Ganti dari urlWebsite ke homeUrl
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: app.homeUrl != null &&
-                                      app.homeUrl!.isNotEmpty
-                                  ? Colors.green
-                                  : Colors
-                                      .orange, // Ganti dari urlWebsite ke homeUrl
-                              fontWeight: FontWeight.w500,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            app.nama,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.darkGrey,
                             ),
                           ),
-                        ),
-                        if (app.namaKategori != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              app.namaKategori!,
+                          if (app.deskripsi != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              app.deskripsi!,
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.primaryRed,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 14,
+                                color: AppTheme.grey,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          // Hanya menampilkan kategori, hapus status tersedia
+                          if (app.namaKategori != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color:
+                                    AppTheme.primaryRed.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                app.namaKategori!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.primaryRed,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Icon(
+                      Icons.arrow_forward_ios,
+                      color: AppTheme.grey,
+                      size: 14,
                     ),
                   ],
                 ),
               ),
-              // Bookmark button
-              GestureDetector(
-                onTap: () => _toggleBookmark(app),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  margin: const EdgeInsets.only(left: 4),
-                  decoration: BoxDecoration(
-                    color: isBookmarked
-                        ? AppTheme.primaryRed.withValues(alpha: 0.1)
-                        : AppTheme.lightGrey,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(
-                    isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                    color: isBookmarked ? AppTheme.primaryRed : AppTheme.grey,
-                    size: 18,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 2),
-              const Icon(
-                Icons.arrow_forward_ios,
-                color: AppTheme.grey,
-                size: 14,
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        // Bookmark button positioned outside card - floating style
+        Positioned(
+          top: -12,
+          right: -12,
+          child: GestureDetector(
+            onTap: () => _toggleBookmark(app),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isBookmarked
+                    ? AppTheme.primaryRed
+                    : Colors.grey.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(2, 3),
+                  ),
+                ],
+              ),
+              child: Icon(
+                isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                color: AppTheme.white,
+                size: 16,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
