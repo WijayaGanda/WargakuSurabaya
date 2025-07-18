@@ -7,6 +7,7 @@ import '../models/kategori_keluhan_model.dart';
 import '../utils/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/location_picker_bottom_sheet.dart';
+import 'security_settings_screen.dart';
 import 'dart:io';
 
 class PengaduanScreen extends StatefulWidget {
@@ -32,7 +33,15 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pengaduanProvider = context.read<PengaduanProvider>();
       final authProvider = context.read<AuthProvider>();
-      if (authProvider.tokenMedcen != null && authProvider.token != null) {
+
+      // Check if tokenMedcen is available
+      if (authProvider.tokenMedcen == null ||
+          authProvider.tokenMedcen!.isEmpty) {
+        _showTokenMedcenWarningDialog();
+        return;
+      }
+
+      if (authProvider.token != null) {
         pengaduanProvider.initializeData(
             authProvider.tokenMedcen!, authProvider.token!);
       }
@@ -44,6 +53,105 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
     _isiPengaduanController.dispose();
     _lokasiController.dispose();
     super.dispose();
+  }
+
+  void _showTokenMedcenWarningDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Icon(
+                  Icons.warning_rounded,
+                  color: Colors.orange,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Perbarui Password',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.darkGrey,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Untuk dapat menggunakan fitur pengaduan, Anda perlu memperbarui password agar sama dengan password Media Center.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.grey,
+                  height: 1.5,
+                ),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Silakan pergi ke halaman pengaturan untuk memperbarui password Anda.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.darkGrey,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).pop(); // Go back to previous screen
+              },
+              child: const Text(
+                'Nanti',
+                style: TextStyle(color: AppTheme.grey),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).pop(); // Go back to previous screen
+                  // Navigate to security settings screen
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const SecuritySettingsScreen(),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'Perbarui Password',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _showLocationPicker() {
@@ -165,6 +273,12 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
 
     final pengaduanProvider = context.read<PengaduanProvider>();
     final authProvider = context.read<AuthProvider>();
+
+    // Validasi tokenMedcen tersedia
+    if (authProvider.tokenMedcen == null || authProvider.tokenMedcen!.isEmpty) {
+      _showTokenMedcenWarningDialog();
+      return;
+    }
 
     // Ambil nilai dropdown yang dipilih
     final selectedKategori = pengaduanProvider.selectedKategori;
