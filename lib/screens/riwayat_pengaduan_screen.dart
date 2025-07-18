@@ -957,9 +957,9 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             children: [
               // Section: Informasi Umum
               _buildSectionHeader('Informasi'),
-              _buildDetailSection('Instansi', detail.instansi),
+              _buildDetailSection('Instansi Perangkat Daerah', detail.instansi),
               _buildDetailSection('Nama Warga', detail.namaAuthor),
-              _buildDetailSection('Kategori', detail.kategori),
+              _buildDetailSection('Kategori Pengaduan', detail.kategori),
               _buildDetailSection('Nomor Telepon', detail.telepon),
               _buildDetailSection('Topik Pengaduan', detail.topik),
               _buildDetailSection('Alamat Email', detail.email),
@@ -970,14 +970,17 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
               // Section: Lokasi Kejadian
               _buildSectionHeader('Lokasi Kejadian'),
-              _buildDetailSection('Lokasi',
-                  '${detail.alamat}\n${detail.kelurahan}, ${detail.kecamatan}',
-                  isContent: true),
-              if (detail.koordinat.isNotEmpty) ...[
-                _buildDetailSection('Koordinat', detail.koordinat),
+               if (detail.koordinat.isNotEmpty) ...[
+                // _buildDetailSection('Koordinat', detail.koordinat),
                 // Tambahkan peta di sini
                 _buildMapWidget(detail),
               ],
+              _buildDetailSection('Alamat Lengkap',
+                  '${detail.alamat}\n${detail.kelurahan}, ${detail.kecamatan}',
+                  isContent: true),
+              _buildDetailSection('Kecamatan ', detail.kecamatan),
+              _buildDetailSection('Kelurahan ', detail.kelurahan),
+             
 
               if (detail.foto.isNotEmpty) ...[
                 const SizedBox(height: 12),
