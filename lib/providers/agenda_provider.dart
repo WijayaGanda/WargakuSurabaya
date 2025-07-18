@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:wargakuv3/utils/constants.dart';
 import '/models/event_model.dart';
 import '/models/kategori_event_model.dart';
 
@@ -23,7 +24,7 @@ class AgendaProvider with ChangeNotifier {
 
     try {
       final response = await http.get(
-        Uri.parse("https://api-mc.surabaya.go.id/api/wargaku/events"),
+        Uri.parse("${AppConstants.medCenBaseUrl}/wargaku/events"),
       );
 
       if (response.statusCode == 200) {
@@ -40,7 +41,7 @@ class AgendaProvider with ChangeNotifier {
 
   Future<void> fetchKategories() async {
     final response = await http.get(
-      Uri.parse("https://api-mc.surabaya.go.id/api/wargaku/events/kategori"),
+      Uri.parse("${AppConstants.medCenBaseUrl}/wargaku/events/kategori"),
     );
     if (response.statusCode == 200) {
       final List data = json.decode(response.body)['data'];

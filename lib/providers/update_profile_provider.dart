@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:wargakuv3/utils/constants.dart';
 import '../models/profile_model.dart';
 import '../services/storage_service.dart';
 
@@ -42,7 +43,7 @@ class UpdateProfileProvider with ChangeNotifier {
       }
 
       final response = await http.get(
-        Uri.parse('https://api-mc.surabaya.go.id/api/mediacenter/profile'),
+        Uri.parse('${AppConstants.medCenBaseUrl}/mediacenter/profile'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -139,7 +140,7 @@ class UpdateProfileProvider with ChangeNotifier {
           '📤 Sending update request with data: ${requestData.keys.toList()}');
 
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/update-user-v2'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/update-user-v2'),
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/json',

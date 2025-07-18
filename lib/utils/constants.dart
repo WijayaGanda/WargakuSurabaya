@@ -7,6 +7,8 @@ class AppConstants {
   static const String baseUrl = 'https://api-mc.surabaya.go.id/api/wargaku';
   static const String imageBaseUrl =
       'https://wargaku.surabaya.go.id/storage/images/applications';
+  static const String medCenBaseUrl = 'https://api-mc.surabaya.go.id/api';
+  static const String wargakuBaseUrl = 'https://wargaku.surabaya.go.id/api';
 
   // API Endpoints
   static const String kategoriApplicationsEndpoint = '/applications/kategori';

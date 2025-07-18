@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:wargakuv3/utils/constants.dart';
 import '../services/storage_service.dart';
 import '../screens/main_screen.dart';
 import '../main.dart';
@@ -224,7 +225,7 @@ class ChangePasswordProvider with ChangeNotifier {
       debugPrint('🔄 Wargaku request body: $mainRequestBody');
 
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/change-password'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/change-password'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/x-www-form-urlencoded',
