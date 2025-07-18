@@ -1185,9 +1185,11 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
         final tanggapanList = keluhanProvider.tanggapanList;
         if (tanggapanList.isEmpty) {
           // Load tanggapan if not yet loaded
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _loadTanggapanChat(keluhan.id);
-          });
+          if (!keluhanProvider.hasTanggapanLoaded) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _loadTanggapanChat(keluhan.id);
+            });
+          }
 
           if (!keluhanProvider.isTanggapanLoading) {
             return Column(
