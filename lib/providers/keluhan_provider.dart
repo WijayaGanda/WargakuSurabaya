@@ -23,11 +23,14 @@ class KeluhanProvider with ChangeNotifier {
   String? _tanggapanErrorMessage;
   int _previousMessageCount = 0;
   bool _hasNewMessages = false;
+  bool _hasTanggapanLoaded =
+      false; // Track if tanggapan has been loaded at least once
 
   // Send balas chat
   bool _isSendingMessage = false;
   bool get isSendingMessage => _isSendingMessage;
   bool get hasNewMessages => _hasNewMessages;
+  bool get hasTanggapanLoaded => _hasTanggapanLoaded;
 
   // Delete keluhan variables
   bool _isDeletingKeluhan = false;
@@ -171,6 +174,7 @@ class KeluhanProvider with ChangeNotifier {
 
         _previousMessageCount = newMessageCount;
         _tanggapanList = response.result;
+        _hasTanggapanLoaded = true; // Mark as loaded
         debugPrint('Fetched ${_tanggapanList.length} tanggapan messages');
 
         // Debug print untuk setiap tanggapan
@@ -210,9 +214,13 @@ class KeluhanProvider with ChangeNotifier {
         }
       } else {
         _tanggapanErrorMessage = response.message ?? 'Gagal memuat tanggapan';
+        _hasTanggapanLoaded =
+            true; // Mark as loaded even if failed, to prevent infinite retries
       }
     } catch (e) {
       _tanggapanErrorMessage = 'Terjadi kesalahan: ${e.toString()}';
+      _hasTanggapanLoaded =
+          true; // Mark as loaded even if error, to prevent infinite retries
       debugPrint('Error fetching tanggapan: $e');
     } finally {
       _isTanggapanLoading = false;
@@ -616,6 +624,7 @@ class KeluhanProvider with ChangeNotifier {
     _tanggapanErrorMessage = null;
     _previousMessageCount = 0; // Reset message count tracking
     _hasNewMessages = false; // Reset new messages flag
+    _hasTanggapanLoaded = false; // Reset loaded flag
     notifyListeners();
   }
 
