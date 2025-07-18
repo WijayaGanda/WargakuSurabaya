@@ -139,72 +139,72 @@ class ChangePasswordProvider with ChangeNotifier {
       }
 
       // FIRST API CALL: Media Center API
-      if (tokenMedcen != null && tokenMedcen.isNotEmpty) {
-        debugPrint(
-            '🔄 Changing password in Media Center API using tokenMedcen');
+      // if (tokenMedcen != null && tokenMedcen.isNotEmpty) {
+      //   debugPrint(
+      //       '🔄 Changing password in Media Center API using tokenMedcen');
 
-        // For Media Center API, we don't need NIK, just use the token
-        // Try different field names that might be expected by Media Center API
-        final Map<String, dynamic> mcRequestBody = {
-          'old_password': oldPassword,
-          'new_password': newPassword,
-          'confirm_password': confirmPassword,
-        };
+      //   // For Media Center API, we don't need NIK, just use the token
+      //   // Try different field names that might be expected by Media Center API
+      //   final Map<String, dynamic> mcRequestBody = {
+      //     'old_password': oldPassword,
+      //     'new_password': newPassword,
+      //     'confirm_password': confirmPassword,
+      //   };
 
-        // Add suffix if provided
-        if (suffix != null && suffix.isNotEmpty) {
-          mcRequestBody['suffix'] = suffix;
-        }
+      //   // Add suffix if provided
+      //   if (suffix != null && suffix.isNotEmpty) {
+      //     mcRequestBody['suffix'] = suffix;
+      //   }
 
-        debugPrint('🔄 Media Center request body: $mcRequestBody');
+      //   debugPrint('🔄 Media Center request body: $mcRequestBody');
 
-        final mcResponse = await http.post(
-          Uri.parse(
-              'https://api-mc.surabaya.go.id/api/mediacenter/gantipassword'),
-          headers: {
-            'token': tokenMedcen,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Accept': 'application/json',
-          },
-          body: mcRequestBody,
-        );
+      //   final mcResponse = await http.post(
+      //     Uri.parse(
+      //         'https://api-mc.surabaya.go.id/api/mediacenter/gantipassword'),
+      //     headers: {
+      //       'token': tokenMedcen,
+      //       'Content-Type': 'application/x-www-form-urlencoded',
+      //       'Accept': 'application/json',
+      //     },
+      //     body: mcRequestBody,
+      //   );
 
-        debugPrint(
-            '🔄 Media Center API response status: ${mcResponse.statusCode}');
-        debugPrint('🔄 Media Center API response body: ${mcResponse.body}');
+      //   debugPrint(
+      //       '🔄 Media Center API response status: ${mcResponse.statusCode}');
+      //   debugPrint('🔄 Media Center API response body: ${mcResponse.body}');
 
-        // Let's also try if the response is successful but we need to check different status field
-        try {
-          final mcData = jsonDecode(mcResponse.body);
-          debugPrint('🔄 Media Center parsed response: $mcData');
+      //   // Let's also try if the response is successful but we need to check different status field
+      //   try {
+      //     final mcData = jsonDecode(mcResponse.body);
+      //     debugPrint('🔄 Media Center parsed response: $mcData');
 
-          if (mcResponse.statusCode != 200) {
-            _errorMessage = mcData['message'] ??
-                'Gagal mengubah password di Media Center (HTTP ${mcResponse.statusCode})';
-            _isLoading = false;
-            notifyListeners();
-            return false;
-          }
+      //     if (mcResponse.statusCode != 200) {
+      //       _errorMessage = mcData['message'] ??
+      //           'Gagal mengubah password di Media Center (HTTP ${mcResponse.statusCode})';
+      //       _isLoading = false;
+      //       notifyListeners();
+      //       return false;
+      //     }
 
-          if (mcData['status'] != true) {
-            _errorMessage =
-                'Media Center: ${mcData['message'] ?? 'Gagal mengubah password di Media Center'}';
-            _isLoading = false;
-            notifyListeners();
-            return false;
-          }
+      //     if (mcData['status'] != true) {
+      //       _errorMessage =
+      //           'Media Center: ${mcData['message'] ?? 'Gagal mengubah password di Media Center'}';
+      //       _isLoading = false;
+      //       notifyListeners();
+      //       return false;
+      //     }
 
-          debugPrint('✅ Media Center password change successful');
-        } catch (e) {
-          debugPrint('❌ Error parsing Media Center response: $e');
-          _errorMessage = 'Error parsing Media Center response: $e';
-          _isLoading = false;
-          notifyListeners();
-          return false;
-        }
-      } else {
-        debugPrint('⚠️ TokenMedcen not available, skipping Media Center API');
-      }
+      //     debugPrint('✅ Media Center password change successful');
+      //   } catch (e) {
+      //     debugPrint('❌ Error parsing Media Center response: $e');
+      //     _errorMessage = 'Error parsing Media Center response: $e';
+      //     _isLoading = false;
+      //     notifyListeners();
+      //     return false;
+      //   }
+      // } else {
+      //   debugPrint('⚠️ TokenMedcen not available, skipping Media Center API');
+      // }
 
       // SECOND API CALL: Main Wargaku API
       // Prepare request body for main API (different field names)

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:slider_captcha/slider_captcha.dart';
 import '../admin/screens/admin_main_screen.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../admin/providers/admin_auth_provider.dart';
+import '../widgets/captcha_modal.dart';
 import 'register_screen.dart';
 import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
+import 'forgot_password_screen.dart';
 import 'main_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -218,7 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
           context: context,
           barrierDismissible: false,
           builder: (BuildContext context) {
-            return _CaptchaModal(
+            return CaptchaModal(
               onCaptchaCompleted: () {
                 Navigator.of(context).pop(true);
               },
@@ -1053,6 +1054,81 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 20),
                             ],
 
+                            // Forgot password link dengan design yang menarik
+                            Container(
+                              margin: const EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.white,
+                                    borderRadius: BorderRadius.circular(25),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppTheme.primaryRed
+                                            .withValues(alpha: 0.1),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                    border: Border.all(
+                                      color: AppTheme.primaryRed
+                                          .withValues(alpha: 0.2),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(25),
+                                      onTap: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                ForgotPasswordScreen(
+                                              initialEmail:
+                                                  _nikOrEmailController.text
+                                                          .contains('@')
+                                                      ? _nikOrEmailController
+                                                          .text
+                                                          .trim()
+                                                      : null,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 24,
+                                          vertical: 12,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.lock_reset,
+                                              size: 18,
+                                              color: AppTheme.primaryRed
+                                                  .withValues(alpha: 0.8),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Lupa Password?',
+                                              style: TextStyle(
+                                                color: AppTheme.primaryRed
+                                                    .withValues(alpha: 0.8),
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
                             // Register link dengan design baru di bawah
                             Container(
                               padding: const EdgeInsets.all(16),
@@ -1109,377 +1185,4 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-}
-
-class _CaptchaModal extends StatefulWidget {
-  final VoidCallback onCaptchaCompleted;
-  final VoidCallback onCaptchaFailed;
-
-  const _CaptchaModal({
-    required this.onCaptchaCompleted,
-    required this.onCaptchaFailed,
-  });
-
-  @override
-  State<_CaptchaModal> createState() => _CaptchaModalState();
-}
-
-class _CaptchaModalState extends State<_CaptchaModal> {
-  final SliderController _sliderController = SliderController();
-  bool _isLoading = false;
-  String? _errorMessage;
-  int _attemptCount = 0;
-  static const int _maxAttempts = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: AppTheme.lightGradient,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Verifikasi Keamanan',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.darkGrey,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  icon: const Icon(
-                    Icons.close,
-                    color: AppTheme.grey,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // Description
-            const Text(
-              'Silakan geser slider untuk memverifikasi bahwa Anda bukan robot',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: AppTheme.darkGrey,
-                height: 1.5,
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Captcha Slider
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: AppTheme.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.grey.withValues(alpha: 0.2),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: SliderCaptcha(
-                controller: _sliderController,
-                colorBar: AppTheme.primaryRed,
-                colorCaptChar: AppTheme.white,
-                image: _buildCaptchaImage(),
-                onConfirm: (value) async {
-                  // Prevent multiple attempts while processing
-                  if (_isLoading) return;
-
-                  setState(() {
-                    _isLoading = true;
-                    _errorMessage = null;
-                    _attemptCount++;
-                  });
-
-                  // Simulate verification delay
-                  await Future.delayed(const Duration(milliseconds: 1000));
-
-                  if (mounted) {
-                    setState(() {
-                      _isLoading = false;
-                    });
-
-                    // Check if max attempts reached
-                    if (_attemptCount >= _maxAttempts) {
-                      setState(() {
-                        _errorMessage =
-                            'Terlalu banyak percobaan. Silakan tutup modal dan coba lagi.';
-                      });
-
-                      // Auto close after showing max attempts message
-                      Future.delayed(const Duration(seconds: 3), () {
-                        if (mounted) {
-                          widget.onCaptchaFailed();
-                        }
-                      });
-                      return;
-                    }
-
-                    // Add random failure for demonstration (30% chance to fail)
-                    final random = DateTime.now().millisecondsSinceEpoch % 10;
-                    final shouldFail = random < 3; // 30% chance to fail
-
-                    if (value && !shouldFail) {
-                      // Success - call the completion callback
-                      await Future.delayed(const Duration(milliseconds: 300));
-                      if (mounted) {
-                        widget.onCaptchaCompleted();
-                      }
-                    } else {
-                      // Failed - show error and reset
-                      final remainingAttempts = _maxAttempts - _attemptCount;
-                      setState(() {
-                        _errorMessage = shouldFail
-                            ? 'Verifikasi gagal. Sisa percobaan: $remainingAttempts'
-                            : 'Captcha tidak selesai. Geser slider hingga ujung. Sisa percobaan: $remainingAttempts';
-                      });
-
-                      // Reset the slider after a delay
-                      Future.delayed(const Duration(milliseconds: 2000), () {
-                        if (mounted) {
-                          _sliderController.create();
-                          setState(() {
-                            _errorMessage = null;
-                          });
-                        }
-                      });
-                    }
-                  }
-                },
-                captchaSize: 30,
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Error message
-            if (_errorMessage != null)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.red.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: Colors.red,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(
-                          color: Colors.red,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            // Loading indicator
-            else if (_isLoading)
-              const Column(
-                children: [
-                  CircularProgressIndicator(
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Memverifikasi...',
-                    style: TextStyle(
-                      color: AppTheme.grey,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              )
-            else
-              const Text(
-                'Geser slider dari kiri ke kanan untuk melanjutkan',
-                style: TextStyle(
-                  color: AppTheme.grey,
-                  fontSize: 14,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-            const SizedBox(height: 16),
-
-            // Reset button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  onPressed: _isLoading
-                      ? null
-                      : () {
-                          _sliderController.create();
-                          setState(() {
-                            _errorMessage = null;
-                            _attemptCount = 0; // Reset attempt count
-                          });
-                        },
-                  icon: Icon(
-                    Icons.refresh,
-                    color: _isLoading ? AppTheme.grey : AppTheme.primaryRed,
-                    size: 18,
-                  ),
-                  label: Text(
-                    'Reset Captcha',
-                    style: TextStyle(
-                      color: _isLoading ? AppTheme.grey : AppTheme.primaryRed,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-
-                // Help button
-                TextButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Geser slider dari kiri ke kanan untuk verifikasi'),
-                        duration: Duration(seconds: 3),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.help_outline,
-                    color: AppTheme.grey,
-                    size: 18,
-                  ),
-                  label: const Text(
-                    'Bantuan',
-                    style: TextStyle(
-                      color: AppTheme.grey,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCaptchaImage() {
-    return Container(
-      width: 280,
-      height: 150,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppTheme.primaryRed.withValues(alpha: 0.1),
-            AppTheme.primaryPink.withValues(alpha: 0.1),
-          ],
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Background pattern
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _CaptchaPatternPainter(),
-            ),
-          ),
-
-          // Center content
-          const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.security,
-                  size: 40,
-                  color: AppTheme.primaryRed,
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'WARGAKU',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryRed,
-                    letterSpacing: 2,
-                  ),
-                ),
-                Text(
-                  'Verifikasi Keamanan',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.grey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CaptchaPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppTheme.primaryRed.withValues(alpha: 0.1)
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-
-    // Draw grid pattern
-    for (double i = 0; i < size.width; i += 20) {
-      canvas.drawLine(
-        Offset(i, 0),
-        Offset(i, size.height),
-        paint,
-      );
-    }
-
-    for (double i = 0; i < size.height; i += 20) {
-      canvas.drawLine(
-        Offset(0, i),
-        Offset(size.width, i),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
