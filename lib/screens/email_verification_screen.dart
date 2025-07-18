@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:wargakuv3/utils/constants.dart';
 import 'dart:convert';
 import '../utils/app_theme.dart';
 
@@ -50,7 +51,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/verif-email'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/verif-email'),
         body: {
           'email': _emailController.text.trim(),
         },

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'package:wargakuv3/utils/constants.dart';
+
 class ForgotPasswordProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _successMessage;
@@ -40,7 +42,7 @@ class ForgotPasswordProvider with ChangeNotifier {
 
     try {
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/forgot-password'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/forgot-password'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',

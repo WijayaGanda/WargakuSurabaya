@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:wargakuv3/utils/constants.dart';
 import '../models/user_model.dart';
 import '../models/login_response_model.dart';
 import '../models/user_response_model.dart';
@@ -119,7 +120,7 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/auth/login'),
         body: {
           'username': username,
           'password': password,
@@ -208,7 +209,7 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/auth/login'),
         body: {
           'username': username,
           'password': password,
@@ -411,7 +412,7 @@ class AuthProvider with ChangeNotifier {
           'Fetching user profile with token: ${_token?.substring(0, 20)}...');
 
       final response = await http.get(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/user'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/user'),
         headers: {
           'Authorization': 'Bearer $_token',
           'Content-Type': 'application/json',
@@ -695,7 +696,7 @@ class AuthProvider with ChangeNotifier {
     try {
       final response = await http.post(
         Uri.parse(
-            'https://wargaku.surabaya.go.id/api/v1/auth/validate-password'),
+            '${AppConstants.wargakuBaseUrl}/v1/auth/validate-password'),
         body: {
           'password': password,
         },
@@ -729,7 +730,7 @@ class AuthProvider with ChangeNotifier {
       final identifier = _user?.username ?? _user?.email ?? '';
 
       final response = await http.post(
-        Uri.parse('https://wargaku.surabaya.go.id/api/v1/auth/login'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/auth/login'),
         body: {
           'username': identifier,
           'password': password,
