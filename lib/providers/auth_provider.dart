@@ -40,6 +40,13 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  // Method to reset loading state
+  void resetLoadingState() {
+    _isLoading = false;
+    notifyListeners();
+    debugPrint('🔄 Loading state reset');
+  }
+
   // Initialize auth state from storage
   Future<void> initializeAuth() async {
     _isLoading = true;
@@ -224,17 +231,18 @@ class AuthProvider with ChangeNotifier {
       debugPrint('🔍 Login statusCode: ${loginResponse.statusCode}');
       debugPrint('🔍 Login isSuccess: ${loginResponse.isSuccess}');
 
+      // Always save tokenMedcen if available, regardless of status
+      _tokenMedcen = loginResponse.tokenMedcen;
+      if (_tokenMedcen != null) {
+        await StorageService.saveTokenMedcen(_tokenMedcen!);
+        debugPrint(
+            '🔑 TokenMedcen saved: ${_tokenMedcen?.substring(0, 20)}...');
+      }
+
+      // Always save password temporary untuk update profile
+      await StorageService.saveTempPassword(password);
+
       if (loginResponse.status) {
-        _tokenMedcen = loginResponse.tokenMedcen;
-
-        // Save tokenMedcen if available
-        if (_tokenMedcen != null) {
-          await StorageService.saveTokenMedcen(_tokenMedcen!);
-        }
-
-        // Save password temporary untuk update profile
-        await StorageService.saveTempPassword(password);
-
         if (loginResponse.isSuccess) {
           // Status code 200 - Normal successful login
           final userData = loginResponse.userData;
@@ -285,23 +293,42 @@ class AuthProvider with ChangeNotifier {
             debugPrint(
                 '🔍 Final state after login - isLoggedIn: $_isLoggedIn, user: ${_user?.username}');
           }
-        } else if (loginResponse.needsProfileUpdate) {
-          // Status code 403 with redirect to webview - Needs profile update
-          _redirectUrl = loginResponse.redirectUrl;
-          _errorMessage = null;
-          _isLoading = false;
-
-          debugPrint('🔄 Profile update needed - Redirect URL: $_redirectUrl');
-          notifyListeners();
         } else if (loginResponse.needsEmailVerification) {
-          // Status code 403 - Email not verified
+          // Status code 403 dengan status true dan access_token - Email verification needed
           _errorMessage = null;
           _isLoading = false;
 
-          debugPrint('📧 Email verification needed');
+          final userData = loginResponse.userData;
+          final accessToken = userData?['access_token'];
+
+          if (accessToken != null) {
+            _token = accessToken;
+            await StorageService.saveToken(_token!);
+            debugPrint(
+                '🔑 Access token saved for email verification: ${_token?.substring(0, 20)}...');
+          }
+
+          debugPrint(
+              '📧 Email verification needed (statusCode: ${loginResponse.statusCode})');
+          debugPrint(
+              '🔑 Access token ${_token != null ? "saved" : "not available"}');
           notifyListeners();
         }
-      } else {
+      }
+
+      // Check for profile update needed (regardless of status)
+      if (loginResponse.needsProfileUpdate) {
+        // Message contains "redirect to webview" - Needs profile update
+        _redirectUrl = loginResponse.redirectUrl;
+        _errorMessage = null;
+        _isLoading = false;
+
+        debugPrint('🔄 Profile update needed - Redirect URL: $_redirectUrl');
+        notifyListeners();
+      } else if (!loginResponse.status &&
+          !loginResponse.needsProfileUpdate &&
+          !loginResponse.needsEmailVerification) {
+        // Login failed with no special conditions
         _errorMessage = loginResponse.message;
         _isLoading = false;
         notifyListeners();
@@ -695,8 +722,7 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final response = await http.post(
-        Uri.parse(
-            '${AppConstants.wargakuBaseUrl}/v1/auth/validate-password'),
+        Uri.parse('${AppConstants.wargakuBaseUrl}/v1/auth/validate-password'),
         body: {
           'password': password,
         },

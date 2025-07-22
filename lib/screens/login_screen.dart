@@ -159,6 +159,9 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             );
           } else {
+            // Reset loading state for admin login failure
+            context.read<AuthProvider>().resetLoadingState();
+
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content:
@@ -171,6 +174,9 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       } catch (e) {
         if (mounted) {
+          // Reset loading state for admin login error
+          context.read<AuthProvider>().resetLoadingState();
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Error login admin: $e'),
@@ -196,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _showEmailVerificationDialog();
         return;
       } else if (loginResponse.needsProfileUpdate) {
-        // Status code 403 with redirect to webview - Profile update needed, don't show captcha
+        // Status code 77 with redirect to webview - Profile update needed, don't show captcha
         _navigateToUpdateProfile();
         return;
       }
@@ -342,6 +348,9 @@ class _LoginScreenState extends State<LoginScreen> {
             );
           }
         } else {
+          // Reset loading state on biometric login failure
+          authProvider.resetLoadingState();
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content:
@@ -353,6 +362,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
+        // Reset loading state on biometric login error
+        authProvider.resetLoadingState();
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error login biometrik: $e'),
@@ -364,16 +376,24 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateToUpdateProfile() {
-    Navigator.of(context).push(
+    Navigator.of(context)
+        .push(
       MaterialPageRoute(
         builder: (context) => const UpdateProfileScreen(),
       ),
-    );
+    )
+        .then((_) {
+      // Reset loading state when user comes back from update profile screen
+      if (mounted) {
+        context.read<AuthProvider>().resetLoadingState();
+      }
+    });
   }
 
   void _showEmailVerificationDialog() {
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (BuildContext context) {
         return AlertDialog(
           shape: const RoundedRectangleBorder(
@@ -442,7 +462,12 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         );
       },
-    );
+    ).then((_) {
+      // Reset loading state when dialog is dismissed (by any means)
+      if (mounted) {
+        context.read<AuthProvider>().resetLoadingState();
+      }
+    });
   }
 
   Future<void> _navigateToEmailVerificationWithEmail(String email) async {
@@ -461,14 +486,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // If result is true, it means user went back and wants to refresh login
     if (result == true && mounted) {
+      // Reset loading state when user comes back from email verification screen
+      context.read<AuthProvider>().resetLoadingState();
+
       // Clear form or refresh state if needed
       setState(() {
         // Could add any refresh logic here
       });
+    } else if (mounted) {
+      // Also reset loading state if user just navigates back without returning true
+      context.read<AuthProvider>().resetLoadingState();
     }
   }
 
   void _showError(String message) {
+    // Reset loading state when showing error
+    context.read<AuthProvider>().resetLoadingState();
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
