@@ -28,11 +28,10 @@ class LoginResponse {
 
   // Helper methods
   bool get isSuccess => status && statusCode == 200;
+
   bool get needsProfileUpdate =>
-      status &&
-      statusCode == 403 &&
-      message.toLowerCase().contains('redirect to webview') &&
-      data is String;
+      message.toLowerCase().contains('redirect to webview');
+
   bool get hasRedirectUrl => needsProfileUpdate && data is String;
   String? get redirectUrl => hasRedirectUrl ? data as String : null;
   Map<String, dynamic>? get userData =>
@@ -46,9 +45,20 @@ class LoginResponse {
     return false;
   }
 
-  // Helper untuk cek apakah perlu verifikasi email (status code 403 tapi bukan profile update)
-  bool get needsEmailVerification =>
-      status && statusCode == 403 && !needsProfileUpdate;
+  // Helper untuk cek apakah perlu verifikasi email
+  // StatusCode 403 dengan status true dan ada access_token
+  bool get needsEmailVerification {
+    // Case: Status code 403 dengan status true dan access_token
+    if (statusCode == 403 && status == true && data is Map<String, dynamic>) {
+      final dataMap = data as Map<String, dynamic>;
+      final hasAccessToken = dataMap.containsKey('access_token');
+      // debugPrint(
+      //     '🔍 EmailVerification Check - StatusCode: 403, status: $status, hasAccessToken: $hasAccessToken');
+      return hasAccessToken;
+    }
+
+    return false;
+  }
 
   // Helper untuk mendapatkan URL verifikasi email
   String? get verificationUrl =>
