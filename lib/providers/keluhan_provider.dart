@@ -637,10 +637,46 @@ class KeluhanProvider with ChangeNotifier {
   // Get keluhan by status (from filtered or original list)
   List<KeluhanModel> getKeluhanByStatus(String status) {
     final sourceList = _hasActiveFilter ? _filteredKeluhanList : _keluhanList;
-    return sourceList
-        .where(
-            (keluhan) => keluhan.status.toLowerCase() == status.toLowerCase())
-        .toList();
+
+    return sourceList.where((keluhan) {
+      final keluhanStatus = keluhan.status.toLowerCase();
+      final targetStatus = status.toLowerCase();
+
+      // Handle special cases for status mapping
+      if (targetStatus == 'proses') {
+        // Tab "Proses" should include both "proses" and "sedang ditindak lanjuti"
+        return keluhanStatus == 'proses' ||
+            keluhanStatus == 'sedang ditindaklanjuti' ||
+            keluhanStatus == 'sudah ditindaklanjuti' ||
+            keluhanStatus == 'dalam proses' ||
+            keluhanStatus == 'diproses';
+      }
+
+      // For other statuses, use exact match
+      return keluhanStatus == targetStatus;
+    }).toList();
+  }
+
+  // Get keluhan for "Semua" tab (exclude those that belong to specific status tabs)
+  List<KeluhanModel> getKeluhanForSemuaTab() {
+    final sourceList = _hasActiveFilter ? _filteredKeluhanList : _keluhanList;
+
+    return sourceList.where((keluhan) {
+      final keluhanStatus = keluhan.status.toLowerCase();
+
+      // Exclude statuses that belong to specific tabs
+      final excludedStatuses = [
+        'proses',
+        'sedang ditindaklanjuti',
+        'sudah ditindaklanjuti',
+        'dalam proses',
+        'diproses',
+        'selesai',
+        'ditolak'
+      ];
+
+      return !excludedStatuses.contains(keluhanStatus);
+    }).toList();
   }
 
   // Get statistics (from filtered or original list)

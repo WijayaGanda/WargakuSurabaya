@@ -13,6 +13,7 @@ import '../models/keluhan_detail_model.dart';
 import '../models/tanggapan_model.dart';
 import '../models/kategori_keluhan_model.dart';
 import '../models/keluhan_submission_model.dart';
+import '../models/channel_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
@@ -931,6 +932,44 @@ class ApiService {
     }
   }
 
+  // Get channel list for OPD
+  Future<List<ChannelModel>> getChannelList() async {
+    const String url = 'https://api-mc.surabaya.go.id/api/mediacenter/channel';
+
+    try {
+      debugPrint('Fetching channel list from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headers,
+      );
+
+      debugPrint('Channel response status: ${response.statusCode}');
+      debugPrint('Channel response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map && data['status'] == true && data['result'] is List) {
+          final List<dynamic> dataList = data['result'];
+          // Filter out "Pilih Channel" option
+          final filteredList =
+              dataList.where((item) => item['id'] != 0).toList();
+          return filteredList
+              .map((json) => ChannelModel.fromJson(json))
+              .toList();
+        } else {
+          return []; // Return empty list if no data
+        }
+      } else {
+        throw Exception('Failed to load channel: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching channel: $e');
+      throw Exception('Error fetching channel: $e');
+    }
+  }
+
   // Compress image to max 1MB using image library
   Future<String?> _compressImage(String imagePath) async {
     try {
@@ -1082,9 +1121,60 @@ class ApiService {
         'latitude': keluhan.latitude,
         'longitude': keluhan.longitude,
         'kecamatan': kecamatanIdToSend.toString(),
-        'kelurahan':
-            kelurahanIdToSend.toString(), // Gunakan kelurahan_medcen_id
+        'kelurahan': kelurahanIdToSend.toString(),
       });
+
+      // Add OPD-specific fields if they exist
+      if (keluhan.channelId != null) {
+        request.fields['channel_id'] = keluhan.channelId.toString();
+      }
+      if (keluhan.jenisKelamin != null) {
+        // Map jenis kelamin to API expected values (lowercase)
+        String mappedJenisKelamin;
+        if (keluhan.jenisKelamin!.toLowerCase() == 'laki-laki') {
+          mappedJenisKelamin = 'laki-laki';
+        } else if (keluhan.jenisKelamin!.toLowerCase() == 'perempuan') {
+          mappedJenisKelamin = 'perempuan'; // lowercase
+        } else {
+          mappedJenisKelamin = keluhan.jenisKelamin!.toLowerCase();
+        }
+        request.fields['jenis_kelamin'] = mappedJenisKelamin;
+        debugPrint(
+            'Mapping jenis_kelamin: ${keluhan.jenisKelamin} -> $mappedJenisKelamin');
+      }
+      if (keluhan.socialMedia != null && keluhan.socialMedia!.isNotEmpty) {
+        request.fields['social_media'] = keluhan.socialMedia!;
+        debugPrint('Adding social_media: ${keluhan.socialMedia}');
+      }
+      if (keluhan.tanggalPengaduan != null &&
+          keluhan.tanggalPengaduan!.isNotEmpty) {
+        request.fields['tanggal_keluhan'] = keluhan.tanggalPengaduan!;
+        debugPrint('Adding tanggal_keluhan: ${keluhan.tanggalPengaduan}');
+      }
+      if (keluhan.namaWarga != null && keluhan.namaWarga!.isNotEmpty) {
+        request.fields['nama'] = keluhan.namaWarga!; // Simple field name
+        debugPrint(
+            'Adding nama_warga (multiple attempts): ${keluhan.namaWarga}');
+      } else {
+        debugPrint(
+            'WARNING: nama_warga is null or empty: ${keluhan.namaWarga}');
+      }
+      if (keluhan.noTelepon != null && keluhan.noTelepon!.isNotEmpty) {
+        // Try multiple field names for telepon
+        request.fields['nomor_telepon'] =
+            keluhan.noTelepon!; // Alternative field
+        debugPrint('Adding telepon (multiple attempts): ${keluhan.noTelepon}');
+      } else {
+        debugPrint('WARNING: noTelepon is null or empty: ${keluhan.noTelepon}');
+      }
+
+      debugPrint('OPD Fields being sent:');
+      debugPrint('- nama_warga: ${keluhan.namaWarga}');
+      debugPrint('- telepon: ${keluhan.noTelepon}');
+      debugPrint('- jenis_kelamin: ${keluhan.jenisKelamin}');
+      debugPrint('- tanggal_keluhan: ${keluhan.tanggalPengaduan}');
+      debugPrint('- social_media: ${keluhan.socialMedia}');
+      debugPrint('- channel_id: ${keluhan.channelId}');
 
       // Add compressed foto (wajib)
       debugPrint('Adding compressed foto: $compressedPath');
