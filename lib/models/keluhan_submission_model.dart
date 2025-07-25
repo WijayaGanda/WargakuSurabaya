@@ -12,6 +12,14 @@ class KeluhanSubmissionModel {
   final int? kelurahanMedcenId; // ID untuk API Mediacenter
   final String? fotoPath;
 
+  // OPD-specific fields
+  final int? channelId;
+  final String? jenisKelamin;
+  final String? socialMedia;
+  final String? tanggalPengaduan;
+  final String? namaWarga;
+  final String? noTelepon;
+
   KeluhanSubmissionModel({
     required this.keluhan,
     required this.kategoriId,
@@ -25,10 +33,17 @@ class KeluhanSubmissionModel {
     this.kecamatanMedcenId,
     this.kelurahanMedcenId,
     this.fotoPath,
+    // OPD fields
+    this.channelId,
+    this.jenisKelamin,
+    this.socialMedia,
+    this.tanggalPengaduan,
+    this.namaWarga,
+    this.noTelepon,
   });
 
   Map<String, dynamic> toJson() {
-    return {
+    final json = <String, dynamic>{
       'keluhan': keluhan,
       'kategori_id': kategoriId,
       'topik_id': topikId,
@@ -39,6 +54,16 @@ class KeluhanSubmissionModel {
       'kecamatan_id': kecamatanId,
       'kelurahan_id': kelurahanId,
     };
+
+    // Add OPD fields if they exist
+    if (channelId != null) json['channel_id'] = channelId;
+    if (jenisKelamin != null) json['jenis_kelamin'] = jenisKelamin;
+    if (socialMedia != null) json['social_media'] = socialMedia;
+    if (tanggalPengaduan != null) json['tanggal_pengaduan'] = tanggalPengaduan;
+    if (namaWarga != null) json['nama_warga'] = namaWarga;
+    if (noTelepon != null) json['no_telepon'] = noTelepon;
+
+    return json;
   }
 }
 

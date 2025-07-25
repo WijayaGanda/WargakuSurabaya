@@ -72,31 +72,53 @@ class KeluhanDetailModel {
   factory KeluhanDetailModel.fromJson(Map<String, dynamic> json) {
     return KeluhanDetailModel(
       id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      keluhan: json['keluhan'] ?? '',
-      channel: json['channel'] ?? '',
-      tanggalKeluhan: json['tanggal_keluhan'] ?? '',
-      tanggalSelesai: json['tanggal_selesai'] ?? '',
+      name: json['name'] is bool ? '' : (json['name']?.toString() ?? ''),
+      keluhan:
+          json['keluhan'] is bool ? '' : (json['keluhan']?.toString() ?? ''),
+      channel:
+          json['channel'] is bool ? '' : (json['channel']?.toString() ?? ''),
+      tanggalKeluhan: json['tanggal_keluhan'] is bool
+          ? ''
+          : (json['tanggal_keluhan']?.toString() ?? ''),
+      tanggalSelesai: json['tanggal_selesai'] is bool
+          ? ''
+          : (json['tanggal_selesai']?.toString() ?? ''),
       waktuRespon: json['waktu_respon'] ?? 0,
-      kecamatan: json['kecamatan'] ?? '',
-      kelurahan: json['kelurahan'] ?? '',
-      topik: json['topik'] ?? '',
-      kategori: json['kategori'] ?? '',
+      kecamatan: json['kecamatan'] is bool
+          ? ''
+          : (json['kecamatan']?.toString() ?? ''),
+      kelurahan: json['kelurahan'] is bool
+          ? ''
+          : (json['kelurahan']?.toString() ?? ''),
+      topik: json['topik'] is bool ? '' : (json['topik']?.toString() ?? ''),
+      kategori:
+          json['kategori'] is bool ? '' : (json['kategori']?.toString() ?? ''),
       instansiId: json['instansi_id'] ?? 0,
-      instansi: json['instansi'] ?? '',
-      latitude: json['latitude'] ?? '',
-      longitude: json['longitude'] ?? '',
+      instansi:
+          json['instansi'] is bool ? '' : (json['instansi']?.toString() ?? ''),
+      latitude:
+          json['latitude'] is bool ? '' : (json['latitude']?.toString() ?? ''),
+      longitude: json['longitude'] is bool
+          ? ''
+          : (json['longitude']?.toString() ?? ''),
       userId: json['user_id'] ?? 0,
-      nik: json['nik'] ?? '',
-      namaWarga: json['nama_warga'] ?? '',
-      namaAuthor: json['nama_author'] ?? '',
-      namaNik: json['nama_nik'] ?? '',
-      alamatNik: json['alamat_nik'] ?? '',
-      alamat: json['alamat'] ?? '',
-      jenisKelamin: json['jenis_kelamin'] ?? '',
-      telepon: json['telepon'] ?? '',
-      email: json['email'] ?? '',
-      foto: json['foto'] ?? '',
+      nik: json['nik'] is bool ? '' : (json['nik']?.toString() ?? ''),
+      namaWarga: json['nama_warga'] is bool
+          ? ''
+          : (json['nama_warga']?.toString() ?? ''),
+      namaAuthor: json['nama_author'] is bool
+          ? ''
+          : (json['nama_author']?.toString() ?? ''),
+      namaNik: json['nama_nik'] is bool ? '' : (json['nama_nik'] ?? ''),
+      alamatNik: json['alamat_nik'] is bool ? '' : (json['alamat_nik'] ?? ''),
+      alamat: json['alamat'] is bool ? '' : (json['alamat'] ?? ''),
+      jenisKelamin: json['jenis_kelamin'] is bool
+          ? ''
+          : (json['jenis_kelamin']?.toString() ?? ''),
+      telepon:
+          json['telepon'] is bool ? '' : (json['telepon']?.toString() ?? ''),
+      email: json['email'] is bool ? '' : (json['email']?.toString() ?? ''),
+      foto: json['foto'] is bool ? '' : (json['foto']?.toString() ?? ''),
       jawaban: _parseBool(json['jawaban']),
       tindakLanjut: json['tindak_lanjut'],
       tanggapanIds: json['tanggapan_ids'] != null
@@ -104,9 +126,13 @@ class KeluhanDetailModel {
               .map((item) => TanggapanDetailModel.fromJson(item))
               .toList()
           : [],
-      status: json['status'] ?? '',
-      socialMedia: json['social_media'] ?? '',
-      warna: json['warna'] ?? '#66BB6A',
+      status: json['status'] is bool ? '' : (json['status']?.toString() ?? ''),
+      socialMedia: json['social_media'] is bool
+          ? ''
+          : (json['social_media']?.toString() ?? ''),
+      warna: json['warna'] is bool
+          ? '#66BB6A'
+          : (json['warna']?.toString() ?? '#66BB6A'),
     );
   }
 
@@ -169,6 +195,39 @@ class KeluhanDetailModel {
     }
   }
 
+  // Helper untuk mengecek apakah pengaduan dari OPD
+  bool get isFromOPDSubmitter {
+    // Cek berdasarkan channel atau indicator lain yang menunjukkan OPD
+    // Cek berdasarkan email domain pemerintah
+    if (email.contains('@surabaya.go.id') ||
+        email.contains('mediacenter@') ||
+        email.contains('@pemkotsby.go.id')) {
+      return true;
+    }
+
+    // Cek berdasarkan nama author yang mengandung kata kunci OPD
+    final namaLower = namaAuthor.toLowerCase();
+    if (namaLower.contains('dinas') ||
+        namaLower.contains('admin') ||
+        namaLower.contains('petugas') ||
+        namaLower.contains('opd')) {
+      return true;
+    }
+
+    return false;
+  }
+
+  // Helper untuk mendapatkan nama yang tepat berdasarkan sumber pengaduan
+  String get displayName {
+    if (isFromOPDSubmitter) {
+      // Untuk OPD, gunakan namaWarga (field khusus OPD)
+      return namaWarga.isNotEmpty ? namaWarga : namaAuthor;
+    } else {
+      // Untuk user biasa, gunakan namaNik
+      return namaNik.isNotEmpty ? namaNik : namaAuthor;
+    }
+  }
+
   // Helper method untuk parsing boolean yang fleksibel
   static bool _parseBool(dynamic value) {
     if (value is bool) {
@@ -205,12 +264,25 @@ class TanggapanDetailModel {
   factory TanggapanDetailModel.fromJson(Map<String, dynamic> json) {
     return TanggapanDetailModel(
       id: json['id'] ?? 0,
-      tanggapan: json['tanggapan'] ?? '',
-      tanggalTanggapan: json['tanggal_tanggapan'] ?? '',
-      tanggalTindakLanjut: json['tanggal_tindak_lanjut'] ?? '',
+      tanggapan: json['tanggapan'] is bool
+          ? ''
+          : (json['tanggapan']?.toString() ?? ''),
+      tanggalTanggapan: json['tanggal_tanggapan'] is bool
+          ? ''
+          : (json['tanggal_tanggapan']?.toString() ?? ''),
+      tanggalTindakLanjut: json['tanggal_tindak_lanjut'] is bool
+          ? ''
+          : (json['tanggal_tindak_lanjut']?.toString() ?? ''),
       foto: KeluhanDetailModel._parseBool(json['foto']),
-      namaPengirim: json['nama_pengirim'] ?? json['user'] ?? json['sender'],
-      role: json['role'] ?? json['sender_type'],
+      namaPengirim: (json['nama_pengirim'] is bool
+              ? null
+              : json['nama_pengirim']?.toString()) ??
+          (json['user'] is bool ? null : json['user']?.toString()) ??
+          (json['sender'] is bool ? null : json['sender']?.toString()),
+      role: (json['role'] is bool ? null : json['role']?.toString()) ??
+          (json['sender_type'] is bool
+              ? null
+              : json['sender_type']?.toString()),
       fromOPD: json['from_opd'] ?? json['is_opd'],
     );
   }

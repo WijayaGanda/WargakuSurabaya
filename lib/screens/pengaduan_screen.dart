@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../providers/pengaduan_provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/kategori_keluhan_model.dart';
+import '../models/channel_model.dart';
 import '../utils/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/location_picker_bottom_sheet.dart';
@@ -21,6 +22,11 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   final _formKey = GlobalKey<FormState>();
   final _isiPengaduanController = TextEditingController();
   final _lokasiController = TextEditingController();
+
+  // OPD field controllers
+  final _namaWargaController = TextEditingController();
+  final _noTeleponController = TextEditingController();
+  final _socialMediaController = TextEditingController();
 
   // Location data
   double? _selectedLatitude;
@@ -42,8 +48,19 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
       }
 
       if (authProvider.token != null) {
-        pengaduanProvider.initializeData(
-            authProvider.tokenMedcen!, authProvider.token!);
+        // Check if user is OPD
+        final isOPD = authProvider.isAdmin();
+        pengaduanProvider.initializeDataWithOPD(
+            authProvider.tokenMedcen!, authProvider.token!,
+            isOPD: isOPD);
+
+        // Set default tanggal pengaduan untuk OPD
+        if (isOPD && pengaduanProvider.tanggalPengaduan == null) {
+          final today = DateTime.now();
+          final formattedDate =
+              "${today.day.toString().padLeft(2, '0')}-${today.month.toString().padLeft(2, '0')}-${today.year}";
+          pengaduanProvider.setTanggalPengaduan(formattedDate);
+        }
       }
     });
   }
@@ -52,6 +69,9 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   void dispose() {
     _isiPengaduanController.dispose();
     _lokasiController.dispose();
+    _namaWargaController.dispose();
+    _noTeleponController.dispose();
+    _socialMediaController.dispose();
     super.dispose();
   }
 
@@ -301,6 +321,33 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
       return;
     }
 
+    // Validasi tambahan untuk OPD
+    if (authProvider.isAdmin()) {
+      final selectedChannel = pengaduanProvider.selectedChannel;
+      final selectedJenisKelamin = pengaduanProvider.selectedJenisKelamin;
+      final tanggalPengaduan = pengaduanProvider.tanggalPengaduan;
+      final namaWarga = pengaduanProvider.namaWarga;
+      final noTelepon = pengaduanProvider.noTelepon;
+
+      if (selectedChannel == null ||
+          selectedJenisKelamin == null ||
+          selectedJenisKelamin.isEmpty ||
+          tanggalPengaduan == null ||
+          tanggalPengaduan.trim().isEmpty ||
+          namaWarga == null ||
+          namaWarga.trim().isEmpty ||
+          noTelepon == null ||
+          noTelepon.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap lengkapi semua field OPD yang wajib diisi.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
     try {
       final success = await pengaduanProvider.submitKeluhan(
         tokenMedcen: authProvider.tokenMedcen!,
@@ -358,10 +405,16 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              const AppHeader(
-                title: 'Pengaduan Warga',
-                subtitle: 'Pemerintah Kota Surabaya',
-                showBookmark: true,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: authProvider.isAdmin()
+                        ? 'Pengaduan OPD'
+                        : 'Pengaduan Warga',
+                    subtitle: 'Pemerintah Kota Surabaya',
+                    showBookmark: true,
+                  );
+                },
               ),
               Expanded(
                 child: Container(
@@ -397,6 +450,22 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
                             ),
                           ),
                           const SizedBox(height: 24),
+
+                          // OPD-specific fields (only show if user is OPD) - MOVED TO TOP
+                          Consumer<AuthProvider>(
+                            builder: (context, authProvider, child) {
+                              if (!authProvider.isAdmin()) {
+                                return const SizedBox.shrink();
+                              }
+
+                              return Column(
+                                children: [
+                                  _buildOPDFields(),
+                                  const SizedBox(height: 24),
+                                ],
+                              );
+                            },
+                          ),
 
                           // Kategori Dropdown with Search
                           _buildSearchableDropdown<KategoriKeluhanModel>(
@@ -990,6 +1059,335 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildOPDFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Title untuk OPD fields
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.blue.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.blue.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: const Row(
+            children: [
+              Icon(
+                Icons.admin_panel_settings,
+                color: Colors.blue,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Data Warga dan Pengaduan',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.blue,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Row for Tanggal Pengaduan and Channel
+        Row(
+          children: [
+            // Tanggal Pengaduan
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Tanggal Pengaduan *',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.darkGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        onTap: () async {
+                          final DateTime? picked = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime.now(),
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2030),
+                          );
+                          if (picked != null) {
+                            final formattedDate =
+                                "${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}";
+                            provider.setTanggalPengaduan(formattedDate);
+                          }
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.lightGrey,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            provider.tanggalPengaduan ?? 'Pilih Tanggal',
+                            style: TextStyle(
+                              color: provider.tanggalPengaduan != null
+                                  ? AppTheme.darkGrey
+                                  : AppTheme.grey,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Channel dropdown
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return _buildSearchableDropdown<ChannelModel>(
+                    label: 'Channel *',
+                    hint: 'Pilih Channel',
+                    items: provider.channelList,
+                    selectedValue: provider.selectedChannel,
+                    onChanged: (value) => provider.selectChannel(value),
+                    displayText: (item) => item.name,
+                    isLoading: provider.isLoadingChannel,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Row for Nama Warga and Jenis Kelamin
+        Row(
+          children: [
+            // Nama Warga
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Nama Warga *',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.darkGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _namaWargaController,
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan nama warga',
+                          hintStyle: const TextStyle(color: AppTheme.grey),
+                          filled: true,
+                          fillColor: AppTheme.lightGrey,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                        ),
+                        onChanged: (value) {
+                          provider.setNamaWarga(value);
+                          debugPrint('Nama warga changed: $value');
+                        },
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Nama warga harus diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Jenis Kelamin dropdown
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Jenis Kelamin *',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.darkGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        value: provider.selectedJenisKelamin,
+                        decoration: InputDecoration(
+                          hintText: 'Pilih',
+                          hintStyle: const TextStyle(color: AppTheme.grey),
+                          filled: true,
+                          fillColor: AppTheme.lightGrey,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                        ),
+                        items: ['Laki-laki', 'Perempuan']
+                            .map((jenisKelamin) => DropdownMenuItem(
+                                  value: jenisKelamin,
+                                  child: Text(
+                                    jenisKelamin,
+                                    style: const TextStyle(fontSize: 14),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (value) =>
+                            provider.selectJenisKelamin(value),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Jenis kelamin harus dipilih';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Row for No Telepon and Social Media
+        Row(
+          children: [
+            // No Telepon
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'No Telepon *',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.darkGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _noTeleponController,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan nomor telepon',
+                          hintStyle: const TextStyle(color: AppTheme.grey),
+                          filled: true,
+                          fillColor: AppTheme.lightGrey,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                        ),
+                        onChanged: (value) {
+                          provider.setNoTelepon(value);
+                          debugPrint('No telepon changed: $value');
+                        },
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Nomor telepon harus diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Social Media input
+            Expanded(
+              flex: 1,
+              child: Consumer<PengaduanProvider>(
+                builder: (context, provider, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Social Media',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.darkGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _socialMediaController,
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan akun social media',
+                          hintStyle: const TextStyle(color: AppTheme.grey),
+                          filled: true,
+                          fillColor: AppTheme.lightGrey,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                        ),
+                        onChanged: (value) {
+                          provider.setSocialMedia(value);
+                          debugPrint('Social media changed: $value');
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

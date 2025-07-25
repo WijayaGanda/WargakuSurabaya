@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../admin/screens/admin_main_screen.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../admin/providers/admin_auth_provider.dart';
@@ -155,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (success) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (context) => const AdminMainScreen(),
+                builder: (context) => const MainScreen(),
               ),
             );
           } else {
@@ -267,11 +266,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            // User role is OPD/Admin - navigate to admin dashboard
-            debugPrint('🏃 Navigating to AdminMainScreen (OPD role)');
+            // User role is OPD/Admin - navigate to main screen (not admin screen anymore)
+            debugPrint('🏃 Navigating to MainScreen (OPD role)');
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (context) => const AdminMainScreen(),
+                builder: (context) => const MainScreen(),
               ),
             );
           } else {
@@ -321,12 +320,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (mounted) {
             if (authProvider.isAdmin()) {
-              // User role is OPD/Admin - navigate to admin dashboard
+              // User role is OPD/Admin - navigate to main screen (not admin screen anymore)
               debugPrint(
-                  '🏃 Navigating to AdminMainScreen (biometric, OPD role)');
+                  '🏃 Navigating to MainScreen (biometric, OPD role)');
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const AdminMainScreen(),
+                  builder: (context) => const MainScreen(),
                 ),
               );
             } else {

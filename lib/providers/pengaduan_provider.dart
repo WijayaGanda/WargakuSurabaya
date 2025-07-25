@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../models/kategori_keluhan_model.dart';
 import '../models/keluhan_submission_model.dart';
+import '../models/channel_model.dart';
 
 class PengaduanProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
@@ -12,6 +13,7 @@ class PengaduanProvider with ChangeNotifier {
   bool _isLoadingKecamatan = false;
   bool _isLoadingKelurahan = false;
   bool _isLoadingInstansi = false;
+  bool _isLoadingChannel = false;
   bool _isSubmitting = false;
 
   // Data
@@ -20,6 +22,7 @@ class PengaduanProvider with ChangeNotifier {
   List<WilayahModel> _kecamatanList = [];
   List<WilayahModel> _kelurahanList = [];
   List<InstansiModel> _instansiList = [];
+  List<ChannelModel> _channelList = [];
 
   // Error messages
   String? _errorMessage;
@@ -36,6 +39,14 @@ class PengaduanProvider with ChangeNotifier {
   WilayahModel? _selectedKelurahan;
   InstansiModel? _selectedInstansi;
 
+  // OPD-specific fields
+  ChannelModel? _selectedChannel;
+  String? _selectedJenisKelamin;
+  String? _socialMedia;
+  String? _tanggalPengaduan;
+  String? _namaWarga;
+  String? _noTelepon;
+
   // Auto-populated fields
   String? _jenisTopik;
   List<InstansiModel> _instansiFiltered = [];
@@ -46,6 +57,7 @@ class PengaduanProvider with ChangeNotifier {
   bool get isLoadingKecamatan => _isLoadingKecamatan;
   bool get isLoadingKelurahan => _isLoadingKelurahan;
   bool get isLoadingInstansi => _isLoadingInstansi;
+  bool get isLoadingChannel => _isLoadingChannel;
   bool get isSubmitting => _isSubmitting;
 
   List<KategoriKeluhanModel> get kategoriList => _kategoriList;
@@ -53,6 +65,7 @@ class PengaduanProvider with ChangeNotifier {
   List<WilayahModel> get kecamatanList => _kecamatanList;
   List<WilayahModel> get kelurahanList => _kelurahanList;
   List<InstansiModel> get instansiList => _instansiList;
+  List<ChannelModel> get channelList => _channelList;
 
   String? get errorMessage => _errorMessage;
 
@@ -66,6 +79,14 @@ class PengaduanProvider with ChangeNotifier {
   WilayahModel? get selectedKecamatan => _selectedKecamatan;
   WilayahModel? get selectedKelurahan => _selectedKelurahan;
   InstansiModel? get selectedInstansi => _selectedInstansi;
+
+  // OPD-specific getters
+  ChannelModel? get selectedChannel => _selectedChannel;
+  String? get selectedJenisKelamin => _selectedJenisKelamin;
+  String? get socialMedia => _socialMedia;
+  String? get tanggalPengaduan => _tanggalPengaduan;
+  String? get namaWarga => _namaWarga;
+  String? get noTelepon => _noTelepon;
 
   // Auto-populated getters
   String? get jenisTopik => _jenisTopik;
@@ -163,6 +184,23 @@ class PengaduanProvider with ChangeNotifier {
     }
   }
 
+  // Fetch channel list for OPD
+  Future<void> fetchChannel() async {
+    _isLoadingChannel = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _channelList = await _apiService.getChannelList();
+    } catch (e) {
+      _errorMessage = e.toString();
+      debugPrint('Error fetching channel: $e');
+    } finally {
+      _isLoadingChannel = false;
+      notifyListeners();
+    }
+  }
+
   // Submit keluhan
   Future<bool> submitKeluhan({
     required String tokenMedcen,
@@ -200,6 +238,13 @@ class PengaduanProvider with ChangeNotifier {
         kecamatanMedcenId: _selectedKecamatan!.medcenId,
         kelurahanMedcenId: _selectedKelurahan!.medcenId,
         fotoPath: fotoPath,
+        // OPD fields
+        channelId: _selectedChannel?.id,
+        jenisKelamin: _selectedJenisKelamin,
+        socialMedia: _socialMedia,
+        tanggalPengaduan: _tanggalPengaduan,
+        namaWarga: _namaWarga,
+        noTelepon: _noTelepon,
       );
 
       final response = await _apiService.submitKeluhan(
@@ -287,6 +332,15 @@ class PengaduanProvider with ChangeNotifier {
     _selectedKecamatan = null;
     _selectedKelurahan = null;
     _selectedInstansi = null;
+
+    // Clear OPD-specific fields
+    _selectedChannel = null;
+    _selectedJenisKelamin = null;
+    _socialMedia = null;
+    _tanggalPengaduan = null;
+    _namaWarga = null;
+    _noTelepon = null;
+
     _jenisTopik = null;
     _instansiFiltered.clear();
     _topikList.clear();
@@ -378,6 +432,37 @@ class PengaduanProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  // OPD-specific selector methods
+  void selectChannel(ChannelModel? channel) {
+    _selectedChannel = channel;
+    notifyListeners();
+  }
+
+  void selectJenisKelamin(String? jenisKelamin) {
+    _selectedJenisKelamin = jenisKelamin;
+    notifyListeners();
+  }
+
+  void setSocialMedia(String? socialMedia) {
+    _socialMedia = socialMedia;
+    notifyListeners();
+  }
+
+  void setTanggalPengaduan(String? tanggalPengaduan) {
+    _tanggalPengaduan = tanggalPengaduan;
+    notifyListeners();
+  }
+
+  void setNamaWarga(String? namaWarga) {
+    _namaWarga = namaWarga;
+    notifyListeners();
+  }
+
+  void setNoTelepon(String? noTelepon) {
+    _noTelepon = noTelepon;
+    notifyListeners();
+  }
+
   // Reset all selections
   void resetSelections() {
     _selectedKategori = null;
@@ -385,10 +470,29 @@ class PengaduanProvider with ChangeNotifier {
     _selectedKecamatan = null;
     _selectedKelurahan = null;
     _selectedInstansi = null;
+
+    // Reset OPD-specific fields
+    _selectedChannel = null;
+    _selectedJenisKelamin = null;
+    _socialMedia = null;
+    _tanggalPengaduan = null;
+    _namaWarga = null;
+    _noTelepon = null;
+
     _jenisTopik = null;
     _instansiFiltered.clear();
     _topikList.clear();
     _kelurahanList.clear();
     notifyListeners();
+  }
+
+  // Initialize data with OPD fields if needed
+  Future<void> initializeDataWithOPD(String tokenMedcen, String bearerToken,
+      {bool isOPD = false}) async {
+    await Future.wait([
+      fetchKategori(tokenMedcen),
+      fetchKecamatan(bearerToken),
+      if (isOPD) fetchChannel(),
+    ]);
   }
 }
