@@ -5,6 +5,7 @@ class TanggapanModel {
   final String? fotoUrl; // Ubah dari bool ke String? untuk menyimpan URL foto
   final String? user;
   final String? instansi;
+  final String? namaPengirim; // Field baru untuk nama pengirim yang sebenarnya
 
   TanggapanModel({
     required this.tanggapan,
@@ -13,6 +14,7 @@ class TanggapanModel {
     this.fotoUrl,
     this.user,
     this.instansi,
+    this.namaPengirim,
   });
 
   // Helper getter untuk cek apakah ada foto
@@ -26,6 +28,8 @@ class TanggapanModel {
       fotoUrl: _parseFoto(json['foto']),
       user: json['user'], // Biarkan null jika memang null
       instansi: json['instansi'],
+      namaPengirim: json['nama_pengirim'] ??
+          json['user'], // Field baru untuk nama pengirim asli
     );
   }
 
@@ -48,6 +52,7 @@ class TanggapanModel {
       'foto': fotoUrl,
       'user': user,
       'instansi': instansi,
+      'nama_pengirim': namaPengirim,
     };
   }
 

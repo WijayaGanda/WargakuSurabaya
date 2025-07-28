@@ -8,11 +8,13 @@ import 'package:provider/provider.dart';
 class ChatBubbleWidget extends StatelessWidget {
   final TanggapanModel tanggapan;
   final bool isFromOPD;
+  final String? originalUserName; // Nama user asli dari detail keluhan
 
   const ChatBubbleWidget({
     super.key,
     required this.tanggapan,
     required this.isFromOPD,
+    this.originalUserName,
   });
 
   @override
@@ -73,17 +75,16 @@ class ChatBubbleWidget extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     gradient: isFromOPD
-                        ? LinearGradient(
-                            colors: [
-                              AppTheme.grey.withValues(alpha: 0.8),
-                              AppTheme.grey.withValues(alpha: 0.6),
-                            ],
+                        ? const LinearGradient(
+                            colors: [AppTheme.darkGrey, AppTheme.grey],
                           )
                         : AppTheme.primaryGradient,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isFromOPD ? Icons.business_rounded : Icons.person_rounded,
+                    isFromOPD
+                        ? Icons.support_agent_rounded
+                        : Icons.person_rounded,
                     color: Colors.white,
                     size: 18,
                   ),
@@ -92,28 +93,47 @@ class ChatBubbleWidget extends StatelessWidget {
                 Expanded(
                   child: Consumer<AuthProvider>(
                     builder: (context, authProvider, child) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tanggapan.user ?? 'Unknown User',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.darkGrey,
-                            ),
-                          ),
-                          if (tanggapan.instansi != null &&
-                              tanggapan.instansi!.isNotEmpty)
-                            Text(
-                              tanggapan.instansi!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.grey.withValues(alpha: 0.8),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                        ],
+                      String senderName;
+                      if (isFromOPD) {
+                        // Pesan dari OPD - tampilkan nama petugas dan instansi
+                        senderName =
+                            '${tanggapan.user ?? 'Petugas'} - ${tanggapan.instansi}';
+                      } else {
+                        // Pesan dari user - prioritaskan namaPengirim, fallback ke user, kemudian originalUserName, terakhir ke fallback default
+                        if (tanggapan.namaPengirim != null &&
+                            tanggapan.namaPengirim!.isNotEmpty) {
+                          senderName = tanggapan.namaPengirim!;
+                        } else if (tanggapan.user != null &&
+                            tanggapan.user!.isNotEmpty) {
+                          // Cek apakah tanggapan.user adalah nama OPD (indikasi error API)
+                          if (tanggapan.user!.toLowerCase().contains('dinas') ||
+                              tanggapan.user!.toLowerCase().contains('badan') ||
+                              tanggapan.user!
+                                  .toLowerCase()
+                                  .contains('kantor')) {
+                            // Gunakan originalUserName jika tanggapan.user terlihat seperti nama instansi
+                            senderName = originalUserName ?? 'User';
+                          } else {
+                            senderName = tanggapan.user!;
+                          }
+                        } else if (originalUserName != null &&
+                            originalUserName!.isNotEmpty) {
+                          senderName = originalUserName!;
+                        } else {
+                          // Fallback terakhir - cek AuthProvider hanya jika benar-benar tidak ada data
+                          senderName = authProvider.user?.nama ?? 'User';
+                        }
+                      }
+
+                      return Text(
+                        senderName,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isFromOPD
+                              ? AppTheme.darkGrey
+                              : AppTheme.primaryRed,
+                        ),
                       );
                     },
                   ),
@@ -125,19 +145,25 @@ class ChatBubbleWidget extends StatelessWidget {
                     gradient: isFromOPD
                         ? LinearGradient(
                             colors: [
-                              AppTheme.grey.withValues(alpha: 0.2),
-                              AppTheme.grey.withValues(alpha: 0.1),
+                              AppTheme.darkGrey.withValues(alpha: 0.15),
+                              AppTheme.darkGrey.withValues(alpha: 0.1),
                             ],
                           )
-                        : AppTheme.primaryGradient,
+                        : LinearGradient(
+                            colors: [
+                              AppTheme.primaryRed.withValues(alpha: 0.25),
+                              AppTheme.primaryRed.withValues(alpha: 0.15),
+                            ],
+                          ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     isFromOPD ? 'OPD' : 'USER',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: isFromOPD ? AppTheme.grey : Colors.white,
+                      fontWeight: FontWeight.w700,
+                      color:
+                          isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
                       letterSpacing: 0.5,
                     ),
                   ),

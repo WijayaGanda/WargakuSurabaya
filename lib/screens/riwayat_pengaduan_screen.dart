@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'dart:io';
 import 'dart:async';
 import '../utils/app_theme.dart';
 import '../utils/image_utils.dart';
-import '../utils/map_widget_utils.dart';
 import '../providers/keluhan_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/keluhan_detail/keluhan_card_widget.dart';
 import '../widgets/keluhan_detail/chat_input_widget.dart';
+import '../widgets/keluhan_detail/chat_bubble_widget.dart';
 import '../widgets/keluhan_detail/search_and_filter_widget.dart';
 import '../widgets/keluhan_detail/empty_state_widget.dart';
+import '../widgets/keluhan_detail/detail_section_widget.dart';
+import '../widgets/keluhan_detail/section_header_widget.dart';
+import '../widgets/keluhan_detail/map_widget.dart';
+import '../widgets/keluhan_detail/action_buttons_widget.dart';
 import '../models/keluhan_model.dart';
-import '../models/tanggapan_model.dart';
 
 class RiwayatPengaduanScreen extends StatefulWidget {
   const RiwayatPengaduanScreen({super.key});
@@ -601,34 +603,40 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Section: Informasi Umum
-              _buildSectionHeader('Informasi'),
-              _buildDetailSection('Instansi Perangkat Daerah', detail.instansi),
-              _buildDetailSection('Nama Warga', detail.displayName),
-              _buildDetailSection('Kategori Pengaduan', detail.kategori),
-              _buildDetailSection('Nomor Telepon', detail.telepon),
-              _buildDetailSection('Topik Pengaduan', detail.topik),
-              _buildDetailSection('Alamat Email', detail.email),
+              const SectionHeaderWidget(title: 'Informasi'),
+              DetailSectionWidget(
+                  label: 'Instansi Perangkat Daerah', value: detail.instansi),
+              DetailSectionWidget(
+                  label: 'Nama Warga', value: detail.displayName),
+              DetailSectionWidget(
+                  label: 'Kategori Pengaduan', value: detail.kategori),
+              DetailSectionWidget(
+                  label: 'Nomor Telepon', value: detail.telepon),
+              DetailSectionWidget(
+                  label: 'Topik Pengaduan', value: detail.topik),
+              DetailSectionWidget(label: 'Alamat Email', value: detail.email),
 
               // Section: Isi Pengaduan
-              _buildSectionHeader('Isi Pengaduan'),
-              _buildDetailSection('Deskripsi', detail.keluhan, isContent: true),
+              const SectionHeaderWidget(title: 'Isi Pengaduan'),
+              DetailSectionWidget(
+                  label: 'Deskripsi', value: detail.keluhan, isContent: true),
 
               // Section: Lokasi Kejadian
-              _buildSectionHeader('Lokasi Kejadian'),
+              const SectionHeaderWidget(title: 'Lokasi Kejadian'),
               if (detail.koordinat.isNotEmpty) ...[
-                // _buildDetailSection('Koordinat', detail.koordinat),
-                // Tambahkan peta di sini
-                _buildMapWidget(detail),
+                MapWidget(detail: detail),
               ],
-              _buildDetailSection('Alamat Lengkap',
-                  '${detail.alamat}\n${detail.kelurahan}, ${detail.kecamatan}',
+              DetailSectionWidget(
+                  label: 'Alamat Lengkap',
+                  value:
+                      '${detail.alamat}\n${detail.kelurahan}, ${detail.kecamatan}',
                   isContent: true),
-              _buildDetailSection('Kecamatan ', detail.kecamatan),
-              _buildDetailSection('Kelurahan ', detail.kelurahan),
+              DetailSectionWidget(label: 'Kecamatan ', value: detail.kecamatan),
+              DetailSectionWidget(label: 'Kelurahan ', value: detail.kelurahan),
 
               if (detail.foto.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _buildSectionHeader('Lampiran'),
+                const SectionHeaderWidget(title: 'Lampiran'),
                 const SizedBox(height: 10),
                 ImageUtils.buildZoomableImage(
                   imageUrl: detail.foto,
@@ -640,17 +648,15 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
               const SizedBox(height: 12),
 
-              // Delete button (only show if status is BELUM DITANGGAPI)
-              if (keluhanProvider.canDeleteKeluhan(detail.status)) ...[
-                const SizedBox(height: 24),
-                _buildDeleteKeluhanButton(keluhan, keluhanProvider),
-              ],
-
-              // Complete button (only show if status is SUDAH DITINDAKLANJUTI)
-              if (keluhanProvider.canCompleteKeluhan(detail.status)) ...[
-                const SizedBox(height: 24),
-                _buildCompleteKeluhanButton(keluhan, keluhanProvider),
-              ],
+              // Action buttons
+              ActionButtonsWidget(
+                keluhan: keluhan,
+                keluhanProvider: keluhanProvider,
+                onDelete: () =>
+                    _showDeleteConfirmation(keluhan, keluhanProvider),
+                onComplete: () =>
+                    _showCompleteConfirmation(keluhan, keluhanProvider),
+              ),
 
               const SizedBox(height: 40),
             ],
@@ -939,16 +945,32 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                               if (isFromOPD) ...[
                                 // Chat from OPD (left side)
                                 Expanded(
-                                  child: _buildChatBubble(
-                                      context, tanggapan, isFromOPD),
+                                  child: Consumer<KeluhanProvider>(
+                                    builder: (context, keluhanProvider, child) {
+                                      return ChatBubbleWidget(
+                                        tanggapan: tanggapan,
+                                        isFromOPD: isFromOPD,
+                                        originalUserName: keluhanProvider
+                                            .keluhanDetail?.displayName,
+                                      );
+                                    },
+                                  ),
                                 ),
                                 const SizedBox(width: 60),
                               ] else ...[
                                 // Chat from user (right side)
                                 const SizedBox(width: 60),
                                 Expanded(
-                                  child: _buildChatBubble(
-                                      context, tanggapan, isFromOPD),
+                                  child: Consumer<KeluhanProvider>(
+                                    builder: (context, keluhanProvider, child) {
+                                      return ChatBubbleWidget(
+                                        tanggapan: tanggapan,
+                                        isFromOPD: isFromOPD,
+                                        originalUserName: keluhanProvider
+                                            .keluhanDetail?.displayName,
+                                      );
+                                    },
+                                  ),
                                 ),
                               ],
                             ],
@@ -976,191 +998,6 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
           ],
         );
       },
-    );
-  }
-
-  Widget _buildChatBubble(
-      BuildContext context, TanggapanModel tanggapan, bool isFromOPD) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: isFromOPD
-            ? LinearGradient(
-                colors: [
-                  AppTheme.lightGrey.withValues(alpha: 0.3),
-                  AppTheme.lightGrey.withValues(alpha: 0.1),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : LinearGradient(
-                colors: [
-                  AppTheme.primaryRed.withValues(alpha: 0.1),
-                  AppTheme.primaryRed.withValues(alpha: 0.05),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(20),
-          topRight: const Radius.circular(20),
-          bottomLeft:
-              isFromOPD ? const Radius.circular(6) : const Radius.circular(20),
-          bottomRight:
-              isFromOPD ? const Radius.circular(20) : const Radius.circular(6),
-        ),
-        border: Border.all(
-          color: isFromOPD
-              ? AppTheme.lightGrey.withValues(alpha: 0.4)
-              : AppTheme.primaryRed.withValues(alpha: 0.2),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (isFromOPD ? Colors.black : AppTheme.primaryRed)
-                .withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with sender name and institution
-            Row(
-              children: [
-                // Avatar circle
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    gradient: isFromOPD
-                        ? const LinearGradient(
-                            colors: [AppTheme.darkGrey, AppTheme.grey],
-                          )
-                        : AppTheme.primaryGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isFromOPD
-                        ? Icons.support_agent_rounded
-                        : Icons.person_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Consumer<AuthProvider>(
-                    builder: (context, authProvider, child) {
-                      String senderName;
-                      if (isFromOPD) {
-                        // Pesan dari OPD - tampilkan nama petugas dan instansi
-                        senderName =
-                            '${tanggapan.user ?? 'Petugas'} - ${tanggapan.instansi}';
-                      } else {
-                        // Pesan dari user - ambil nama dari AuthProvider atau fallback
-                        senderName =
-                            authProvider.user?.nama ?? tanggapan.user ?? 'Anda';
-                      }
-
-                      return Text(
-                        senderName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isFromOPD
-                              ? AppTheme.darkGrey
-                              : AppTheme.primaryRed,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    gradient: isFromOPD
-                        ? LinearGradient(
-                            colors: [
-                              AppTheme.darkGrey.withValues(alpha: 0.15),
-                              AppTheme.darkGrey.withValues(alpha: 0.1),
-                            ],
-                          )
-                        : LinearGradient(
-                            colors: [
-                              AppTheme.primaryRed.withValues(alpha: 0.25),
-                              AppTheme.primaryRed.withValues(alpha: 0.15),
-                            ],
-                          ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    isFromOPD ? 'OPD' : 'USER',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color:
-                          isFromOPD ? AppTheme.darkGrey : AppTheme.primaryRed,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // Message content
-            Text(
-              tanggapan.tanggapan,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.darkGrey,
-                height: 1.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-
-            // Show image if available
-            if (tanggapan.hasFoto && tanggapan.fotoUrl != null) ...[
-              const SizedBox(height: 12),
-              ImageUtils.buildZoomableImage(
-                imageUrl: tanggapan.fotoUrl!,
-                onTap: () =>
-                    ImageUtils.showImageFullscreen(context, tanggapan.fotoUrl!),
-                height: 200,
-              ),
-            ],
-
-            const SizedBox(height: 12),
-
-            // Timestamp
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                const Icon(
-                  Icons.access_time_rounded,
-                  size: 12,
-                  color: AppTheme.grey,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  tanggapan.formattedDate,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.grey,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1224,229 +1061,6 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
     _chatRefreshTimer?.cancel();
     _chatRefreshTimer = null;
     debugPrint('Stopped chat auto-refresh');
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16, top: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 20,
-            decoration: BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.darkGrey,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailSection(String label, String value,
-      {bool isStatus = false, Color? statusColor, bool isContent = false}) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppTheme.black,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          if (isStatus)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    (statusColor ?? AppTheme.grey).withValues(alpha: 0.1),
-                    (statusColor ?? AppTheme.grey).withValues(alpha: 0.05),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: statusColor ?? AppTheme.grey,
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                        (statusColor ?? AppTheme.grey).withValues(alpha: 0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: statusColor ?? AppTheme.grey,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: statusColor ?? AppTheme.grey,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else if (isContent)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppTheme.lightGrey.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppTheme.lightGrey.withValues(alpha: 0.5),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.darkGrey,
-                  height: 1.6,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.grey,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMapWidget(dynamic detail) {
-    // Parse koordinat dari string "lat, lng"
-    if (detail.koordinat.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    try {
-      final koordinatParts = detail.koordinat.split(',');
-      if (koordinatParts.length != 2) {
-        return const SizedBox.shrink();
-      }
-
-      final double lat = double.parse(koordinatParts[0].trim());
-      final double lng = double.parse(koordinatParts[1].trim());
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Lokasi di Peta',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppTheme.grey,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            height: 200,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: GoogleMap(
-                initialCameraPosition: CameraPosition(
-                  target: LatLng(lat, lng),
-                  zoom: 16.0,
-                ),
-                markers: {
-                  Marker(
-                    markerId: const MarkerId('pengaduan_location'),
-                    position: LatLng(lat, lng),
-                    infoWindow: InfoWindow(
-                      title: 'Lokasi Pengaduan',
-                      snippet: '${detail.kelurahan}, ${detail.kecamatan}',
-                    ),
-                  ),
-                },
-                mapType: MapType.normal,
-                myLocationEnabled: false,
-                myLocationButtonEnabled: false,
-                zoomControlsEnabled: false,
-                scrollGesturesEnabled: true,
-                zoomGesturesEnabled: true,
-                tiltGesturesEnabled: true,
-                rotateGesturesEnabled: true,
-                compassEnabled: true,
-                mapToolbarEnabled: false,
-              ),
-            ),
-          ),
-          // Tombol Share dan Buka Maps menggunakan utility
-          MapWidgetUtils.buildMapActionButtons(
-            context: context,
-            lat: lat,
-            lng: lng,
-            detail: detail,
-          ),
-        ],
-      );
-    } catch (e) {
-      return const SizedBox.shrink();
-    }
   }
 
   Future<void> _sendMessage(
@@ -1528,52 +1142,6 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
         );
       }
     }
-  }
-
-  Widget _buildDeleteKeluhanButton(
-      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      child: ElevatedButton(
-        onPressed: keluhanProvider.isDeletingKeluhan
-            ? null
-            : () => _showDeleteConfirmation(keluhan, keluhanProvider),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 12,
-          ),
-        ),
-        child: keluhanProvider.isDeletingKeluhan
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.delete_outline, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Hapus Keluhan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
   }
 
   void _showDeleteConfirmation(
@@ -1873,51 +1441,5 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
         );
       }
     }
-  }
-
-  Widget _buildCompleteKeluhanButton(
-      KeluhanModel keluhan, KeluhanProvider keluhanProvider) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      child: ElevatedButton(
-        onPressed: keluhanProvider.isCompletingKeluhan
-            ? null
-            : () => _showCompleteConfirmation(keluhan, keluhanProvider),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.green,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 12,
-          ),
-        ),
-        child: keluhanProvider.isCompletingKeluhan
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_outline, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Selesaikan Laporan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
   }
 }
