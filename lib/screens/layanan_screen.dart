@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
+import '../providers/auth_provider.dart';
 import '../models/kategori_model.dart';
 import '../models/application_model.dart';
 import '../services/bookmark_service.dart';
@@ -93,8 +94,16 @@ class _LayananScreenState extends State<LayananScreen> {
 
   Future<void> _loadData() async {
     final layananProvider = context.read<LayananProvider>();
-    await layananProvider.fetchKategoriApplications();
-    await layananProvider.fetchApplications();
+    final authProvider = context.read<AuthProvider>();
+
+    // Check if user is logged in and has access token
+    if (authProvider.isLoggedIn && authProvider.token != null) {
+      // Use new API with access token
+      await layananProvider.fetchAppList(accessToken: authProvider.token);
+    } else {
+      // User not logged in, set error message
+      layananProvider.errorMessage = 'Harap Login untuk mengakses layanan';
+    }
   }
 
   Future<void> _loadBookmarks() async {

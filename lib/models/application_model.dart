@@ -24,7 +24,9 @@ class ApplicationModel {
   factory ApplicationModel.fromJson(Map<String, dynamic> json) {
     return ApplicationModel(
       id: json['id'] ?? 0,
-      nama: json['name_applications'] ?? '', // Sesuai response API
+      nama: json['name'] ??
+          json['name_applications'] ??
+          '', // Support both new and old format
       deskripsi: json['description'],
       iconUrl: json['image'],
       homeUrl: json['home_url'], // Field yang benar dari API

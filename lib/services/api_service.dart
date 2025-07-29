@@ -29,6 +29,68 @@ class ApiService {
         'Accept': 'application/json',
       };
 
+  // Headers with authorization
+  Map<String, String> _headersWithAuth(String accessToken) => {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $accessToken',
+      };
+
+  // === NEW APP LIST API ===
+  Future<Map<String, dynamic>> getAppList(String accessToken) async {
+    try {
+      String url = '${AppConstants.wargakuBaseUrl}/v1/app-list';
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: _headersWithAuth(accessToken),
+      );
+
+      if (response.statusCode == 200) {
+        final dynamic data = json.decode(response.body);
+
+        if (data is Map<String, dynamic> &&
+            data['status'] == true &&
+            data.containsKey('data')) {
+          final List<dynamic> categories = data['data'];
+          List<KategoriModel> kategoriList = [];
+          List<ApplicationModel> applicationsList = [];
+
+          // Parse categories and their applications
+          for (var category in categories) {
+            // Add category
+            kategoriList.add(KategoriModel.fromJson(category));
+
+            // Add applications from this category
+            if (category.containsKey('applications') &&
+                category['applications'] is List) {
+              final List<dynamic> apps = category['applications'];
+              for (var app in apps) {
+                // Add category ID to application data
+                app['application_categories_id'] = category['id'];
+                app['name_categories'] = category['name'];
+                applicationsList.add(ApplicationModel.fromJson(app));
+              }
+            }
+          }
+
+          return {
+            'categories': kategoriList,
+            'applications': applicationsList,
+          };
+        } else {
+          throw Exception('Invalid response format');
+        }
+      } else if (response.statusCode == 401) {
+        throw Exception('Harap Login untuk mengakses layanan');
+      } else {
+        throw Exception('Failed to load app list: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error fetching app list: $e');
+    }
+  }
+
   // === KATEGORI APPLICATIONS ===
   Future<List<KategoriModel>> getKategoriApplications({
     int? id,

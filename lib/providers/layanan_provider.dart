@@ -5,7 +5,7 @@ import '../services/api_service.dart';
 
 class LayananProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
-  
+
   bool _isLoading = false;
   List<KategoriModel> _kategoriList = [];
   List<ApplicationModel> _applicationsList = [];
@@ -17,7 +17,38 @@ class LayananProvider with ChangeNotifier {
   List<ApplicationModel> get applicationsList => _applicationsList;
   String? get errorMessage => _errorMessage;
 
-  // Fetch kategori applications
+  // Setter for error message
+  set errorMessage(String? message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
+
+  // Fetch app list with new API
+  Future<void> fetchAppList({String? accessToken}) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      if (accessToken == null || accessToken.isEmpty) {
+        throw Exception('Harap Login untuk mengakses layanan');
+      }
+
+      final result = await _apiService.getAppList(accessToken);
+      _kategoriList =
+          (result['categories'] as List<dynamic>).cast<KategoriModel>();
+      _applicationsList =
+          (result['applications'] as List<dynamic>).cast<ApplicationModel>();
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Fetch kategori applications - keep for backward compatibility
   Future<void> fetchKategoriApplications({
     int? id,
     String? urutan,
@@ -40,7 +71,7 @@ class LayananProvider with ChangeNotifier {
     }
   }
 
-  // Fetch applications
+  // Fetch applications - keep for backward compatibility
   Future<void> fetchApplications({
     int? applicationCategoriesId,
     String? nameCategories,
@@ -71,7 +102,9 @@ class LayananProvider with ChangeNotifier {
 
   // Get applications by category
   List<ApplicationModel> getApplicationsByCategory(int categoryId) {
-    return _applicationsList.where((app) => app.kategoriId == categoryId).toList();
+    return _applicationsList
+        .where((app) => app.kategoriId == categoryId)
+        .toList();
   }
 
   // Clear error message
