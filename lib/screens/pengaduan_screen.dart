@@ -367,7 +367,25 @@ class _PengaduanScreenState extends State<PengaduanScreen>
   }
 
   Future<void> _submitForm() async {
+    // Validasi isi pengaduan
+    if (_isiPengaduanController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Isi pengaduan harus diisi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    // Validasi form lainnya
     if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap periksa kembali form yang telah diisi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
@@ -409,14 +427,51 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     final selectedKecamatan = pengaduanProvider.selectedKecamatan;
     final selectedKelurahan = pengaduanProvider.selectedKelurahan;
 
-    if (selectedKategori == null ||
-        selectedTopik == null ||
-        selectedInstansi == null ||
-        selectedKecamatan == null ||
-        selectedKelurahan == null) {
+    // Validasi dropdown satu per satu untuk pesan yang lebih spesifik
+    if (selectedKategori == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap lengkapi semua dropdown yang wajib diisi.'),
+          content: Text('Harap pilih kategori keluhan.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedTopik == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap pilih topik keluhan.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedInstansi == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap pilih instansi terkait.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedKecamatan == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap pilih kecamatan.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (selectedKelurahan == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap pilih kelurahan.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -431,18 +486,50 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       final namaWarga = pengaduanProvider.namaWarga;
       final noTelepon = pengaduanProvider.noTelepon;
 
-      if (selectedChannel == null ||
-          selectedJenisKelamin == null ||
-          selectedJenisKelamin.isEmpty ||
-          tanggalPengaduan == null ||
-          tanggalPengaduan.trim().isEmpty ||
-          namaWarga == null ||
-          namaWarga.trim().isEmpty ||
-          noTelepon == null ||
-          noTelepon.trim().isEmpty) {
+      if (selectedChannel == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap lengkapi semua field OPD yang wajib diisi.'),
+            content: Text('Harap pilih channel pengaduan.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (selectedJenisKelamin == null || selectedJenisKelamin.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap pilih jenis kelamin.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (tanggalPengaduan == null || tanggalPengaduan.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap isi tanggal pengaduan.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (namaWarga == null || namaWarga.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap isi nama warga.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (noTelepon == null || noTelepon.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Harap isi nomor telepon.'),
             backgroundColor: Colors.red,
           ),
         );
