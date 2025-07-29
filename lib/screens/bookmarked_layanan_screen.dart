@@ -22,6 +22,7 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   final BookmarkService _bookmarkService = BookmarkService.instance;
   Set<int> _bookmarkedIds = <int>{};
   bool _isLoading = true;
+  bool _hasChanges = false; // Track if any changes were made
 
   @override
   void initState() {
@@ -106,6 +107,7 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   Future<void> _removeFromBookmark(ApplicationModel app) async {
     final success = await _bookmarkService.removeBookmark(app.id);
     if (success) {
+      _hasChanges = true; // Mark that changes were made
       await _loadBookmarks();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -120,35 +122,49 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Layanan Tersimpan',
-          style: TextStyle(
-            color: AppTheme.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppTheme.primaryRed,
-        iconTheme: const IconThemeData(color: AppTheme.white),
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppTheme.primaryGradient,
-        ),
-        child: Container(
-          margin: const EdgeInsets.only(top: 20),
-          decoration: const BoxDecoration(
-            color: AppTheme.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(30),
-              topRight: Radius.circular(30),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          Navigator.of(context).pop(_hasChanges);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Layanan Tersimpan',
+            style: TextStyle(
+              color: AppTheme.white,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          child: _isLoading
-              ? const LoadingWidget(message: 'Memuat layanan tersimpan...')
-              : _buildContent(),
+          backgroundColor: AppTheme.primaryRed,
+          iconTheme: const IconThemeData(color: AppTheme.white),
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.of(context).pop(_hasChanges);
+            },
+          ),
+        ),
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: AppTheme.primaryGradient,
+          ),
+          child: Container(
+            margin: const EdgeInsets.only(top: 20),
+            decoration: const BoxDecoration(
+              color: AppTheme.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(30),
+                topRight: Radius.circular(30),
+              ),
+            ),
+            child: _isLoading
+                ? const LoadingWidget(message: 'Memuat layanan tersimpan...')
+                : _buildContent(),
+          ),
         ),
       ),
     );
@@ -313,53 +329,24 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color:
-                                app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                    ? Colors.green.withValues(alpha: 0.1)
-                                    : Colors.orange.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                ? 'Tersedia'
-                                : 'Segera Hadir',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color:
-                                  app.homeUrl != null && app.homeUrl!.isNotEmpty
-                                      ? Colors.green
-                                      : Colors.orange,
-                              fontWeight: FontWeight.w500,
-                            ),
+                    // Hanya menampilkan kategori, hapus status tersedia
+                    if (app.namaKategori != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          app.namaKategori!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryRed,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        if (app.namaKategori != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              app.namaKategori!,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.primaryRed,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
