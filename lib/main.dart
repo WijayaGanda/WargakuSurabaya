@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
-import 'admin/providers/admin_auth_provider.dart'; // Tambahkan ini
-import 'admin/providers/pengaduan_admin_provider.dart';
-import 'admin/screens/admin_main_screen.dart';
 import 'providers/agenda_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/keluhan_provider.dart';
@@ -45,9 +42,6 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
         ChangeNotifierProvider(create: (_) => ChangePasswordProvider()),
         ChangeNotifierProvider(create: (_) => LocationProvider()),
-        ChangeNotifierProvider(create: (_) => PengaduanAdminProvider()),
-        ChangeNotifierProvider(
-            create: (_) => AdminAuthProvider()), // Tambahkan ini
       ],
       child: MaterialApp(
         title: AppConstants.appName,
@@ -83,15 +77,12 @@ class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
           '🚀 SplashScreenWrapper: Initializing auth before navigation...');
 
       final authProvider = context.read<AuthProvider>();
-      final adminAuthProvider = context.read<AdminAuthProvider>();
 
-      // Initialize auth providers
+      // Initialize auth provider
       await authProvider.initializeAuth();
-      await adminAuthProvider.initializeAdminAuth();
 
       debugPrint('🚀 SplashScreenWrapper: Auth initialized');
       debugPrint('🚀 Auth Status: ${authProvider.isLoggedIn}');
-      debugPrint('🚀 Admin Status: ${adminAuthProvider.isLoggedIn}');
       debugPrint('🚀 User: ${authProvider.user?.username}');
       debugPrint('🚀 Has Token: ${authProvider.token != null}');
 
@@ -138,21 +129,17 @@ class _AppInitializerState extends State<AppInitializer> {
     // Initialize auth provider and wait for completion
     if (mounted) {
       final authProvider = context.read<AuthProvider>();
-      final adminAuthProvider = context.read<AdminAuthProvider>();
 
       await authProvider.initializeAuth();
-      await adminAuthProvider.initializeAdminAuth();
 
       // Debug: Print auth status after initialization
       debugPrint('📊 === FINAL AUTH STATUS ===');
       debugPrint('Auth Status: ${authProvider.isLoggedIn}');
-      debugPrint('Admin Status: ${adminAuthProvider.isLoggedIn}');
       debugPrint('Has Token: ${authProvider.token != null}');
       debugPrint('Has User: ${authProvider.user != null}');
       debugPrint('User Role: ${authProvider.user?.role}');
       debugPrint('User isAdmin: ${authProvider.user?.isAdmin()}');
       debugPrint('User isUser: ${authProvider.user?.isUser()}');
-      debugPrint('Admin User: ${adminAuthProvider.adminUser?.nama}');
       debugPrint('Token: ${authProvider.token}');
       debugPrint('==========================');
     }
@@ -175,43 +162,17 @@ class _AppInitializerState extends State<AppInitializer> {
     }
 
     final authProvider = context.read<AuthProvider>();
-    final adminAuthProvider = context.read<AdminAuthProvider>();
 
     debugPrint('🔀 === NAVIGATION DECISION ===');
-    debugPrint('Admin logged in: ${adminAuthProvider.isLoggedIn}');
     debugPrint('User logged in: ${authProvider.isLoggedIn}');
     debugPrint('User is admin: ${authProvider.isAdmin()}');
     debugPrint('============================');
 
     _hasNavigated = true;
 
-    // Pastikan hanya satu navigation yang terjadi
-    if (adminAuthProvider.isLoggedIn) {
-      // Dummy admin navigation
-      debugPrint('🏃 Navigating to Admin (dummy)');
-      _navigateToAdminScreen();
-    } else if (authProvider.isLoggedIn && authProvider.isAdmin()) {
-      // OPD user navigation
-      debugPrint('🏃 Navigating to Admin (OPD)');
-      _navigateToAdminScreen();
-    } else if (authProvider.isLoggedIn && authProvider.isUser()) {
-      // Regular user yang sudah login - langsung ke MainScreen
-      debugPrint('🏃 Navigating to MainScreen (logged in user)');
-      _navigateToMainScreen();
-    } else {
-      // Not logged in - langsung ke MainScreen (yang berisi layanan)
-      debugPrint('🏃 Navigating to MainScreen (not logged in)');
-      _navigateToMainScreen();
-    }
-  }
-
-  void _navigateToAdminScreen() {
-    if (!mounted) return;
-
-    debugPrint('🏃‍♂️ Executing navigation to AdminMainScreen...');
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AdminMainScreen()),
-    );
+    // Semua user (admin/OPD dan warga) ke MainScreen
+    debugPrint('🏃 Navigating to MainScreen');
+    _navigateToMainScreen();
   }
 
   void _navigateToMainScreen() {

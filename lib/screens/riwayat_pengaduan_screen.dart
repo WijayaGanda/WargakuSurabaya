@@ -217,9 +217,12 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
   }
 
   Widget _buildKeluhanCard(KeluhanModel keluhan) {
-    return KeluhanCardWidget(
-      keluhan: keluhan,
-      onTap: () => _showKeluhanDetail(keluhan),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8), // Kurangi margin antar card
+      child: KeluhanCardWidget(
+        keluhan: keluhan,
+        onTap: () => _showKeluhanDetail(keluhan),
+      ),
     );
   }
 

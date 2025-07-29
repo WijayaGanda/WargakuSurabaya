@@ -126,29 +126,31 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     });
 
     // Reset semua data di provider
-    final pengaduanProvider = context.read<PengaduanProvider>();
-    final authProvider = context.read<AuthProvider>();
-    final locationProvider = context.read<LocationProvider>();
+    if (mounted) {
+      final pengaduanProvider = context.read<PengaduanProvider>();
+      final authProvider = context.read<AuthProvider>();
+      final locationProvider = context.read<LocationProvider>();
 
-    // Clear semua data di provider
-    pengaduanProvider.clearSelections();
+      // Clear semua data di provider
+      pengaduanProvider.clearSelections();
 
-    // Reset LocationProvider - hapus semua marker dan data lokasi
-    locationProvider.clearAll();
+      // Reset LocationProvider - hapus semua marker dan data lokasi
+      locationProvider.clearAll();
 
-    // Reload data fresh
-    if (authProvider.token != null && authProvider.tokenMedcen != null) {
-      final isOPD = authProvider.isAdmin();
-      await pengaduanProvider.initializeDataWithOPD(
-          authProvider.tokenMedcen!, authProvider.token!,
-          isOPD: isOPD);
+      // Reload data fresh
+      if (authProvider.token != null && authProvider.tokenMedcen != null) {
+        final isOPD = authProvider.isAdmin();
+        await pengaduanProvider.initializeDataWithOPD(
+            authProvider.tokenMedcen!, authProvider.token!,
+            isOPD: isOPD);
 
-      // Set default tanggal pengaduan untuk OPD setelah refresh
-      if (isOPD && pengaduanProvider.tanggalPengaduan == null) {
-        final today = DateTime.now();
-        final formattedDate =
-            "${today.day.toString().padLeft(2, '0')}-${today.month.toString().padLeft(2, '0')}-${today.year}";
-        pengaduanProvider.setTanggalPengaduan(formattedDate);
+        // Set default tanggal pengaduan untuk OPD setelah refresh
+        if (isOPD && pengaduanProvider.tanggalPengaduan == null) {
+          final today = DateTime.now();
+          final formattedDate =
+              "${today.day.toString().padLeft(2, '0')}-${today.month.toString().padLeft(2, '0')}-${today.year}";
+          pengaduanProvider.setTanggalPengaduan(formattedDate);
+        }
       }
     }
 
