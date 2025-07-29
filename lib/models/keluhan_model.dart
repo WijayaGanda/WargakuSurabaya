@@ -176,6 +176,30 @@ class KeluhanModel {
       return tanggalKeluhan;
     }
   }
+
+  // Helper method untuk mendapatkan display text role
+  String getRoleDisplayText() {
+    switch (role.toLowerCase()) {
+      case 'warga':
+        return 'Warga';
+      case 'instansi':
+        return 'OPD';
+      default:
+        return 'Warga';
+    }
+  }
+
+  // Helper method untuk mendapatkan warna role
+  Color getRoleColor() {
+    switch (role.toLowerCase()) {
+      case 'warga':
+        return Colors.blue;
+      case 'instansi':
+        return Colors.green;
+      default:
+        return Colors.blue;
+    }
+  }
 }
 
 class KeluhanResponse {

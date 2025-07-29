@@ -1,7 +1,7 @@
 class AppConstants {
   // App Info
-  static const String appName = 'Wargaku';
-  static const String appVersion = '1.0.0';
+  static const String appName = 'Wargaku Surabaya';
+  static const String appVersion = '3.0.0';
 
   // API Base URL
   static const String baseUrl = 'https://api-mc.surabaya.go.id/api/wargaku';

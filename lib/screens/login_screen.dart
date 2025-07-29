@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
-import '../admin/providers/admin_auth_provider.dart';
 import '../widgets/captcha_modal.dart';
 import 'register_screen.dart';
 import 'update_profile_screen.dart';
@@ -143,50 +142,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
 
-    // Check if this is admin login first
-    if (AdminAuthProvider.isAdminUsername(username)) {
-      final adminAuthProvider = context.read<AdminAuthProvider>();
-
-      try {
-        final success = await adminAuthProvider.loginAdmin(username, password);
-
-        if (mounted) {
-          if (success) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => const MainScreen(),
-              ),
-            );
-          } else {
-            // Reset loading state for admin login failure
-            context.read<AuthProvider>().resetLoadingState();
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content:
-                    Text(adminAuthProvider.errorMessage ?? 'Login admin gagal'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-        return;
-      } catch (e) {
-        if (mounted) {
-          // Reset loading state for admin login error
-          context.read<AuthProvider>().resetLoadingState();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error login admin: $e'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
-      }
-    }
-
     // For user login, check if email needs verification first (perform login without captcha)
     // Check if email needs verification or profile update first (perform login without captcha)
     final authProvider = context.read<AuthProvider>();
@@ -321,8 +276,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (mounted) {
             if (authProvider.isAdmin()) {
               // User role is OPD/Admin - navigate to main screen (not admin screen anymore)
-              debugPrint(
-                  '🏃 Navigating to MainScreen (biometric, OPD role)');
+              debugPrint('🏃 Navigating to MainScreen (biometric, OPD role)');
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
                   builder: (context) => const MainScreen(),

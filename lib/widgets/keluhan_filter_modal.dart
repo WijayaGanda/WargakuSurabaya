@@ -19,6 +19,7 @@ class KeluhanFilterModal extends StatefulWidget {
   final List<String> availableKategori;
   final List<String> availableTopik;
   final DateTimeRange? availableDateRange; // Tambahkan parameter ini
+  final bool showRoleFilter; // Tambahan untuk kontrol visibility role filter
   final Function({
     String? keyword,
     String? nomorTiket,
@@ -51,6 +52,7 @@ class KeluhanFilterModal extends StatefulWidget {
     required this.availableTopik,
     required this.availableDateRange, // Tambahkan parameter ini
     required this.onApply,
+    this.showRoleFilter = true, // Default show role filter
   });
 
   @override
@@ -100,7 +102,10 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       _selectedStatus = '';
       _selectedKategori = '';
       _selectedTopik = '';
-      _selectedRole = ''; // Reset role
+      // Hanya reset role jika role filter ditampilkan
+      if (widget.showRoleFilter) {
+        _selectedRole = '';
+      }
       _startDate = null;
       _endDate = null;
     });
@@ -308,26 +313,28 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Jenis Pengadu
-                  _buildSectionTitle("Jenis Pengadu"),
-                  _buildDropdown(
-                    value: _selectedRole,
-                    items: const ['warga', 'opd'],
-                    hint: 'Pilih Jenis Pengadu',
-                    onChanged: (value) =>
-                        setState(() => _selectedRole = value ?? ''),
-                    displayMapper: (value) {
-                      switch (value) {
-                        case 'warga':
-                          return 'Warga';
-                        case 'opd':
-                          return 'OPD/Petugas';
-                        default:
-                          return value;
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                  // Jenis Pengadu - hanya tampil untuk admin/OPD
+                  if (widget.showRoleFilter) ...[
+                    _buildSectionTitle("Jenis Pengadu"),
+                    _buildDropdown(
+                      value: _selectedRole,
+                      items: const ['warga', 'opd'],
+                      hint: 'Pilih Jenis Pengadu',
+                      onChanged: (value) =>
+                          setState(() => _selectedRole = value ?? ''),
+                      displayMapper: (value) {
+                        switch (value) {
+                          case 'warga':
+                            return 'Warga';
+                          case 'opd':
+                            return 'OPD/Petugas';
+                          default:
+                            return value;
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Kecamatan
                   _buildSectionTitle("Kecamatan"),

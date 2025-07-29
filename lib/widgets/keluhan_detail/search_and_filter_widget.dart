@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/keluhan_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/keluhan_filter_modal.dart';
 
@@ -9,8 +10,8 @@ class SearchAndFilterBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<KeluhanProvider>(
-      builder: (context, keluhanProvider, child) {
+    return Consumer2<KeluhanProvider, AuthProvider>(
+      builder: (context, keluhanProvider, authProvider, child) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -44,8 +45,9 @@ class SearchAndFilterBarWidget extends StatelessWidget {
                           status: keluhanProvider.selectedStatus,
                           kategori: keluhanProvider.selectedKategori,
                           topik: keluhanProvider.selectedTopik,
-                          role: keluhanProvider
-                              .selectedRole, // Preserve role filter
+                          role: authProvider.isAdmin()
+                              ? keluhanProvider.selectedRole
+                              : '', // Preserve role filter hanya untuk admin
                           startDate: keluhanProvider.startDate,
                           endDate: keluhanProvider.endDate,
                         );
@@ -153,6 +155,7 @@ class SearchAndFilterBarWidget extends StatelessWidget {
   void _showFilterModal(BuildContext context) {
     final keluhanProvider =
         Provider.of<KeluhanProvider>(context, listen: false);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -176,6 +179,8 @@ class SearchAndFilterBarWidget extends StatelessWidget {
           availableKategori: keluhanProvider.availableKategori,
           availableTopik: keluhanProvider.availableTopik,
           availableDateRange: keluhanProvider.availableDateRange,
+          showRoleFilter:
+              authProvider.isAdmin(), // Hanya tampil untuk admin/OPD
           onApply: ({
             keyword,
             nomorTiket,
@@ -196,7 +201,9 @@ class SearchAndFilterBarWidget extends StatelessWidget {
               status: status,
               kategori: kategori,
               topik: topik,
-              role: role, // Pass role ke applyFilter
+              role: authProvider.isAdmin()
+                  ? role
+                  : '', // Hanya gunakan role jika admin
               startDate: startDate,
               endDate: endDate,
             );
