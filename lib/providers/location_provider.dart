@@ -8,9 +8,9 @@ import '../services/places_service.dart';
 class LocationProvider with ChangeNotifier {
   GoogleMapController? _mapController;
   LatLng? _currentPosition;
-  LatLng? _selectedPosition;
+  LatLng? _selectedPosition; // For search results
   String? _currentAddress;
-  String? _selectedAddress;
+  String? _selectedAddress; // For search results
   bool _isLoading = false;
   String? _errorMessage;
   final Set<Marker> _markers = {};
@@ -93,8 +93,15 @@ class LocationProvider with ChangeNotifier {
       );
       _currentPosition = LatLng(position.latitude, position.longitude);
 
+      // Reset selected position when getting new current location
+      _selectedPosition = null;
+      _selectedAddress = null;
+
       // Get address from coordinates
       await _getAddressFromCoordinates(_currentPosition!);
+
+      // Clear existing markers before adding new one
+      _markers.clear();
 
       // Add marker for current location
       _addMarker(_currentPosition!, 'Lokasi Saat Ini',
@@ -211,23 +218,6 @@ class LocationProvider with ChangeNotifier {
     }
   }
 
-  // Handle map tap
-  Future<void> onMapTap(LatLng position) async {
-    _selectedPosition = position;
-
-    // Clear existing markers
-    _markers.clear();
-
-    // Add marker for selected location
-    _addMarker(position, 'Lokasi Dipilih',
-        BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed));
-
-    // Get address for selected location
-    await _getAddressFromCoordinates(position);
-
-    notifyListeners();
-  }
-
   // Add marker
   void _addMarker(LatLng position, String markerId, BitmapDescriptor icon) {
     String title = markerId;
@@ -311,17 +301,12 @@ class LocationProvider with ChangeNotifier {
         // Clear existing markers
         _markers.clear();
 
-        // Add marker for searched location
-        _addMarker(position, 'Lokasi Dicari',
-            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen));
-
-        // Get address for searched location
+        // Get address for searched location first
         await _getAddressFromCoordinates(position);
 
-        // Update marker with new address info
-        _markers.clear();
-        _addMarker(position, 'Lokasi Dicari',
-            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen));
+        // Add marker for searched location
+        _addMarker(position, 'Lokasi Dipilih',
+            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed));
 
         // Move camera to searched location
         final controller = _mapController;
@@ -488,8 +473,8 @@ class LocationProvider with ChangeNotifier {
         _markers.clear();
 
         // Add marker for searched location
-        _addMarker(position, placeDetails.name,
-            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen));
+        _addMarker(position, 'Lokasi Dipilih',
+            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed));
 
         // Move camera to searched location
         final controller = _mapController;
@@ -520,21 +505,6 @@ class LocationProvider with ChangeNotifier {
       debugPrint('Error searching location by place ID: $e');
       _setError('Gagal mencari lokasi');
       _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  // Select current location as final selection
-  void selectCurrentLocation() {
-    if (_currentPosition != null) {
-      _selectedPosition = _currentPosition;
-      _selectedAddress = _currentAddress;
-
-      // Clear existing markers and add selected marker
-      _markers.clear();
-      _addMarker(_selectedPosition!, 'Lokasi Dipilih',
-          BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed));
-
       notifyListeners();
     }
   }
@@ -585,7 +555,7 @@ class LocationProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // Get selected location info
+  // Get selected location info (from search results or current location)
   Map<String, dynamic>? getSelectedLocationInfo() {
     if (_selectedPosition != null) {
       return {
@@ -593,8 +563,29 @@ class LocationProvider with ChangeNotifier {
         'longitude': _selectedPosition!.longitude,
         'address': _selectedAddress ?? 'Alamat tidak tersedia',
       };
+    } else if (_currentPosition != null) {
+      return {
+        'latitude': _currentPosition!.latitude,
+        'longitude': _currentPosition!.longitude,
+        'address': _currentAddress ?? 'Alamat tidak tersedia',
+      };
     }
     return null;
+  }
+
+  // Select current location as final selection
+  void selectCurrentLocation() {
+    if (_currentPosition != null) {
+      _selectedPosition = _currentPosition;
+      _selectedAddress = _currentAddress;
+
+      // Clear existing markers and add selected marker
+      _markers.clear();
+      _addMarker(_selectedPosition!, 'Lokasi Dipilih',
+          BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed));
+
+      notifyListeners();
+    }
   }
 
   // Reset selection
