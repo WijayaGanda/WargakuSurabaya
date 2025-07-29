@@ -9,6 +9,7 @@ class AppHeader extends StatefulWidget {
   final IconData? leadingIcon;
   final VoidCallback? onLeadingPressed;
   final bool showBookmark;
+  final VoidCallback? onBookmarkChanged;
 
   const AppHeader({
     super.key,
@@ -17,6 +18,7 @@ class AppHeader extends StatefulWidget {
     this.leadingIcon,
     this.onLeadingPressed,
     this.showBookmark = true,
+    this.onBookmarkChanged,
   });
 
   @override
@@ -49,10 +51,14 @@ class _AppHeaderState extends State<AppHeader> {
         builder: (context) => const BookmarkedLayananScreen(),
       ),
     )
-        .then((_) {
+        .then((hasChanges) {
       // Refresh bookmarks when returning from bookmark screen
       if (widget.showBookmark) {
         _loadBookmarks();
+      }
+      // If bookmark was changed, trigger parent refresh
+      if (hasChanges == true && widget.onBookmarkChanged != null) {
+        widget.onBookmarkChanged!();
       }
     });
   }

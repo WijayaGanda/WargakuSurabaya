@@ -240,10 +240,14 @@ class _LayananScreenState extends State<LayananScreen> {
           child: Column(
             children: [
               // Header
-              const AppHeader(
+              AppHeader(
                 title: 'Layanan Digital',
                 subtitle: 'Pemerintah Kota Surabaya',
                 showBookmark: true,
+                onBookmarkChanged: () {
+                  // Refresh bookmarks when bookmark is changed from bookmark screen
+                  _loadBookmarks();
+                },
               ),
 
               // Content
