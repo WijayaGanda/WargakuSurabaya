@@ -297,6 +297,18 @@ class PengaduanProvider with ChangeNotifier {
   // Set selected topik
   void setSelectedTopik(TopikKeluhanModel topik) {
     _selectedTopik = topik;
+
+    // Auto-populate jenis topik and filter instansi
+    _jenisTopik = topik.jenisTopik;
+    _instansiFiltered = List.from(topik.instansiList);
+
+    // Auto-select first instansi if available
+    if (_instansiFiltered.isNotEmpty) {
+      _selectedInstansi = _instansiFiltered.first;
+    } else {
+      _selectedInstansi = null;
+    }
+
     notifyListeners();
   }
 
@@ -396,7 +408,13 @@ class PengaduanProvider with ChangeNotifier {
     if (topik != null) {
       _jenisTopik = topik.jenisTopik;
       _instansiFiltered = List.from(topik.instansiList);
-      _selectedInstansi = null; // Reset selected instansi
+
+      // Auto-select first instansi if available
+      if (_instansiFiltered.isNotEmpty) {
+        _selectedInstansi = _instansiFiltered.first;
+      } else {
+        _selectedInstansi = null;
+      }
     } else {
       _jenisTopik = null;
       _instansiFiltered.clear();
