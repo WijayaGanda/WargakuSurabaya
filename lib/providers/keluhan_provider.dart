@@ -48,6 +48,7 @@ class KeluhanProvider with ChangeNotifier {
   String _selectedStatus = '';
   String _selectedKategori = '';
   String _selectedTopik = '';
+  String _selectedRole = ''; // Tambah filter role
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -77,6 +78,7 @@ class KeluhanProvider with ChangeNotifier {
   String get selectedStatus => _selectedStatus;
   String get selectedKategori => _selectedKategori;
   String get selectedTopik => _selectedTopik;
+  String get selectedRole => _selectedRole; // Tambah getter role
   DateTime? get startDate => _startDate;
   DateTime? get endDate => _endDate;
 
@@ -88,6 +90,7 @@ class KeluhanProvider with ChangeNotifier {
       _selectedStatus.isNotEmpty ||
       _selectedKategori.isNotEmpty ||
       _selectedTopik.isNotEmpty ||
+      _selectedRole.isNotEmpty || // Tambah check role filter
       _startDate != null ||
       _endDate != null;
 
@@ -397,6 +400,7 @@ class KeluhanProvider with ChangeNotifier {
     String? status,
     String? kategori,
     String? topik,
+    String? role, // Tambah parameter role
     DateTime? startDate,
     DateTime? endDate,
   }) {
@@ -407,6 +411,7 @@ class KeluhanProvider with ChangeNotifier {
     _selectedStatus = status ?? '';
     _selectedKategori = kategori ?? '';
     _selectedTopik = topik ?? '';
+    _selectedRole = role ?? ''; // Set role filter
     _startDate = startDate;
     _endDate = endDate;
 
@@ -467,6 +472,21 @@ class KeluhanProvider with ChangeNotifier {
         }
       }
 
+      // Role filter - untuk membedakan pengaduan Warga vs OPD
+      if (_selectedRole.isNotEmpty) {
+        if (_selectedRole.toLowerCase() == 'warga') {
+          // Filter pengaduan dari warga (role: warga)
+          if (keluhan.role.toLowerCase() != 'warga') {
+            return false;
+          }
+        } else if (_selectedRole.toLowerCase() == 'opd') {
+          // Filter pengaduan dari OPD (role: instansi)
+          if (keluhan.role.toLowerCase() != 'instansi') {
+            return false;
+          }
+        }
+      }
+
       // Date range filter
       if (_startDate != null || _endDate != null) {
         try {
@@ -507,6 +527,7 @@ class KeluhanProvider with ChangeNotifier {
     _selectedStatus = '';
     _selectedKategori = '';
     _selectedTopik = '';
+    _selectedRole = ''; // Clear role filter
     _startDate = null;
     _endDate = null;
     _filteredKeluhanList = [];
@@ -557,6 +578,21 @@ class KeluhanProvider with ChangeNotifier {
         .toSet()
         .toList()
       ..sort();
+  }
+
+  // Get count keluhan berdasarkan role
+  int get totalKeluhanCount => _keluhanList.length;
+
+  int get wargaKeluhanCount {
+    return _keluhanList
+        .where((keluhan) => keluhan.role.toLowerCase() == 'warga')
+        .length;
+  }
+
+  int get opdKeluhanCount {
+    return _keluhanList
+        .where((keluhan) => keluhan.role.toLowerCase() == 'instansi')
+        .length;
   }
 
   // Get date range from user's keluhan data

@@ -36,7 +36,19 @@ class SearchAndFilterBarWidget extends StatelessWidget {
                         ),
                       ),
                       onChanged: (value) {
-                        keluhanProvider.applyFilter(keyword: value);
+                        keluhanProvider.applyFilter(
+                          keyword: value,
+                          nomorTiket: keluhanProvider.nomorTiket,
+                          kecamatan: keluhanProvider.selectedKecamatan,
+                          kelurahan: keluhanProvider.selectedKelurahan,
+                          status: keluhanProvider.selectedStatus,
+                          kategori: keluhanProvider.selectedKategori,
+                          topik: keluhanProvider.selectedTopik,
+                          role: keluhanProvider
+                              .selectedRole, // Preserve role filter
+                          startDate: keluhanProvider.startDate,
+                          endDate: keluhanProvider.endDate,
+                        );
                       },
                     ),
                   ),
@@ -155,6 +167,7 @@ class SearchAndFilterBarWidget extends StatelessWidget {
           selectedStatus: keluhanProvider.selectedStatus,
           selectedKategori: keluhanProvider.selectedKategori,
           selectedTopik: keluhanProvider.selectedTopik,
+          selectedRole: keluhanProvider.selectedRole, // Tambah selectedRole
           startDate: keluhanProvider.startDate,
           endDate: keluhanProvider.endDate,
           availableKecamatan: keluhanProvider.availableKecamatan,
@@ -171,6 +184,7 @@ class SearchAndFilterBarWidget extends StatelessWidget {
             status,
             kategori,
             topik,
+            role, // Tambah role parameter
             startDate,
             endDate,
           }) {
@@ -182,6 +196,7 @@ class SearchAndFilterBarWidget extends StatelessWidget {
               status: status,
               kategori: kategori,
               topik: topik,
+              role: role, // Pass role ke applyFilter
               startDate: startDate,
               endDate: endDate,
             );
