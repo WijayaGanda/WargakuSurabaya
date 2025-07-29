@@ -114,7 +114,7 @@ class _MainScreenState extends State<MainScreen> {
         '🔍 Token: ${authProvider.token != null ? 'Present' : 'Missing'}');
 
     // Cek apakah tab memerlukan login
-    if ((page == 'pengaduan' || page == 'profil') && !authProvider.isLoggedIn) {
+    if ((page == 'pengaduan' || page == 'profil' || page == 'layanan') && !authProvider.isLoggedIn) {
       // Tab Pengaduan atau Profil memerlukan login
       debugPrint('🔍 Redirecting to login because user not logged in');
       _navigateToLogin();
