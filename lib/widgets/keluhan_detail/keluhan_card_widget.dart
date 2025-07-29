@@ -194,32 +194,9 @@ class KeluhanCardWidget extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Topik dan kategori
+              // Kategori dan topik (tukar posisi - kategori duluan)
               Row(
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Text(
-                        keluhan.topik,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.primaryRed,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Flexible(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -236,6 +213,29 @@ class KeluhanCardWidget extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.grey,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Text(
+                        keluhan.topik,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.primaryRed,
                         ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,

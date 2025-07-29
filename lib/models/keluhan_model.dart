@@ -121,9 +121,25 @@ class KeluhanModel {
   // Helper untuk mengkonversi warna hex ke Color
   Color get statusColor {
     try {
-      return Color(int.parse(warna.replaceFirst('#', '0xFF')));
+      // Override untuk status tertentu
+      switch (status.toUpperCase()) {
+        case 'PROSES':
+        case 'SEDANG DITINDAKLANJUTI':
+        case 'DALAM PROSES':
+          return Colors.orange; // Ubah ke orange untuk status proses
+        case 'SELESAI':
+          return Colors.green;
+        case 'DITOLAK':
+          return Colors.red;
+        case 'PENDING':
+        case 'MENUNGGU':
+          return Colors.blue;
+        default:
+          // Gunakan warna dari API jika ada
+          return Color(int.parse(warna.replaceFirst('#', '0xFF')));
+      }
     } catch (e) {
-      return const Color(0xFF66BB6A); // Default green color
+      return Colors.orange; // Default orange color untuk status proses
     }
   }
 
@@ -133,8 +149,10 @@ class KeluhanModel {
       case 'SELESAI':
         return 'Selesai';
       case 'PROSES':
-        return 'Dalam Proses';
+      case 'SEDANG DITINDAKLANJUTI':
+        return 'Sedang Ditindaklanjuti';
       case 'PENDING':
+      case 'MENUNGGU':
         return 'Menunggu';
       case 'DITOLAK':
         return 'Ditolak';
