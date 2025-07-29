@@ -20,7 +20,8 @@ class DetailSectionWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(
+          bottom: 12), // Kurangi dari 20 ke 12 untuk lebih rapat
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -33,7 +34,7 @@ class DetailSectionWidget extends StatelessWidget {
               letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4), // Kurangi dari 8 ke 4 untuk lebih rapat
           if (isStatus)
             _buildStatusContainer()
           else if (isContent)

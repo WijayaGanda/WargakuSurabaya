@@ -12,7 +12,8 @@ class SectionHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16, top: 8),
+      margin: const EdgeInsets.only(
+          bottom: 12, top: 6), // Kurangi spacing untuk lebih rapat
       child: Row(
         children: [
           Container(
