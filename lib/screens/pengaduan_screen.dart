@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../providers/pengaduan_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/location_provider.dart';
 import '../models/kategori_keluhan_model.dart';
 import '../models/channel_model.dart';
 import '../utils/app_theme.dart';
@@ -18,7 +19,8 @@ class PengaduanScreen extends StatefulWidget {
   State<PengaduanScreen> createState() => _PengaduanScreenState();
 }
 
-class _PengaduanScreenState extends State<PengaduanScreen> {
+class _PengaduanScreenState extends State<PengaduanScreen>
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _isiPengaduanController = TextEditingController();
   final _lokasiController = TextEditingController();
@@ -28,6 +30,10 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   final _noTeleponController = TextEditingController();
   final _socialMediaController = TextEditingController();
 
+  // Animation controller untuk refresh animation
+  late AnimationController _refreshAnimationController;
+  late Animation<double> _fadeAnimation;
+
   // Location data
   double? _selectedLatitude;
   double? _selectedLongitude;
@@ -36,6 +42,24 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
   @override
   void initState() {
     super.initState();
+
+    // Initialize animation controller
+    _refreshAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _refreshAnimationController,
+      curve: Curves.easeInOut,
+    ));
+
+    // Start animation
+    _refreshAnimationController.forward();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pengaduanProvider = context.read<PengaduanProvider>();
       final authProvider = context.read<AuthProvider>();
@@ -67,12 +91,90 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
 
   @override
   void dispose() {
+    _refreshAnimationController.dispose();
     _isiPengaduanController.dispose();
     _lokasiController.dispose();
     _namaWargaController.dispose();
     _noTeleponController.dispose();
     _socialMediaController.dispose();
     super.dispose();
+  }
+
+  // Fungsi untuk refresh halaman
+  Future<void> _refreshPage() async {
+    // Reset animation
+    _refreshAnimationController.reset();
+
+    // Tampilkan haptic feedback untuk pengalaman yang lebih baik
+    if (mounted) {
+      // Memberikan sedikit delay agar animasi terlihat smooth
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
+
+    // Clear semua controller text
+    _isiPengaduanController.clear();
+    _lokasiController.clear();
+    _namaWargaController.clear();
+    _noTeleponController.clear();
+    _socialMediaController.clear();
+
+    // Reset lokasi yang dipilih
+    setState(() {
+      _selectedLatitude = null;
+      _selectedLongitude = null;
+      _selectedImage = null;
+    });
+
+    // Reset semua data di provider
+    final pengaduanProvider = context.read<PengaduanProvider>();
+    final authProvider = context.read<AuthProvider>();
+    final locationProvider = context.read<LocationProvider>();
+
+    // Clear semua data di provider
+    pengaduanProvider.clearSelections();
+
+    // Reset LocationProvider - hapus semua marker dan data lokasi
+    locationProvider.clearAll();
+
+    // Reload data fresh
+    if (authProvider.token != null && authProvider.tokenMedcen != null) {
+      final isOPD = authProvider.isAdmin();
+      await pengaduanProvider.initializeDataWithOPD(
+          authProvider.tokenMedcen!, authProvider.token!,
+          isOPD: isOPD);
+
+      // Set default tanggal pengaduan untuk OPD setelah refresh
+      if (isOPD && pengaduanProvider.tanggalPengaduan == null) {
+        final today = DateTime.now();
+        final formattedDate =
+            "${today.day.toString().padLeft(2, '0')}-${today.month.toString().padLeft(2, '0')}-${today.year}";
+        pengaduanProvider.setTanggalPengaduan(formattedDate);
+      }
+    }
+
+    // Start animation after refresh
+    _refreshAnimationController.forward();
+
+    // Show success message
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Text('Halaman berhasil di-refresh'),
+            ],
+          ),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    }
   }
 
   void _showTokenMedcenWarningDialog() {
@@ -425,230 +527,254 @@ class _PengaduanScreenState extends State<PengaduanScreen> {
                       topRight: Radius.circular(30),
                     ),
                   ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title section
-                          const Text(
-                            'Sampaikan Keluhan Anda',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.darkGrey,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Isi formulir berikut untuk menyampaikan keluhan atau aspirasi Anda',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppTheme.grey,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // OPD-specific fields (only show if user is OPD) - MOVED TO TOP
-                          Consumer<AuthProvider>(
-                            builder: (context, authProvider, child) {
-                              if (!authProvider.isAdmin()) {
-                                return const SizedBox.shrink();
-                              }
-
-                              return Column(
-                                children: [
-                                  _buildOPDFields(),
-                                  const SizedBox(height: 24),
-                                ],
-                              );
-                            },
-                          ),
-
-                          // Kategori Dropdown with Search
-                          _buildSearchableDropdown<KategoriKeluhanModel>(
-                            label: 'Kategori Keluhan *',
-                            hint: 'Pilih Kategori',
-                            items:
-                                context.watch<PengaduanProvider>().kategoriList,
-                            selectedValue: context
-                                .watch<PengaduanProvider>()
-                                .selectedKategori,
-                            onChanged: (value) {
-                              final authProvider = context.read<AuthProvider>();
-                              context.read<PengaduanProvider>().selectKategori(
-                                    value,
-                                    tokenMedcen: authProvider.tokenMedcen,
-                                  );
-                            },
-                            displayText: (item) => item.namaKategori,
-                            isLoading: context
-                                .watch<PengaduanProvider>()
-                                .isLoadingKategori,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Topik Dropdown with Search
-                          _buildSearchableDropdown<TopikKeluhanModel>(
-                            label: 'Topik Keluhan *',
-                            hint: context
-                                        .watch<PengaduanProvider>()
-                                        .selectedKategori ==
-                                    null
-                                ? 'Pilih kategori terlebih dahulu'
-                                : 'Pilih Topik',
-                            items: context.watch<PengaduanProvider>().topikList,
-                            selectedValue: context
-                                .watch<PengaduanProvider>()
-                                .selectedTopik,
-                            onChanged: context
-                                        .watch<PengaduanProvider>()
-                                        .selectedKategori ==
-                                    null
-                                ? null
-                                : (value) {
-                                    context
-                                        .read<PengaduanProvider>()
-                                        .selectTopik(value);
-                                  },
-                            displayText: (item) => item.namaTopik,
-                            isLoading: context
-                                .watch<PengaduanProvider>()
-                                .isLoadingTopik,
-                            enabled: context
-                                    .watch<PengaduanProvider>()
-                                    .selectedKategori !=
-                                null,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Auto-populated Jenis Topik
-                          _buildAutoField(
-                            label: 'Jenis Topik',
-                            value: context
-                                    .watch<PengaduanProvider>()
-                                    .jenisTopik ??
-                                'Akan terisi otomatis setelah memilih topik',
-                            isActive:
-                                context.watch<PengaduanProvider>().jenisTopik !=
-                                    null,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Instansi Dropdown with Search
-                          _buildSearchableDropdown<InstansiModel>(
-                            label: 'Instansi Terkait *',
-                            hint: context
-                                    .watch<PengaduanProvider>()
-                                    .instansiFiltered
-                                    .isEmpty
-                                ? 'Pilih topik terlebih dahulu'
-                                : 'Pilih Instansi',
-                            items: context
-                                .watch<PengaduanProvider>()
-                                .instansiFiltered,
-                            selectedValue: context
-                                .watch<PengaduanProvider>()
-                                .selectedInstansi,
-                            onChanged: context
-                                    .watch<PengaduanProvider>()
-                                    .instansiFiltered
-                                    .isEmpty
-                                ? null
-                                : (value) {
-                                    context
-                                        .read<PengaduanProvider>()
-                                        .selectInstansi(value);
-                                  },
-                            displayText: (item) => item.namaInstansi,
-                            enabled: context
-                                .watch<PengaduanProvider>()
-                                .instansiFiltered
-                                .isNotEmpty,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Isi Pengaduan
-                          _buildTextField(
-                            label: 'Isi Pengaduan *',
-                            controller: _isiPengaduanController,
-                            hintText: 'Jelaskan detail pengaduan Anda...',
-                            maxLines: 5,
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Isi pengaduan harus diisi';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Location section
-                          _buildLocationSection(),
-                          const SizedBox(height: 20),
-
-                          // Kecamatan & Kelurahan dropdowns
-                          Row(
+                  child: RefreshIndicator(
+                    onRefresh: _refreshPage,
+                    color: AppTheme.primaryRed,
+                    backgroundColor: Colors.white,
+                    strokeWidth: 3.0,
+                    displacement: 40.0,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(20),
+                      child: FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child:
-                                    Consumer2<PengaduanProvider, AuthProvider>(
-                                  builder:
-                                      (context, provider, authProvider, child) {
-                                    return _buildSearchableDropdown<
-                                        WilayahModel>(
-                                      label: 'Kecamatan *',
-                                      hint: 'Pilih Kecamatan',
-                                      items: provider.kecamatanList,
-                                      selectedValue: provider.selectedKecamatan,
-                                      onChanged: (value) =>
-                                          provider.selectKecamatan(value,
-                                              bearerToken: authProvider.token),
-                                      displayText: (item) => item.nama,
-                                      isLoading: provider.isLoadingKecamatan,
-                                    );
-                                  },
+                              // Title section
+                              const Text(
+                                'Sampaikan Keluhan Anda',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.darkGrey,
                                 ),
                               ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Consumer<PengaduanProvider>(
-                                  builder: (context, provider, child) {
-                                    return _buildSearchableDropdown<
-                                        WilayahModel>(
-                                      label: 'Kelurahan *',
-                                      hint: provider.selectedKecamatan == null
-                                          ? 'Pilih kecamatan terlebih dahulu'
-                                          : 'Pilih Kelurahan',
-                                      items: provider.kelurahanList,
-                                      selectedValue: provider.selectedKelurahan,
-                                      onChanged: provider.selectedKecamatan ==
-                                              null
-                                          ? null
-                                          : (value) =>
-                                              provider.selectKelurahan(value),
-                                      displayText: (item) => item.nama,
-                                      isLoading: provider.isLoadingKelurahan,
-                                      enabled:
-                                          provider.selectedKecamatan != null,
-                                    );
-                                  },
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Isi formulir berikut untuk menyampaikan keluhan atau aspirasi Anda',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppTheme.grey,
                                 ),
                               ),
+                              const SizedBox(height: 24),
+
+                              // OPD-specific fields (only show if user is OPD) - MOVED TO TOP
+                              Consumer<AuthProvider>(
+                                builder: (context, authProvider, child) {
+                                  if (!authProvider.isAdmin()) {
+                                    return const SizedBox.shrink();
+                                  }
+
+                                  return Column(
+                                    children: [
+                                      _buildOPDFields(),
+                                      const SizedBox(height: 24),
+                                    ],
+                                  );
+                                },
+                              ),
+
+                              // Kategori Dropdown with Search
+                              _buildSearchableDropdown<KategoriKeluhanModel>(
+                                label: 'Kategori Keluhan *',
+                                hint: 'Pilih Kategori',
+                                items: context
+                                    .watch<PengaduanProvider>()
+                                    .kategoriList,
+                                selectedValue: context
+                                    .watch<PengaduanProvider>()
+                                    .selectedKategori,
+                                onChanged: (value) {
+                                  final authProvider =
+                                      context.read<AuthProvider>();
+                                  context
+                                      .read<PengaduanProvider>()
+                                      .selectKategori(
+                                        value,
+                                        tokenMedcen: authProvider.tokenMedcen,
+                                      );
+                                },
+                                displayText: (item) => item.namaKategori,
+                                isLoading: context
+                                    .watch<PengaduanProvider>()
+                                    .isLoadingKategori,
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Topik Dropdown with Search
+                              _buildSearchableDropdown<TopikKeluhanModel>(
+                                label: 'Topik Keluhan *',
+                                hint: context
+                                            .watch<PengaduanProvider>()
+                                            .selectedKategori ==
+                                        null
+                                    ? 'Pilih kategori terlebih dahulu'
+                                    : 'Pilih Topik',
+                                items: context
+                                    .watch<PengaduanProvider>()
+                                    .topikList,
+                                selectedValue: context
+                                    .watch<PengaduanProvider>()
+                                    .selectedTopik,
+                                onChanged: context
+                                            .watch<PengaduanProvider>()
+                                            .selectedKategori ==
+                                        null
+                                    ? null
+                                    : (value) {
+                                        context
+                                            .read<PengaduanProvider>()
+                                            .selectTopik(value);
+                                      },
+                                displayText: (item) => item.namaTopik,
+                                isLoading: context
+                                    .watch<PengaduanProvider>()
+                                    .isLoadingTopik,
+                                enabled: context
+                                        .watch<PengaduanProvider>()
+                                        .selectedKategori !=
+                                    null,
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Auto-populated Jenis Topik
+                              _buildAutoField(
+                                label: 'Jenis Topik',
+                                value: context
+                                        .watch<PengaduanProvider>()
+                                        .jenisTopik ??
+                                    'Akan terisi otomatis setelah memilih topik',
+                                isActive: context
+                                        .watch<PengaduanProvider>()
+                                        .jenisTopik !=
+                                    null,
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Instansi Dropdown with Search
+                              _buildSearchableDropdown<InstansiModel>(
+                                label: 'Instansi Terkait *',
+                                hint: context
+                                        .watch<PengaduanProvider>()
+                                        .instansiFiltered
+                                        .isEmpty
+                                    ? 'Pilih topik terlebih dahulu'
+                                    : 'Pilih Instansi',
+                                items: context
+                                    .watch<PengaduanProvider>()
+                                    .instansiFiltered,
+                                selectedValue: context
+                                    .watch<PengaduanProvider>()
+                                    .selectedInstansi,
+                                onChanged: context
+                                        .watch<PengaduanProvider>()
+                                        .instansiFiltered
+                                        .isEmpty
+                                    ? null
+                                    : (value) {
+                                        context
+                                            .read<PengaduanProvider>()
+                                            .selectInstansi(value);
+                                      },
+                                displayText: (item) => item.namaInstansi,
+                                enabled: context
+                                    .watch<PengaduanProvider>()
+                                    .instansiFiltered
+                                    .isNotEmpty,
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Isi Pengaduan
+                              _buildTextField(
+                                label: 'Isi Pengaduan *',
+                                controller: _isiPengaduanController,
+                                hintText: 'Jelaskan detail pengaduan Anda...',
+                                maxLines: 5,
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return 'Isi pengaduan harus diisi';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Location section
+                              _buildLocationSection(),
+                              const SizedBox(height: 20),
+
+                              // Kecamatan & Kelurahan dropdowns
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Consumer2<PengaduanProvider,
+                                        AuthProvider>(
+                                      builder: (context, provider, authProvider,
+                                          child) {
+                                        return _buildSearchableDropdown<
+                                            WilayahModel>(
+                                          label: 'Kecamatan *',
+                                          hint: 'Pilih Kecamatan',
+                                          items: provider.kecamatanList,
+                                          selectedValue:
+                                              provider.selectedKecamatan,
+                                          onChanged: (value) =>
+                                              provider.selectKecamatan(value,
+                                                  bearerToken:
+                                                      authProvider.token),
+                                          displayText: (item) => item.nama,
+                                          isLoading:
+                                              provider.isLoadingKecamatan,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Consumer<PengaduanProvider>(
+                                      builder: (context, provider, child) {
+                                        return _buildSearchableDropdown<
+                                            WilayahModel>(
+                                          label: 'Kelurahan *',
+                                          hint: provider.selectedKecamatan ==
+                                                  null
+                                              ? 'Pilih kecamatan terlebih dahulu'
+                                              : 'Pilih Kelurahan',
+                                          items: provider.kelurahanList,
+                                          selectedValue:
+                                              provider.selectedKelurahan,
+                                          onChanged:
+                                              provider.selectedKecamatan == null
+                                                  ? null
+                                                  : (value) => provider
+                                                      .selectKelurahan(value),
+                                          displayText: (item) => item.nama,
+                                          isLoading:
+                                              provider.isLoadingKelurahan,
+                                          enabled: provider.selectedKecamatan !=
+                                              null,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Photo section
+                              _buildPhotoSection(),
+                              const SizedBox(height: 32),
+
+                              // Submit button
+                              _buildSubmitButton(),
+                              const SizedBox(height: 20),
                             ],
                           ),
-                          const SizedBox(height: 20),
-
-                          // Photo section
-                          _buildPhotoSection(),
-                          const SizedBox(height: 32),
-
-                          // Submit button
-                          _buildSubmitButton(),
-                          const SizedBox(height: 20),
-                        ],
+                        ),
                       ),
                     ),
                   ),

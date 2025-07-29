@@ -349,7 +349,6 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                           zoom: 12.0,
                         ),
                         markers: locationProvider.markers,
-                        onTap: locationProvider.onMapTap,
                         myLocationEnabled: false,
                         myLocationButtonEnabled: false,
                         zoomControlsEnabled: false,
@@ -602,9 +601,11 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (selectedInfo != null) ...[
-                      const Text(
-                        'Lokasi Dipilih:',
-                        style: TextStyle(
+                      Text(
+                        locationProvider.selectedPosition != null
+                            ? 'Lokasi Dipilih:'
+                            : 'Lokasi Terkini:',
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: AppTheme.darkGrey,
@@ -644,62 +645,94 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                    ],
 
-                    // Use current location button
-                    if (locationProvider.currentPosition != null)
-                      Container(
+                      // Use current location button (only show if current location is available and no search result is selected)
+                      if (locationProvider.currentPosition != null &&
+                          locationProvider.selectedPosition == null)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              locationProvider.selectCurrentLocation();
+                            },
+                            icon: const Icon(Icons.my_location, size: 18),
+                            label: const Text('Gunakan Lokasi Saat Ini'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primaryRed,
+                              side:
+                                  const BorderSide(color: AppTheme.primaryRed),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // Confirm button
+                      SizedBox(
                         width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: OutlinedButton.icon(
+                        child: ElevatedButton(
                           onPressed: () {
-                            locationProvider.selectCurrentLocation();
+                            widget.onLocationSelected(
+                              selectedInfo['address'],
+                              selectedInfo['latitude'],
+                              selectedInfo['longitude'],
+                            );
+                            Navigator.pop(context);
                           },
-                          icon: const Icon(Icons.my_location, size: 18),
-                          label: const Text('Gunakan Lokasi Saat Ini'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.primaryRed,
-                            side: const BorderSide(color: AppTheme.primaryRed),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryRed,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            locationProvider.selectedPosition != null
+                                ? 'Konfirmasi Lokasi'
+                                : 'Gunakan Lokasi Terkini',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ),
-
-                    // Confirm button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: selectedInfo != null
-                            ? () {
-                                widget.onLocationSelected(
-                                  selectedInfo['address'],
-                                  selectedInfo['latitude'],
-                                  selectedInfo['longitude'],
-                                );
-                                Navigator.pop(context);
-                              }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryRed,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 2,
+                    ] else ...[
+                      // Jika belum ada lokasi, tampilkan tombol untuk mendapatkan lokasi
+                      const Text(
+                        'Silakan dapatkan lokasi terkini terlebih dahulu',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppTheme.grey,
                         ),
-                        child: const Text(
-                          'Konfirmasi Lokasi',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            locationProvider.getCurrentLocation();
+                          },
+                          icon: const Icon(Icons.my_location, size: 18),
+                          label: const Text('Dapatkan Lokasi Terkini'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryRed,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 2,
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               );
