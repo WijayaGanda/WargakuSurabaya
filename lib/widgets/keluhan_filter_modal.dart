@@ -10,6 +10,7 @@ class KeluhanFilterModal extends StatefulWidget {
   final String selectedStatus;
   final String selectedKategori;
   final String selectedTopik;
+  final String selectedRole; // Tambah parameter role
   final DateTime? startDate;
   final DateTime? endDate;
   final List<String> availableKecamatan;
@@ -26,6 +27,7 @@ class KeluhanFilterModal extends StatefulWidget {
     String? status,
     String? kategori,
     String? topik,
+    String? role, // Tambah parameter role
     DateTime? startDate,
     DateTime? endDate,
   }) onApply;
@@ -39,6 +41,7 @@ class KeluhanFilterModal extends StatefulWidget {
     required this.selectedStatus,
     required this.selectedKategori,
     required this.selectedTopik,
+    required this.selectedRole, // Tambah ke constructor
     required this.startDate,
     required this.endDate,
     required this.availableKecamatan,
@@ -62,6 +65,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
   late String _selectedStatus;
   late String _selectedKategori;
   late String _selectedTopik;
+  late String _selectedRole; // Tambah state role
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -75,6 +79,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
     _selectedStatus = widget.selectedStatus;
     _selectedKategori = widget.selectedKategori;
     _selectedTopik = widget.selectedTopik;
+    _selectedRole = widget.selectedRole; // Initialize role
     _startDate = widget.startDate;
     _endDate = widget.endDate;
   }
@@ -95,6 +100,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       _selectedStatus = '';
       _selectedKategori = '';
       _selectedTopik = '';
+      _selectedRole = ''; // Reset role
       _startDate = null;
       _endDate = null;
     });
@@ -109,6 +115,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       status: _selectedStatus,
       kategori: _selectedKategori,
       topik: _selectedTopik,
+      role: _selectedRole, // Tambah role parameter
       startDate: _startDate,
       endDate: _endDate,
     );
@@ -301,6 +308,27 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                   ),
                   const SizedBox(height: 16),
 
+                  // Jenis Pengadu
+                  _buildSectionTitle("Jenis Pengadu"),
+                  _buildDropdown(
+                    value: _selectedRole,
+                    items: const ['warga', 'opd'],
+                    hint: 'Pilih Jenis Pengadu',
+                    onChanged: (value) =>
+                        setState(() => _selectedRole = value ?? ''),
+                    displayMapper: (value) {
+                      switch (value) {
+                        case 'warga':
+                          return 'Warga';
+                        case 'opd':
+                          return 'OPD/Petugas';
+                        default:
+                          return value;
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
                   // Kecamatan
                   _buildSectionTitle("Kecamatan"),
                   _buildDropdown(
@@ -442,6 +470,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
     required String hint,
     required ValueChanged<String?> onChanged,
     bool enabled = true,
+    String Function(String)? displayMapper, // Tambah parameter displayMapper
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -463,7 +492,7 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
           ),
           ...items.map((item) => DropdownMenuItem<String>(
                 value: item,
-                child: Text(item),
+                child: Text(displayMapper != null ? displayMapper(item) : item),
               )),
         ],
         onChanged: enabled ? onChanged : null,
