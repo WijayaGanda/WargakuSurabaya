@@ -10,6 +10,7 @@ import '../utils/app_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/location_picker_bottom_sheet.dart';
 import 'security_settings_screen.dart';
+import 'riwayat_pengaduan_screen.dart';
 import 'dart:io';
 
 class PengaduanScreen extends StatefulWidget {
@@ -158,20 +159,15 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     // Show success message
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
+        const SnackBar(
+          content: Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.white),
               SizedBox(width: 8),
               Text('Halaman berhasil di-refresh'),
             ],
           ),
           backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          duration: Duration(seconds: 2),
         ),
       );
     }
@@ -479,6 +475,13 @@ class _PengaduanScreenState extends State<PengaduanScreen>
             _selectedLongitude = null;
           });
           pengaduanProvider.clearSelections();
+
+          // Navigate to riwayat pengaduan
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const RiwayatPengaduanScreen(),
+            ),
+          );
         }
       }
     } catch (e) {
