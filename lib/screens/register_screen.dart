@@ -1162,7 +1162,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       AppTheme.lightGrey.withValues(alpha: 0.5),
                                 ),
                               ),
-                              child: Row(
+                              child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Text(
