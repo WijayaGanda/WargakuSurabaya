@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../services/auto_logout_service.dart';
 import '../services/biometric_service.dart';
+import '../services/saved_accounts_service.dart';
 import 'package:http/http.dart' as http;
 
 class AuthProvider with ChangeNotifier {
@@ -349,7 +350,8 @@ class AuthProvider with ChangeNotifier {
   }
 
   // Logout function
-  Future<void> logout({bool isAutoLogout = false}) async {
+  Future<void> logout(
+      {bool isAutoLogout = false, bool clearRememberedAccounts = false}) async {
     _isLoading = true;
     notifyListeners();
 
@@ -364,6 +366,17 @@ class AuthProvider with ChangeNotifier {
       } else {
         await StorageService.clearAllDataManualLogout();
         debugPrint('🧹 Manual logout completed - all data cleared');
+
+        // Clear remembered accounts if requested
+        if (clearRememberedAccounts) {
+          await SavedAccountsService.clearAllAccounts();
+          await SavedAccountsService.clearRememberedAccount();
+          debugPrint('🧹 All saved and remembered accounts cleared');
+        } else {
+          // Only clear non-remembered accounts on manual logout
+          await SavedAccountsService.clearNonRememberedAccounts();
+          debugPrint('🧹 Non-remembered accounts cleared');
+        }
       }
 
       // Clear state

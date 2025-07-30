@@ -4,6 +4,7 @@ import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
+import '../widgets/logout_dialog.dart';
 import 'login_screen.dart';
 import 'detail_profil_screen.dart';
 import 'riwayat_pengaduan_screen.dart';
@@ -574,37 +575,7 @@ class ProfilScreen extends StatelessWidget {
   }
 
   void _logout(BuildContext context, AuthProvider authProvider) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi Logout'),
-        content: const Text('Apakah Anda yakin ingin keluar dari aplikasi?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(context).pop();
-              await authProvider.logout();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Berhasil logout'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              }
-            },
-            child: const Text(
-              'Logout',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
+    showLogoutDialog(context, authProvider);
   }
 
   void _showAboutDialog(BuildContext context) {
