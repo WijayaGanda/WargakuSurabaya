@@ -30,10 +30,6 @@ class LayananProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      if (accessToken == null || accessToken.isEmpty) {
-        throw Exception('Harap Login untuk mengakses layanan');
-      }
-
       final result = await _apiService.getAppList(accessToken);
       _kategoriList =
           (result['categories'] as List<dynamic>).cast<KategoriModel>();

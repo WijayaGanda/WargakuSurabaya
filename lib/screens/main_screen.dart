@@ -113,8 +113,8 @@ class _MainScreenState extends State<MainScreen> {
     debugPrint(
         '🔍 Token: ${authProvider.token != null ? 'Present' : 'Missing'}');
 
-    // Cek apakah tab memerlukan login
-    if ((page == 'pengaduan' || page == 'profil' || page == 'layanan') && !authProvider.isLoggedIn) {
+    // Cek apakah tab memerlukan login (hanya pengaduan dan profil yang memerlukan login)
+    if ((page == 'pengaduan' || page == 'profil') && !authProvider.isLoggedIn) {
       // Tab Pengaduan atau Profil memerlukan login
       debugPrint('🔍 Redirecting to login because user not logged in');
       _navigateToLogin();
@@ -231,41 +231,43 @@ class _MainScreenState extends State<MainScreen> {
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
+                    color: Colors.black.withOpacity(0.1),
                     blurRadius: 10,
                     offset: const Offset(0, -2),
                   ),
                 ],
               ),
-              child: PandaBar(
-                buttonData: [
-                  PandaBarButtonData(
-                    id: 'layanan',
-                    icon: Icons.apps_rounded,
-                    title: 'Layanan',
-                  ),
-                  PandaBarButtonData(
-                    id: 'agenda',
-                    icon: Icons.event_note_rounded,
-                    title: 'Agenda',
-                  ),
-                  PandaBarButtonData(
-                    id: 'pengaduan',
-                    icon: Icons.report_problem_rounded,
-                    title: 'Pengaduan',
-                  ),
-                  PandaBarButtonData(
-                    id: 'profil',
-                    icon: Icons.person_rounded,
-                    title: 'Profil',
-                  ),
-                ],
-                onChange: (dynamic id) => _onPageChanged(id),
-                onFabButtonPressed: _onFabPressed,
-                fabIcon: const Icon(Icons.phone, color: Colors.white),
-                fabColors: const [AppTheme.primaryRed, AppTheme.primaryPink],
-                backgroundColor: AppTheme.white,
-                buttonSelectedColor: AppTheme.primaryRed,
+              child: SafeArea(
+                child: PandaBar(
+                  buttonData: [
+                    PandaBarButtonData(
+                      id: 'layanan',
+                      icon: Icons.apps_rounded,
+                      title: 'Layanan',
+                    ),
+                    PandaBarButtonData(
+                      id: 'agenda',
+                      icon: Icons.event_note_rounded,
+                      title: 'Agenda',
+                    ),
+                    PandaBarButtonData(
+                      id: 'pengaduan',
+                      icon: Icons.report_problem_rounded,
+                      title: 'Pengaduan',
+                    ),
+                    PandaBarButtonData(
+                      id: 'profil',
+                      icon: Icons.person_rounded,
+                      title: 'Profil',
+                    ),
+                  ],
+                  onChange: (dynamic id) => _onPageChanged(id),
+                  onFabButtonPressed: _onFabPressed,
+                  fabIcon: const Icon(Icons.phone, color: Colors.white),
+                  fabColors: const [AppTheme.primaryRed, AppTheme.primaryPink],
+                  backgroundColor: Colors.white,
+                  buttonSelectedColor: AppTheme.primaryRed,
+                ),
               ),
             ),
             body: Builder(

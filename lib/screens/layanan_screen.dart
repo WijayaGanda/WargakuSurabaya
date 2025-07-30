@@ -96,14 +96,13 @@ class _LayananScreenState extends State<LayananScreen> {
     final layananProvider = context.read<LayananProvider>();
     final authProvider = context.read<AuthProvider>();
 
-    // Check if user is logged in and has access token
+    // Call API with or without access token based on login status
+    String? accessToken;
     if (authProvider.isLoggedIn && authProvider.token != null) {
-      // Use new API with access token
-      await layananProvider.fetchAppList(accessToken: authProvider.token);
-    } else {
-      // User not logged in, set error message
-      layananProvider.errorMessage = 'Harap Login untuk mengakses layanan';
+      accessToken = authProvider.token;
     }
+
+    await layananProvider.fetchAppList(accessToken: accessToken);
   }
 
   Future<void> _loadBookmarks() async {
@@ -357,8 +356,15 @@ class _LayananScreenState extends State<LayananScreen> {
 
   Widget _buildContent(List<KategoriModel> kategoriList,
       List<ApplicationModel> applicationsList) {
-    // Filter berdasarkan kategori yang dipilih atau search query
+    final authProvider = context.read<AuthProvider>();
+
+    // Filter berdasarkan kategori yang dipilih atau search query dan visibility
     List<ApplicationModel> filteredApps = applicationsList.where((app) {
+      // Filter berdasarkan visibility - jika belum login, hanya tampilkan public
+      if (!authProvider.isLoggedIn && app.visibility != 'public') {
+        return false;
+      }
+
       // Jika ada kategori yang dipilih, filter berdasarkan kategori
       if (_selectedCategoryId != null) {
         return app.kategoriId == _selectedCategoryId;
@@ -425,8 +431,18 @@ class _LayananScreenState extends State<LayananScreen> {
                       ),
                     ),
                   ),
-                  // Kategori Chips
-                  ...kategoriList.map((kategori) {
+                  // Kategori Chips - filter kategori yang memiliki aplikasi sesuai dengan status login
+                  ...kategoriList.where((kategori) {
+                    // Jika belum login, hanya tampilkan kategori yang memiliki minimal 1 aplikasi public
+                    if (!authProvider.isLoggedIn) {
+                      return applicationsList.any((app) =>
+                          app.kategoriId == kategori.id &&
+                          app.visibility == 'public');
+                    }
+                    // Jika sudah login, tampilkan semua kategori yang memiliki aplikasi
+                    return applicationsList
+                        .any((app) => app.kategoriId == kategori.id);
+                  }).map((kategori) {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(

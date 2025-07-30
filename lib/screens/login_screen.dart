@@ -1128,7 +1128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       AppTheme.lightGrey.withValues(alpha: 0.5),
                                 ),
                               ),
-                              child: Row(
+                              child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Text(

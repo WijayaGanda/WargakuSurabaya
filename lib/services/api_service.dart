@@ -37,13 +37,21 @@ class ApiService {
       };
 
   // === NEW APP LIST API ===
-  Future<Map<String, dynamic>> getAppList(String accessToken) async {
+  Future<Map<String, dynamic>> getAppList([String? accessToken]) async {
     try {
       String url = '${AppConstants.wargakuBaseUrl}/v1/app-list';
 
+      // Prepare headers based on whether access token is provided
+      Map<String, String> headers;
+      if (accessToken != null && accessToken.isNotEmpty) {
+        headers = _headersWithAuth(accessToken);
+      } else {
+        headers = _headers;
+      }
+
       final response = await http.post(
         Uri.parse(url),
-        headers: _headersWithAuth(accessToken),
+        headers: headers,
       );
 
       if (response.statusCode == 200) {
