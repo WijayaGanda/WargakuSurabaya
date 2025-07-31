@@ -8,6 +8,7 @@ class ApplicationModel {
   final String? namaKategori;
   final String visibility;
   final int urutan;
+  final Map<String, dynamic>? bookmark; // Field bookmark baru
 
   ApplicationModel({
     required this.id,
@@ -19,7 +20,11 @@ class ApplicationModel {
     this.namaKategori,
     required this.visibility,
     required this.urutan,
+    this.bookmark, // Field bookmark baru
   });
+
+  // Helper method untuk check apakah layanan di-bookmark
+  bool get isBookmarked => bookmark != null;
 
   factory ApplicationModel.fromJson(Map<String, dynamic> json) {
     return ApplicationModel(
@@ -34,6 +39,7 @@ class ApplicationModel {
       namaKategori: json['name_categories'],
       visibility: json['visibility'] ?? 'public',
       urutan: json['id'] ?? 0, // Fallback ke id
+      bookmark: json['bookmark'], // Parse field bookmark dari API
     );
   }
 
@@ -47,6 +53,7 @@ class ApplicationModel {
       'application_categories_id': kategoriId,
       'name_categories': namaKategori,
       'visibility': visibility,
+      'bookmark': bookmark,
     };
   }
 }

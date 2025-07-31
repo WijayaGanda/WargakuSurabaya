@@ -109,36 +109,149 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     // If no password available, focus on password field
-    FocusScope.of(context).nextFocus();
+    if (mounted) {
+      FocusScope.of(context).nextFocus();
+    }
   }
 
   void _removeSavedAccount(SavedAccount account) async {
-    // Remove from regular saved accounts
-    await SavedAccountsService.removeAccount(account.username);
-
-    // If this is a remembered account, also clear it from remembered storage
-    if (account.isRemembered) {
-      final rememberedAccount =
-          await SavedAccountsService.getRememberedAccount();
-      if (rememberedAccount != null &&
-          rememberedAccount.username == account.username) {
-        await SavedAccountsService.clearRememberedAccount();
-      }
-    }
-
-    await _loadSavedAccounts();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Akun ${account.displayName} dihapus dari daftar'),
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
+    // Show confirmation dialog
+    final bool? shouldDelete = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-      );
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+              SizedBox(width: 12),
+              Text('Konfirmasi Hapus'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Apakah Anda yakin ingin menghapus akun ini dari daftar tersimpan?',
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.lightGrey.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nama: ${account.displayName.isNotEmpty ? account.displayName : account.username}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Username: ${account.username}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppTheme.grey.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    if (account.isRemembered) ...[
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'Akun Diingat',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.primaryRed,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text(
+                'Batal',
+                style: TextStyle(
+                  color: AppTheme.grey,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.red,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text(
+                  'Hapus',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    // If user confirmed deletion
+    if (shouldDelete == true) {
+      // Remove from regular saved accounts
+      await SavedAccountsService.removeAccount(account.username);
+
+      // If this is a remembered account, also clear it from remembered storage
+      if (account.isRemembered) {
+        final rememberedAccount =
+            await SavedAccountsService.getRememberedAccount();
+        if (rememberedAccount != null &&
+            rememberedAccount.username == account.username) {
+          await SavedAccountsService.clearRememberedAccount();
+        }
+      }
+
+      await _loadSavedAccounts();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Akun ${account.displayName.isNotEmpty ? account.displayName : account.username} dihapus dari daftar'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -342,11 +455,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   username,
             );
 
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => const MainScreen(),
-              ),
-            );
+            if (mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const MainScreen(),
+                ),
+              );
+            }
           } else {
             // User role is regular user - return to main screen
             debugPrint('🏃 Navigating back to MainScreen (user role)');
@@ -359,19 +474,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   username,
             );
 
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => const MainScreen(),
+            if (mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const MainScreen(),
+                ),
+              );
+            }
+          }
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Login berhasil!'),
+                backgroundColor: Colors.green,
               ),
             );
           }
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Login berhasil!'),
-              backgroundColor: Colors.green,
-            ),
-          );
         }
       } else if (loginResponse.needsProfileUpdate) {
         // Status code 403 - Redirect to profile update
@@ -816,7 +935,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'NIK atau Email',
+                                  'NIK / Email / Username',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -848,7 +967,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     keyboardType: TextInputType.text,
                                     decoration: InputDecoration(
                                       hintText:
-                                          'Masukkan NIK, email, atau username',
+                                          'Masukkan NIK / Email / username',
                                       hintStyle: TextStyle(
                                         color: AppTheme.grey
                                             .withValues(alpha: 0.7),
@@ -1035,7 +1154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   checkColor: Colors.white,
                                 ),
                                 const Text(
-                                  'Ingat saya',
+                                  'Ingat Saya',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,

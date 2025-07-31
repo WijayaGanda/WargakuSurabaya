@@ -14,6 +14,7 @@ import '../models/tanggapan_model.dart';
 import '../models/kategori_keluhan_model.dart';
 import '../models/keluhan_submission_model.dart';
 import '../models/channel_model.dart';
+import '../models/wilayah_strategis_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
@@ -90,12 +91,48 @@ class ApiService {
           throw Exception('Invalid response format');
         }
       } else if (response.statusCode == 401) {
-        throw Exception('Harap Login untuk mengakses layanan');
+        // When not logged in, try to get public apps only
+        return await _getPublicAppsOnly();
       } else {
         throw Exception('Failed to load app list: ${response.statusCode}');
       }
     } catch (e) {
       throw Exception('Error fetching app list: $e');
+    }
+  }
+
+  // Helper method to get public apps only when user is not logged in
+  Future<Map<String, dynamic>> _getPublicAppsOnly() async {
+    try {
+      // Use the old applications endpoint with visibility=public
+      final applicationsList = await getApplications(visibility: 'public');
+
+      // Get categories that have public applications
+      final categoryIds = applicationsList.map((app) => app.kategoriId).toSet();
+
+      List<KategoriModel> kategoriList = [];
+      for (int categoryId in categoryIds) {
+        try {
+          final categories = await getKategoriApplications(id: categoryId);
+          kategoriList.addAll(categories);
+        } catch (e) {
+          // Skip categories that fail to load
+          debugPrint('Failed to load category $categoryId: $e');
+        }
+      }
+
+      // Remove duplicates
+      final uniqueCategories = <int, KategoriModel>{};
+      for (var category in kategoriList) {
+        uniqueCategories[category.id] = category;
+      }
+
+      return {
+        'categories': uniqueCategories.values.toList(),
+        'applications': applicationsList,
+      };
+    } catch (e) {
+      throw Exception('Error fetching public apps: $e');
     }
   }
 
@@ -895,6 +932,9 @@ class ApiService {
             }
           }
 
+          // Sort kecamatan by name from A to Z
+          kecamatanList.sort((a, b) => a.nama.compareTo(b.nama));
+
           return kecamatanList;
         } else {
           return [];
@@ -1275,6 +1315,38 @@ class ApiService {
         status: false,
         message: 'Terjadi kesalahan: $e',
       );
+    }
+  }
+
+  // === WILAYAH STRATEGIS API ===
+  Future<List<WilayahStrategisModel>> getWilayahStrategis() async {
+    try {
+      String url = '${AppConstants.wargakuBaseUrl}/v1/wilayah/strategis';
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headers,
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        if (jsonResponse['status'] == true && jsonResponse['data'] != null) {
+          final List<dynamic> dataList = jsonResponse['data'];
+          return dataList
+              .map((json) => WilayahStrategisModel.fromJson(json))
+              .toList();
+        } else {
+          debugPrint('API returned error: ${jsonResponse['message']}');
+          return [];
+        }
+      } else {
+        debugPrint('Failed to load wilayah strategis: ${response.statusCode}');
+        return [];
+      }
+    } catch (e) {
+      debugPrint('Error fetching wilayah strategis: $e');
+      return [];
     }
   }
 }

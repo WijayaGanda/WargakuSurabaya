@@ -679,16 +679,21 @@ class KeluhanProvider with ChangeNotifier {
       final targetStatus = status.toLowerCase();
 
       // Handle special cases for status mapping
-      if (targetStatus == 'proses') {
-        // Tab "Proses" should include both "proses" and "sedang ditindak lanjuti"
-        return keluhanStatus == 'proses' ||
+      if (targetStatus == 'masuk') {
+        // Tab "Masuk" untuk status keluhan "Belum Ditanggapi"
+        return keluhanStatus == 'belum ditanggapi';
+      } else if (targetStatus == 'proses') {
+        // Tab "Proses" gabungan: Sedang Ditanggapi, Sudah Ditanggapi, Ditunda
+        return keluhanStatus == 'sedang ditanggapi' ||
+            keluhanStatus == 'sudah ditanggapi' ||
+            keluhanStatus == 'ditunda' ||
             keluhanStatus == 'sedang ditindaklanjuti' ||
-            keluhanStatus == 'sudah ditindaklanjuti' ||
+            keluhanStatus == 'proses' ||
             keluhanStatus == 'dalam proses' ||
             keluhanStatus == 'diproses';
       }
 
-      // For other statuses, use exact match
+      // For other statuses (selesai, ditolak), use exact match
       return keluhanStatus == targetStatus;
     }).toList();
   }
@@ -702,12 +707,19 @@ class KeluhanProvider with ChangeNotifier {
 
       // Exclude statuses that belong to specific tabs
       final excludedStatuses = [
-        'proses',
+        // Masuk tab
+        'belum ditanggapi',
+        // Proses tab
+        'sedang ditanggapi',
+        'sudah ditanggapi',
+        'ditunda',
         'sedang ditindaklanjuti',
-        'sudah ditindaklanjuti',
+        'proses',
         'dalam proses',
         'diproses',
+        // Selesai tab
         'selesai',
+        // Ditolak tab
         'ditolak'
       ];
 

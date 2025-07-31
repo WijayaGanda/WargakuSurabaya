@@ -125,7 +125,7 @@ class ProfilScreen extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'Login Sekarang',
+                  'Menuju Halaman Login',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -176,7 +176,7 @@ class ProfilScreen extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AppTheme.primaryGradient,
         borderRadius: BorderRadius.circular(16),
@@ -190,20 +190,20 @@ class ProfilScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Profile Icon
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppTheme.white.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person,
-              size: 40,
-              color: AppTheme.white,
-            ),
-          ),
+          // // Profile Icon
+          // Container(
+          //   width: 80,
+          //   height: 80,
+          //   decoration: BoxDecoration(
+          //     color: AppTheme.white.withValues(alpha: 0.2),
+          //     shape: BoxShape.circle,
+          //   ),
+          //   child: const Icon(
+          //     Icons.person,
+          //     size: 40,
+          //     color: AppTheme.white,
+          //   ),
+          // ),
           const SizedBox(height: 20),
 
           // Name
@@ -389,13 +389,13 @@ class ProfilScreen extends StatelessWidget {
   Widget _buildMenuItems(BuildContext context, AuthProvider authProvider) {
     final menuItems = [
       {
-        'icon': Icons.edit_outlined,
+        'icon': Icons.person_outline,
         'title': 'Lihat Profil',
-        'subtitle': 'Ubah informasi pribadi',
+        'subtitle': 'Detail informasi pribadi',
         'onTap': () => _editProfile(context, authProvider),
       },
       {
-        'icon': Icons.report_outlined,
+        'icon': Icons.history_outlined,
         'title': 'Riwayat Pengaduan',
         'subtitle': 'Lihat pengaduan yang pernah dibuat',
         'onTap': () => _viewComplaintHistory(context),

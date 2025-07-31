@@ -302,55 +302,57 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Pilih Sumber Gambar',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+      builder: (context) => SafeArea(
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Pilih Sumber Gambar',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _getImage(ImageSource.camera);
-                    },
-                    icon: const Icon(Icons.camera_alt),
-                    label: const Text('Kamera'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryRed,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _getImage(ImageSource.camera);
+                      },
+                      icon: const Icon(Icons.camera_alt),
+                      label: const Text('Kamera'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryRed,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _getImage(ImageSource.gallery);
-                    },
-                    icon: const Icon(Icons.photo),
-                    label: const Text('Galeri'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryRed,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _getImage(ImageSource.gallery);
+                      },
+                      icon: const Icon(Icons.photo),
+                      label: const Text('Galeri'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryRed,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -371,8 +373,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (_isiPengaduanController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Isi pengaduan harus diisi.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Isi pengaduan harus diisi.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -382,8 +387,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap periksa kembali form yang telah diisi.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap periksa kembali form yang telah diisi.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -393,8 +401,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (_selectedImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Foto wajib dipilih untuk melaporkan keluhan.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Foto wajib dipilih untuk melaporkan keluhan.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -404,8 +415,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (_lokasiController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Alamat harus diisi.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Alamat harus diisi.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -431,8 +445,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (selectedKategori == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih kategori keluhan.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap pilih kategori keluhan.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -441,8 +458,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (selectedTopik == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih topik keluhan.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap pilih topik keluhan.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -451,8 +471,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (selectedInstansi == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih instansi terkait.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap pilih instansi terkait.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -461,8 +484,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (selectedKecamatan == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih kecamatan.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap pilih kecamatan.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -471,8 +497,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
     if (selectedKelurahan == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih kelurahan.'),
-          backgroundColor: Colors.red,
+          content: Text(
+            'Harap pilih kelurahan.',
+            style: TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Color(0xFFFF8C00),
         ),
       );
       return;
@@ -489,8 +518,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (selectedChannel == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap pilih channel pengaduan.'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Harap pilih channel pengaduan.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Color(0xFFFF8C00),
           ),
         );
         return;
@@ -499,8 +531,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (selectedJenisKelamin == null || selectedJenisKelamin.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap pilih jenis kelamin.'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Harap pilih jenis kelamin.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Color(0xFFFF8C00),
           ),
         );
         return;
@@ -509,8 +544,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (tanggalPengaduan == null || tanggalPengaduan.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap isi tanggal pengaduan.'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Harap isi tanggal pengaduan.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Color(0xFFFF8C00),
           ),
         );
         return;
@@ -519,8 +557,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (namaWarga == null || namaWarga.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap isi nama warga.'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Harap isi nama warga.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Color(0xFFFF8C00),
           ),
         );
         return;
@@ -529,8 +570,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (noTelepon == null || noTelepon.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Harap isi nomor telepon.'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Harap isi nomor telepon.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Color(0xFFFF8C00),
           ),
         );
         return;
@@ -579,8 +623,11 @@ class _PengaduanScreenState extends State<PengaduanScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Error: $e',
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: const Color(0xFFFF8C00),
           ),
         );
       }
@@ -812,7 +859,7 @@ class _PengaduanScreenState extends State<PengaduanScreen>
                                         return _buildSearchableDropdown<
                                             WilayahModel>(
                                           label: 'Kecamatan *',
-                                          hint: 'Pilih Kecamatan',
+                                          hint: 'Pilih',
                                           items: provider.kecamatanList,
                                           selectedValue:
                                               provider.selectedKecamatan,
@@ -834,10 +881,10 @@ class _PengaduanScreenState extends State<PengaduanScreen>
                                         return _buildSearchableDropdown<
                                             WilayahModel>(
                                           label: 'Kelurahan *',
-                                          hint: provider.selectedKecamatan ==
-                                                  null
-                                              ? 'Pilih kecamatan terlebih dahulu'
-                                              : 'Pilih Kelurahan',
+                                          hint:
+                                              provider.selectedKecamatan == null
+                                                  ? 'Pilih'
+                                                  : 'Pilih',
                                           items: provider.kelurahanList,
                                           selectedValue:
                                               provider.selectedKelurahan,
@@ -1345,7 +1392,7 @@ class _PengaduanScreenState extends State<PengaduanScreen>
                             context: context,
                             initialDate: DateTime.now(),
                             firstDate: DateTime(2020),
-                            lastDate: DateTime(2030),
+                            lastDate: DateTime.now(), // Batasi sampai hari ini
                           );
                           if (picked != null) {
                             final formattedDate =
@@ -1457,52 +1504,14 @@ class _PengaduanScreenState extends State<PengaduanScreen>
               flex: 1,
               child: Consumer<PengaduanProvider>(
                 builder: (context, provider, child) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Jenis Kelamin *',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.darkGrey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        value: provider.selectedJenisKelamin,
-                        decoration: InputDecoration(
-                          hintText: 'Pilih',
-                          hintStyle: const TextStyle(color: AppTheme.grey),
-                          filled: true,
-                          fillColor: AppTheme.lightGrey,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                        ),
-                        items: ['Laki-laki', 'Perempuan']
-                            .map((jenisKelamin) => DropdownMenuItem(
-                                  value: jenisKelamin,
-                                  child: Text(
-                                    jenisKelamin,
-                                    style: const TextStyle(fontSize: 14),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ))
-                            .toList(),
-                        onChanged: (value) =>
-                            provider.selectJenisKelamin(value),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Jenis kelamin harus dipilih';
-                          }
-                          return null;
-                        },
-                      ),
-                    ],
+                  return _buildSearchableDropdown<String>(
+                    label: 'Jenis Kelamin *',
+                    hint: 'Jenis Kelamin',
+                    items: const ['Laki-laki', 'Perempuan'],
+                    selectedValue: provider.selectedJenisKelamin,
+                    onChanged: (value) => provider.selectJenisKelamin(value),
+                    displayText: (item) => item,
+                    isLoading: false,
                   );
                 },
               ),

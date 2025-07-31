@@ -12,6 +12,8 @@ class UserModel {
   final Map<String, dynamic>? address;
   final String? status;
   final String role; // Tambahkan properti role
+  final String?
+      isKecKel; // Field untuk mengecek apakah user kecamatan/kelurahan
 
   UserModel({
     required this.username,
@@ -27,11 +29,12 @@ class UserModel {
     this.address,
     this.status,
     this.role = 'user', // Default role adalah 'user'
+    this.isKecKel,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     String userRole = 'user'; // Default role
-    
+
     // Ambil role dari array roles jika ada
     if (json['role'] is List && (json['role'] as List).isNotEmpty) {
       final roleData = (json['role'] as List).first;
@@ -41,7 +44,7 @@ class UserModel {
     } else if (json['role'] is String) {
       userRole = json['role'].toString().toLowerCase();
     }
-    
+
     return UserModel(
       username: (json['username'] ?? '').toString(),
       nik: (json['nik'] ?? '').toString(),
@@ -64,6 +67,7 @@ class UserModel {
       address: json['address'] is Map<String, dynamic> ? json['address'] : null,
       status: (json['status'] ?? '').toString(),
       role: userRole, // Use processed role
+      isKecKel: json['is_kec_kel']?.toString(),
     );
   }
 
@@ -82,6 +86,7 @@ class UserModel {
       'address': address,
       'status': status,
       'role': role, // Tambahkan role ke JSON
+      'is_kec_kel': isKecKel,
     };
   }
 
@@ -92,6 +97,12 @@ class UserModel {
 
   bool isUser() {
     return role == 'user';
+  }
+
+  // Method untuk mengecek apakah user bisa menggunakan fitur chat
+  bool canUseChat() {
+    // Jika is_kec_kel tidak null dan tidak kosong, maka user tidak bisa chat
+    return isKecKel == null || isKecKel?.isEmpty == true;
   }
 
   // Method untuk mendapatkan role display name

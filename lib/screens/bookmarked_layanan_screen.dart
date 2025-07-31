@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
+import '../providers/auth_provider.dart';
 import '../models/application_model.dart';
-import '../services/bookmark_service.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/empty_widget.dart';
 import 'webview_screen.dart';
@@ -19,20 +19,30 @@ class BookmarkedLayananScreen extends StatefulWidget {
 }
 
 class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
-  final BookmarkService _bookmarkService = BookmarkService.instance;
-  Set<int> _bookmarkedIds = <int>{};
   bool _isLoading = true;
-  bool _hasChanges = false; // Track if any changes were made
+  List<ApplicationModel> _bookmarkedApplications = [];
 
   @override
   void initState() {
     super.initState();
-    _loadBookmarks();
+    _loadBookmarkedLayanan();
   }
 
-  Future<void> _loadBookmarks() async {
+  Future<void> _loadBookmarkedLayanan() async {
     setState(() => _isLoading = true);
-    _bookmarkedIds = await _bookmarkService.getBookmarkedLayanan();
+
+    final layananProvider =
+        Provider.of<LayananProvider>(context, listen: false);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    // Load applications with user token to get bookmark data
+    await layananProvider.fetchAppList(accessToken: authProvider.token);
+
+    // Filter applications that have bookmark data (not null)
+    _bookmarkedApplications = layananProvider.applicationsList
+        .where((app) => app.isBookmarked)
+        .toList();
+
     setState(() => _isLoading = false);
   }
 
@@ -54,38 +64,21 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
       return;
     }
 
-    Uri uri;
     try {
-      uri = Uri.parse(url);
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('URL tidak valid: $url'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    try {
-      if (url.contains('play.google.com') ||
-          uri.scheme == 'market' ||
-          uri.scheme == 'intent') {
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else {
-          throw Exception('Tidak dapat membuka Play Store');
-        }
-      } else if (uri.scheme == 'http' || uri.scheme == 'https') {
-        Navigator.of(context).push(
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        // Navigate to WebView for HTTP/HTTPS URLs
+        Navigator.push(
+          context,
           MaterialPageRoute(
             builder: (context) => WebViewScreen(
-              url: url,
               title: app.nama,
+              url: url,
             ),
           ),
         );
       } else {
+        // Launch external app for other URL schemes
+        final uri = Uri.parse(url);
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         } else {
@@ -104,135 +97,98 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
     }
   }
 
-  Future<void> _removeFromBookmark(ApplicationModel app) async {
-    final success = await _bookmarkService.removeBookmark(app.id);
-    if (success) {
-      _hasChanges = true; // Mark that changes were made
-      await _loadBookmarks();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${app.nama} dihapus dari bookmark'),
-            backgroundColor: AppTheme.primaryRed,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          Navigator.of(context).pop(_hasChanges);
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'Layanan Tersimpan',
-            style: TextStyle(
-              color: AppTheme.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          backgroundColor: AppTheme.primaryRed,
-          iconTheme: const IconThemeData(color: AppTheme.white),
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.of(context).pop(_hasChanges);
-            },
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Layanan Tersimpan',
+          style: TextStyle(
+            color: AppTheme.white,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        body: Container(
+        backgroundColor: AppTheme.primaryRed,
+        iconTheme: const IconThemeData(color: AppTheme.white),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.primaryGradient,
+        ),
+        child: Container(
+          margin: const EdgeInsets.only(top: 20),
           decoration: const BoxDecoration(
-            gradient: AppTheme.primaryGradient,
-          ),
-          child: Container(
-            margin: const EdgeInsets.only(top: 20),
-            decoration: const BoxDecoration(
-              color: AppTheme.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(30),
-                topRight: Radius.circular(30),
-              ),
+            color: AppTheme.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(30),
+              topRight: Radius.circular(30),
             ),
-            child: _isLoading
-                ? const LoadingWidget(message: 'Memuat layanan tersimpan...')
-                : _buildContent(),
           ),
+          child: _isLoading
+              ? const LoadingWidget(message: 'Memuat layanan tersimpan...')
+              : _buildContent(),
         ),
       ),
     );
   }
 
   Widget _buildContent() {
-    return Consumer<LayananProvider>(
-      builder: (context, provider, child) {
-        if (provider.isLoading) {
-          return const LoadingWidget(message: 'Memuat layanan...');
-        }
+    if (_bookmarkedApplications.isEmpty) {
+      return const EmptyWidget(
+        message: 'Belum ada layanan yang disimpan',
+        icon: Icons.bookmark_border,
+      );
+    }
 
-        final bookmarkedApps = provider.applicationsList
-            .where((app) => _bookmarkedIds.contains(app.id))
-            .toList();
-
-        if (bookmarkedApps.isEmpty) {
-          return const EmptyWidget(
-            message: 'Belum ada layanan yang disimpan',
-            icon: Icons.bookmark_border,
-          );
-        }
-
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header info
+          Row(
             children: [
-              // Header info
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Layanan Tersimpan',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.darkGrey,
-                      ),
-                    ),
+              const Expanded(
+                child: Text(
+                  'Layanan Tersimpan',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.darkGrey,
                   ),
-                  Text(
-                    '${bookmarkedApps.length} layanan',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppTheme.grey,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 16),
-
-              // Bookmarked Apps List
-              Expanded(
-                child: ListView.separated(
-                  itemCount: bookmarkedApps.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final app = bookmarkedApps[index];
-                    return _buildBookmarkedAppCard(app);
-                  },
+              Text(
+                '${_bookmarkedApplications.length} layanan',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.grey,
                 ),
               ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 16),
+
+          // Bookmarked Apps List
+          Expanded(
+            child: ListView.separated(
+              itemCount: _bookmarkedApplications.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final app = _bookmarkedApplications[index];
+                return _buildBookmarkedAppCard(app);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -315,8 +271,10 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                         fontWeight: FontWeight.w600,
                         color: AppTheme.darkGrey,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (app.deskripsi != null) ...[
+                    if (app.deskripsi != null && app.deskripsi!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         app.deskripsi!,
@@ -329,50 +287,36 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    // Hanya menampilkan kategori, hapus status tersedia
-                    if (app.namaKategori != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          app.namaKategori!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.primaryRed,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
+                    // Bookmark info from API
                   ],
                 ),
               ),
 
-              // Actions
+              // Action Buttons
               Column(
                 children: [
-                  // Remove bookmark button
-                  IconButton(
-                    onPressed: () => _removeFromBookmark(app),
-                    icon: const Icon(
-                      Icons.bookmark,
-                      color: AppTheme.primaryRed,
-                      size: 24,
-                    ),
-                    tooltip: 'Hapus dari bookmark',
+                  // Bookmark indicator (already bookmarked)
+                  const Icon(
+                    Icons.bookmark,
+                    color: AppTheme.primaryRed,
+                    size: 24,
                   ),
+                  const SizedBox(height: 8),
                   // Open app button
-                  IconButton(
-                    onPressed: () => _openApplication(app),
-                    icon: const Icon(
-                      Icons.arrow_forward_ios,
-                      color: AppTheme.grey,
-                      size: 16,
+                  GestureDetector(
+                    onTap: () => _openApplication(app),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.open_in_new,
+                        color: AppTheme.primaryRed,
+                        size: 18,
+                      ),
                     ),
-                    tooltip: 'Buka layanan',
                   ),
                 ],
               ),

@@ -41,137 +41,139 @@ class _FilterModalState extends State<FilterModal> {
   Widget build(BuildContext context) {
     final provider = Provider.of<AgendaProvider>(context);
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.filter_alt_rounded, color: Colors.white),
-                const SizedBox(width: 8),
-                const Text(
-                  "Filter Agenda",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Expanded(
-            child: SingleChildScrollView(
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          children: [
+            // Header
+            Container(
               padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: const BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Row(
                 children: [
-                  // Kategori
-                  _buildSectionTitle("Kategori"),
-                  _buildCategoryChips(provider),
-                  const SizedBox(height: 16),
-
-                  // Bulan dan Tahun
-                  _buildSectionTitle("Periode"),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildMonthDropdown(),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildYearField(),
-                      ),
-                    ],
+                  const Icon(Icons.filter_alt_rounded, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text(
+                    "Filter Agenda",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Urutan
-                  _buildSectionTitle("Urutan"),
-                  _buildSortChips(),
-                  const SizedBox(height: 32),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                  ),
                 ],
               ),
             ),
-          ),
 
-          // Action Buttons
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  offset: Offset(0, -2),
-                  blurRadius: 10,
-                  color: Colors.black12,
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _resetFilter,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppTheme.primaryRed),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Kategori
+                    _buildSectionTitle("Kategori"),
+                    _buildCategoryChips(provider),
+                    const SizedBox(height: 16),
+
+                    // Bulan dan Tahun
+                    _buildSectionTitle("Periode"),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildMonthDropdown(),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildYearField(),
+                        ),
+                      ],
                     ),
-                    child: const Text(
-                      'Reset',
-                      style: TextStyle(
-                        color: AppTheme.primaryRed,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 16),
+
+                    // Urutan
+                    _buildSectionTitle("Urutan"),
+                    _buildSortChips(),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              ),
+            ),
+
+            // Action Buttons
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    offset: Offset(0, -2),
+                    blurRadius: 10,
+                    color: Colors.black12,
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _resetFilter,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: AppTheme.primaryRed),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Reset',
+                        style: TextStyle(
+                          color: AppTheme.primaryRed,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: _applyFilter,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor: AppTheme.primaryRed,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: _applyFilter,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        backgroundColor: AppTheme.primaryRed,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'Terapkan Filter',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                      child: const Text(
+                        'Terapkan Filter',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -224,7 +226,6 @@ class _FilterModalState extends State<FilterModal> {
       child: DropdownButtonFormField<int>(
         value: tempBulan,
         decoration: const InputDecoration(
-          labelText: "Bulan",
           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           border: InputBorder.none,
         ),
@@ -309,6 +310,9 @@ class _FilterModalState extends State<FilterModal> {
       tempBulan = null;
       tempSort = 'Terbaru';
     });
+    // Langsung terapkan reset dan tutup modal
+    widget.onApply(tempKategoriId, tempBulan, tempSort);
+    Navigator.pop(context);
   }
 
   void _applyFilter() {

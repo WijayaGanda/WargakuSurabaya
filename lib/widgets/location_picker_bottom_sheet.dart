@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +23,7 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   bool _showSuggestions = false;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
@@ -34,711 +36,712 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _debounceTimer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      child: Column(
-        children: [
-          // Drag handle
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(top: 8, bottom: 8),
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(2),
-            ),
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
           ),
-          // Header
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
+        ),
+        child: Column(
+          children: [
+            // Drag handle
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 8, bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
-                ),
-              ],
             ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.location_on,
-                  color: AppTheme.primaryRed,
-                  size: 24,
+            // Header
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
                 ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Pilih Lokasi',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.darkGrey,
-                    ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
                   ),
-                ),
-                // Close button
-                IconButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  icon: const Icon(
-                    Icons.close,
-                    color: AppTheme.grey,
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.location_on,
+                    color: AppTheme.primaryRed,
                     size: 24,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Pilih Lokasi',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.darkGrey,
+                      ),
+                    ),
+                  ),
+                  // Close button
+                  IconButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppTheme.grey,
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    decoration: InputDecoration(
-                      hintText: 'Cari alamat di Surabaya...',
-                      prefixIcon:
-                          const Icon(Icons.search, color: AppTheme.grey),
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_searchController.text.isNotEmpty)
+            // Search bar
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      decoration: InputDecoration(
+                        hintText: 'Cari alamat di Surabaya...',
+                        prefixIcon:
+                            const Icon(Icons.search, color: AppTheme.grey),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_searchController.text.isNotEmpty)
+                              IconButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  context
+                                      .read<LocationProvider>()
+                                      .clearSearchSuggestions();
+                                  // Reset lokasi yang dipilih dan alamat
+                                  context
+                                      .read<LocationProvider>()
+                                      .resetSelection();
+                                  setState(() {
+                                    _showSuggestions = false;
+                                  });
+                                },
+                                icon: const Icon(Icons.clear,
+                                    color: AppTheme.grey),
+                              ),
                             IconButton(
                               onPressed: () {
-                                _searchController.clear();
-                                context
-                                    .read<LocationProvider>()
-                                    .clearSearchSuggestions();
-                                setState(() {
-                                  _showSuggestions = false;
-                                });
+                                if (_searchController.text.isNotEmpty) {
+                                  context
+                                      .read<LocationProvider>()
+                                      .searchLocation(_searchController.text);
+                                  _searchFocusNode.unfocus();
+                                  setState(() {
+                                    _showSuggestions = false;
+                                  });
+                                }
                               },
-                              icon:
-                                  const Icon(Icons.clear, color: AppTheme.grey),
+                              icon: const Icon(Icons.search,
+                                  color: AppTheme.primaryRed),
                             ),
-                          IconButton(
-                            onPressed: () {
-                              if (_searchController.text.isNotEmpty) {
-                                context
-                                    .read<LocationProvider>()
-                                    .searchLocation(_searchController.text);
-                                _searchFocusNode.unfocus();
-                                setState(() {
-                                  _showSuggestions = false;
-                                });
-                              }
-                            },
-                            icon: const Icon(Icons.search,
-                                color: AppTheme.primaryRed),
-                          ),
-                        ],
+                          ],
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: AppTheme.primaryRed),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
                       ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: AppTheme.primaryRed),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        _showSuggestions = value.isNotEmpty;
-                      });
-                      // Use Places API for predictions
-                      context
-                          .read<LocationProvider>()
-                          .getPlacePredictions(value);
-                    },
-                    onTap: () {
-                      setState(() {
-                        _showSuggestions = _searchController.text.isNotEmpty;
-                      });
-                    },
-                    onSubmitted: (value) {
-                      if (value.isNotEmpty) {
-                        context.read<LocationProvider>().searchLocation(value);
-                        _searchFocusNode.unfocus();
+                      onChanged: (value) {
                         setState(() {
-                          _showSuggestions = false;
+                          _showSuggestions = value.isNotEmpty;
                         });
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Quick search suggestions
-                PopupMenuButton<String>(
-                  icon: const Icon(Icons.location_city,
-                      color: AppTheme.primaryRed),
-                  onSelected: (String location) {
-                    _searchController.text = location;
-                    context.read<LocationProvider>().searchLocation(location);
-                  },
-                  itemBuilder: (BuildContext context) => [
-                    const PopupMenuItem(
-                      value: 'Balai Kota Surabaya',
-                      child: Row(
-                        children: [
-                          Icon(Icons.location_city,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Balai Kota Surabaya'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'Tugu Pahlawan Surabaya',
-                      child: Row(
-                        children: [
-                          Icon(Icons.account_balance,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Tugu Pahlawan'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'Jembatan Suramadu',
-                      child: Row(
-                        children: [
-                          Icon(Icons.construction,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Jembatan Suramadu'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'Terminal Bungurasih Surabaya',
-                      child: Row(
-                        children: [
-                          Icon(Icons.directions_bus,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Terminal Bungurasih'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'Stasiun Gubeng Surabaya',
-                      child: Row(
-                        children: [
-                          Icon(Icons.train,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Stasiun Gubeng'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'Bandara Juanda Surabaya',
-                      child: Row(
-                        children: [
-                          Icon(Icons.flight,
-                              size: 18, color: AppTheme.primaryRed),
-                          SizedBox(width: 8),
-                          Text('Bandara Juanda'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
 
-          // Search suggestions
-          Consumer<LocationProvider>(
-            builder: (context, locationProvider, child) {
-              if (_showSuggestions &&
-                  locationProvider.placePredictions.isNotEmpty) {
-                return Container(
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: locationProvider.placePredictions.length,
-                    itemBuilder: (context, index) {
-                      final prediction =
-                          locationProvider.placePredictions[index];
-                      return ListTile(
-                        leading: const Icon(Icons.location_on,
-                            color: AppTheme.primaryRed, size: 20),
-                        title: Text(
-                          prediction.mainText,
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w500),
-                        ),
-                        subtitle: Text(
-                          prediction.secondaryText,
-                          style: const TextStyle(
-                              fontSize: 12, color: AppTheme.grey),
-                        ),
-                        onTap: () {
-                          _searchController.text = prediction.description;
-                          locationProvider
-                              .searchLocationByPlaceId(prediction.placeId);
+                        // Cancel previous timer
+                        _debounceTimer?.cancel();
+
+                        if (value.isNotEmpty) {
+                          // Set new timer with 500ms delay
+                          _debounceTimer =
+                              Timer(const Duration(milliseconds: 500), () {
+                            // Use Places API for predictions
+                            context
+                                .read<LocationProvider>()
+                                .getPlacePredictions(value);
+                            // Also search in wilayah strategis
+                            context
+                                .read<LocationProvider>()
+                                .searchLocation(value);
+                          });
+                        } else {
+                          // Clear suggestions when search is empty
+                          context
+                              .read<LocationProvider>()
+                              .clearSearchSuggestions();
+                        }
+                      },
+                      onTap: () {
+                        setState(() {
+                          _showSuggestions = _searchController.text.isNotEmpty;
+                        });
+                      },
+                      onSubmitted: (value) {
+                        if (value.isNotEmpty) {
+                          context
+                              .read<LocationProvider>()
+                              .searchLocation(value);
                           _searchFocusNode.unfocus();
                           setState(() {
                             _showSuggestions = false;
                           });
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Quick search suggestions - Dynamic from API
+                  Consumer<LocationProvider>(
+                    builder: (context, locationProvider, child) {
+                      return PopupMenuButton<String>(
+                        icon: const Icon(Icons.location_city,
+                            color: AppTheme.primaryRed),
+                        onSelected: (String location) {
+                          _searchController.text = location;
+                          // Use the new selectWilayahStrategis method
+                          locationProvider.selectWilayahStrategis(location);
+                        },
+                        itemBuilder: (BuildContext context) {
+                          // Use wilayah strategis from API if available
+                          if (locationProvider.wilayahStrategis.isNotEmpty) {
+                            return locationProvider.wilayahStrategis
+                                .map((wilayah) => PopupMenuItem(
+                                      value: wilayah.nama,
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.star,
+                                              size: 18,
+                                              color: AppTheme.primaryRed),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  wilayah.nama,
+                                                  style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w500),
+                                                ),
+                                                if (wilayah.alamat.isNotEmpty)
+                                                  Text(
+                                                    wilayah.alamat,
+                                                    style: const TextStyle(
+                                                        fontSize: 12,
+                                                        color: AppTheme.grey),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ))
+                                .toList();
+                          } else {
+                            // Fallback static menu items if API data not available
+                            return [
+                              const PopupMenuItem(
+                                value: 'Balai Kota Surabaya',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.location_city,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Balai Kota Surabaya'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'Tugu Pahlawan Surabaya',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.account_balance,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Tugu Pahlawan'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'Jembatan Suramadu',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.construction,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Jembatan Suramadu'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'Terminal Bungurasih Surabaya',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.directions_bus,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Terminal Bungurasih'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'Stasiun Gubeng Surabaya',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.train,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Stasiun Gubeng'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'Bandara Juanda Surabaya',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.flight,
+                                        size: 18, color: AppTheme.primaryRed),
+                                    SizedBox(width: 8),
+                                    Text('Bandara Juanda'),
+                                  ],
+                                ),
+                              ),
+                            ];
+                          }
                         },
                       );
                     },
                   ),
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
+                ],
+              ),
+            ),
 
-          // Map
-          Expanded(
-            child: Consumer<LocationProvider>(
+            // Search suggestions
+            Consumer<LocationProvider>(
               builder: (context, locationProvider, child) {
-                return Stack(
-                  children: [
-                    // Simple solution: Use Container with proper constraints
-                    SizedBox(
-                      width: double.infinity,
-                      height: double.infinity,
-                      child: GoogleMap(
-                        onMapCreated: locationProvider.onMapCreated,
-                        initialCameraPosition: const CameraPosition(
-                          target: LocationProvider.defaultLocation,
-                          zoom: 12.0,
-                        ),
-                        markers: locationProvider.markers,
-                        myLocationEnabled: false,
-                        myLocationButtonEnabled: false,
-                        zoomControlsEnabled: false,
-                        mapToolbarEnabled: false,
-                        // Enable all gestures for smooth interaction
-                        zoomGesturesEnabled: true,
-                        scrollGesturesEnabled: true,
-                        tiltGesturesEnabled: true,
-                        rotateGesturesEnabled: true,
-                        // Map type
-                        mapType: locationProvider.mapType,
-                        // Optimize for performance
-                        trafficEnabled: false,
-                        buildingsEnabled: false,
-                        // Min and max zoom levels
-                        minMaxZoomPreference:
-                            const MinMaxZoomPreference(10.0, 18.0),
-                        // Performance optimizations
-                        compassEnabled: false,
-                        indoorViewEnabled: false,
-                        liteModeEnabled: false,
-                      ),
-                    ),
+                // Show suggestions if text field has content
+                if (_showSuggestions) {
+                  List<Widget> suggestionItems = [];
 
-                    // Loading indicator
-                    if (locationProvider.isLoading)
-                      Container(
-                        color: Colors.black26,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                            color: AppTheme.primaryRed,
+                  // Add Places API predictions
+                  if (locationProvider.placePredictions.isNotEmpty) {
+                    suggestionItems.addAll(
+                      locationProvider.placePredictions.map((prediction) {
+                        return ListTile(
+                          leading: const Icon(Icons.location_on,
+                              color: AppTheme.primaryRed, size: 20),
+                          title: Text(
+                            prediction.mainText,
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w500),
                           ),
-                        ),
-                      ),
+                          subtitle: Text(
+                            prediction.secondaryText,
+                            style: const TextStyle(
+                                fontSize: 12, color: AppTheme.grey),
+                          ),
+                          onTap: () {
+                            _searchController.text = prediction.description;
+                            locationProvider
+                                .searchLocationByPlaceId(prediction.placeId);
+                            _searchFocusNode.unfocus();
+                            setState(() {
+                              _showSuggestions = false;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    );
+                  }
 
-                    // Info panel untuk current location
-                    if (locationProvider.currentPosition != null)
-                      Positioned(
-                        top: 16,
-                        left: 16,
-                        right: 16,
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.blue.shade300),
+                  // Add wilayah strategis suggestions if search query matches
+                  if (locationProvider.searchSuggestions.isNotEmpty) {
+                    suggestionItems.addAll(
+                      locationProvider.searchSuggestions.map((suggestion) {
+                        // Find the corresponding wilayah strategis for detailed info
+                        var wilayah = locationProvider.wilayahStrategis
+                            .where((w) => w.nama == suggestion)
+                            .firstOrNull;
+
+                        return ListTile(
+                          leading: const Icon(Icons.star,
+                              color: Colors.orange, size: 20),
+                          title: Text(
+                            suggestion,
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w500),
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.my_location,
-                                  color: Colors.blue, size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Lokasi Saat Ini',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.blue,
-                                      ),
-                                    ),
-                                    if (locationProvider.currentAddress != null)
-                                      Text(
-                                        locationProvider.currentAddress!,
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.blue,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                  ],
+                          subtitle: wilayah != null && wilayah.alamat.isNotEmpty
+                              ? Text(
+                                  'Wilayah Strategis • ${wilayah.alamat}',
+                                  style: const TextStyle(
+                                      fontSize: 12, color: AppTheme.grey),
+                                )
+                              : const Text(
+                                  'Wilayah Strategis',
+                                  style: TextStyle(
+                                      fontSize: 12, color: AppTheme.grey),
                                 ),
-                              ),
-                              IconButton(
-                                onPressed: () {
-                                  // Animate to current location
-                                  final controller =
-                                      locationProvider.mapController;
-                                  final currentPos =
-                                      locationProvider.currentPosition;
+                          onTap: () {
+                            _searchController.text = suggestion;
+                            locationProvider.selectWilayahStrategis(suggestion);
+                            _searchFocusNode.unfocus();
+                            setState(() {
+                              _showSuggestions = false;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    );
+                  }
 
-                                  if (controller != null &&
-                                      currentPos != null) {
-                                    try {
-                                      controller.animateCamera(
-                                        CameraUpdate.newCameraPosition(
-                                          CameraPosition(
-                                            target: currentPos,
-                                            zoom: 15.0,
-                                          ),
-                                        ),
-                                      );
-                                    } catch (e) {
-                                      debugPrint('Error animating camera: $e');
-                                    }
-                                  }
-                                },
-                                icon: const Icon(Icons.center_focus_strong,
-                                    color: Colors.blue, size: 18),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    // Error message dengan kondisi if
-                    if (locationProvider.errorMessage != null &&
-                        locationProvider.errorMessage!.isNotEmpty)
-                      Positioned(
-                        top: locationProvider.currentPosition != null ? 80 : 16,
-                        left: 16,
-                        right: 16,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.red.shade300),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.warning, color: Colors.red),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    locationProvider.errorMessage!,
-                                    style: const TextStyle(
-                                      color: Colors.red,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: () {
-                                    locationProvider.clearError();
-                                  },
-                                  icon: const Icon(Icons.close,
-                                      color: Colors.red, size: 18),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 24,
-                                    minHeight: 24,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-
-                    // Zoom controls
-                    Positioned(
-                      bottom: 120,
-                      right: 16,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Zoom in button
-                          FloatingActionButton(
-                            mini: true,
-                            heroTag: "zoom_in",
-                            backgroundColor: Colors.white,
-                            onPressed: () {
-                              locationProvider.zoomIn();
-                            },
-                            child: const Icon(
-                              Icons.add,
-                              color: AppTheme.primaryRed,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Zoom out button
-                          FloatingActionButton(
-                            mini: true,
-                            heroTag: "zoom_out",
-                            backgroundColor: Colors.white,
-                            onPressed: () {
-                              locationProvider.zoomOut();
-                            },
-                            child: const Icon(
-                              Icons.remove,
-                              color: AppTheme.primaryRed,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // My location button
-                          FloatingActionButton(
-                            mini: true,
-                            heroTag: "my_location",
-                            backgroundColor: Colors.white,
-                            onPressed: () {
-                              locationProvider.getCurrentLocation();
-                            },
-                            child: const Icon(
-                              Icons.my_location,
-                              color: AppTheme.primaryRed,
-                            ),
+                  // Show suggestions container if we have any suggestions
+                  if (suggestionItems.isNotEmpty) {
+                    return Container(
+                      constraints: const BoxConstraints(maxHeight: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
-                    ),
-
-                    // Map type button
-                    Positioned(
-                      bottom: 120,
-                      left: 16,
-                      child: FloatingActionButton(
-                        mini: true,
-                        heroTag: "map_type",
-                        backgroundColor: Colors.white,
-                        onPressed: () {
-                          _showMapTypeDialog(context, locationProvider);
-                        },
-                        child: const Icon(
-                          Icons.layers,
-                          color: AppTheme.primaryRed,
-                        ),
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: suggestionItems,
                       ),
-                    ),
-                  ],
-                );
+                    );
+                  }
+                }
+                return const SizedBox.shrink();
               },
             ),
-          ),
 
-          // Selected location info and confirm button
-          Consumer<LocationProvider>(
-            builder: (context, locationProvider, child) {
-              final selectedInfo = locationProvider.getSelectedLocationInfo();
-
-              return Container(
-                padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 4,
-                      offset: Offset(0, -2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (selectedInfo != null) ...[
-                      Text(
-                        locationProvider.selectedPosition != null
-                            ? 'Lokasi Dipilih:'
-                            : 'Lokasi Terkini:',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.darkGrey,
+            // Map
+            Expanded(
+              child: Consumer<LocationProvider>(
+                builder: (context, locationProvider, child) {
+                  return Stack(
+                    children: [
+                      // Simple solution: Use Container with proper constraints
+                      SizedBox(
+                        width: double.infinity,
+                        height: double.infinity,
+                        child: GoogleMap(
+                          onMapCreated: locationProvider.onMapCreated,
+                          initialCameraPosition: const CameraPosition(
+                            target: LocationProvider.defaultLocation,
+                            zoom: 12.0,
+                          ),
+                          markers: locationProvider.markers,
+                          myLocationEnabled: false,
+                          myLocationButtonEnabled: false,
+                          zoomControlsEnabled: false,
+                          mapToolbarEnabled: false,
+                          // Enable all gestures for smooth interaction
+                          zoomGesturesEnabled: true,
+                          scrollGesturesEnabled: true,
+                          tiltGesturesEnabled: true,
+                          rotateGesturesEnabled: true,
+                          // Map type
+                          mapType: locationProvider.mapType,
+                          // Optimize for performance
+                          trafficEnabled: false,
+                          buildingsEnabled: false,
+                          // Min and max zoom levels
+                          minMaxZoomPreference:
+                              const MinMaxZoomPreference(10.0, 18.0),
+                          // Performance optimizations
+                          compassEnabled: false,
+                          indoorViewEnabled: false,
+                          liteModeEnabled: false,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppTheme.primaryRed.withValues(alpha: 0.3),
+
+                      // Loading indicator
+                      if (locationProvider.isLoading)
+                        Container(
+                          color: Colors.black26,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: AppTheme.primaryRed,
+                            ),
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selectedInfo['address'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: AppTheme.darkGrey,
+
+                      // Error message dengan kondisi if
+                      if (locationProvider.errorMessage != null &&
+                          locationProvider.errorMessage!.isNotEmpty)
+                        Positioned(
+                          top: locationProvider.currentPosition != null
+                              ? 80
+                              : 16,
+                          left: 16,
+                          right: 16,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade100,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.red.shade300),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.warning, color: Colors.red),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      locationProvider.errorMessage!,
+                                      style: const TextStyle(
+                                        color: Colors.red,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () {
+                                      locationProvider.clearError();
+                                    },
+                                    icon: const Icon(Icons.close,
+                                        color: Colors.red, size: 18),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 24,
+                                      minHeight: 24,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Lat: ${selectedInfo['latitude'].toStringAsFixed(6)}, Lng: ${selectedInfo['longitude'].toStringAsFixed(6)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.grey,
+                          ),
+                        ),
+
+                      // Zoom controls
+                      Positioned(
+                        bottom: 120,
+                        right: 16,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Zoom in button
+                            FloatingActionButton(
+                              mini: true,
+                              heroTag: "zoom_in",
+                              backgroundColor: Colors.white,
+                              onPressed: () {
+                                locationProvider.zoomIn();
+                              },
+                              child: const Icon(
+                                Icons.add,
+                                color: AppTheme.primaryRed,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            // Zoom out button
+                            FloatingActionButton(
+                              mini: true,
+                              heroTag: "zoom_out",
+                              backgroundColor: Colors.white,
+                              onPressed: () {
+                                locationProvider.zoomOut();
+                              },
+                              child: const Icon(
+                                Icons.remove,
+                                color: AppTheme.primaryRed,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            // My location button
+                            FloatingActionButton(
+                              mini: true,
+                              heroTag: "my_location",
+                              backgroundColor: Colors.white,
+                              onPressed: () {
+                                locationProvider.getCurrentLocation();
+                              },
+                              child: const Icon(
+                                Icons.my_location,
+                                color: AppTheme.primaryRed,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
 
-                      // Use current location button (only show if current location is available and no search result is selected)
-                      if (locationProvider.currentPosition != null &&
-                          locationProvider.selectedPosition == null)
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              locationProvider.selectCurrentLocation();
-                            },
-                            icon: const Icon(Icons.my_location, size: 18),
-                            label: const Text('Gunakan Lokasi Saat Ini'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.primaryRed,
-                              side:
-                                  const BorderSide(color: AppTheme.primaryRed),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                      // Confirm button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
+                      // Map type button
+                      Positioned(
+                        bottom: 120,
+                        left: 16,
+                        child: FloatingActionButton(
+                          mini: true,
+                          heroTag: "map_type",
+                          backgroundColor: Colors.white,
                           onPressed: () {
-                            widget.onLocationSelected(
-                              selectedInfo['address'],
-                              selectedInfo['latitude'],
-                              selectedInfo['longitude'],
-                            );
-                            Navigator.pop(context);
+                            _showMapTypeDialog(context, locationProvider);
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryRed,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            locationProvider.selectedPosition != null
-                                ? 'Konfirmasi Lokasi'
-                                : 'Gunakan Lokasi Terkini',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      // Jika belum ada lokasi, tampilkan tombol untuk mendapatkan lokasi
-                      const Text(
-                        'Silakan dapatkan lokasi terkini terlebih dahulu',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.grey,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            locationProvider.getCurrentLocation();
-                          },
-                          icon: const Icon(Icons.my_location, size: 18),
-                          label: const Text('Dapatkan Lokasi Terkini'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryRed,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 2,
+                          child: const Icon(
+                            Icons.layers,
+                            color: AppTheme.primaryRed,
                           ),
                         ),
                       ),
                     ],
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
+                  );
+                },
+              ),
+            ),
+
+            // Selected location info and confirm button
+            Consumer<LocationProvider>(
+              builder: (context, locationProvider, child) {
+                final selectedInfo = locationProvider.getSelectedLocationInfo();
+
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 4,
+                        offset: Offset(0, -2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (selectedInfo != null) ...[
+                        Text(
+                          locationProvider.selectedPosition != null
+                              ? 'Lokasi Dipilih:'
+                              : 'Lokasi Terkini:',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.darkGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppTheme.primaryRed.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                selectedInfo['address'],
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.darkGrey,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Lat: ${selectedInfo['latitude'].toStringAsFixed(6)}, Lng: ${selectedInfo['longitude'].toStringAsFixed(6)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Confirm button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              widget.onLocationSelected(
+                                selectedInfo['address'],
+                                selectedInfo['latitude'],
+                                selectedInfo['longitude'],
+                              );
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryRed,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 2,
+                            ),
+                            child: const Text(
+                              'Konfirmasi Lokasi',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

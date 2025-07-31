@@ -16,16 +16,15 @@ class AgendaScreen extends StatefulWidget {
   State<AgendaScreen> createState() => _EventPageState();
 }
 
-class _EventPageState extends State<AgendaScreen> {
+class _EventPageState extends State<AgendaScreen> with WidgetsBindingObserver {
   String selectedCategoryId = '';
   Map<int, bool> expandedStates = {};
   String sortOption = 'Terbaru';
   String searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
   int selectedYear = DateTime.now().year < 2025 ? 2025 : DateTime.now().year;
   int? selectedMonth;
   final ScrollController _scrollController = ScrollController();
-  bool _showFilter = true;
-  double _lastOffset = 0;
 
   final int _itemsPerPage = 10;
   int _currentMax = 10;
@@ -34,6 +33,7 @@ class _EventPageState extends State<AgendaScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final provider = Provider.of<AgendaProvider>(context, listen: false);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await provider.fetchEvents(isRefresh: true); // Selalu refresh data
@@ -41,9 +41,9 @@ class _EventPageState extends State<AgendaScreen> {
     });
 
     _scrollController.addListener(() async {
-      double currentOffset = _scrollController.offset;
       final provider = Provider.of<AgendaProvider>(context, listen: false);
 
+      // Handle pagination loading only - no search bar hiding logic
       if (_scrollController.position.pixels >=
               _scrollController.position.maxScrollExtent - 100 &&
           !_isLoadingMore &&
@@ -60,20 +60,12 @@ class _EventPageState extends State<AgendaScreen> {
           _isLoadingMore = false;
         });
       }
-
-      if (currentOffset > _lastOffset && currentOffset - _lastOffset > 5) {
-        if (_showFilter) setState(() => _showFilter = false);
-      } else if (currentOffset < _lastOffset &&
-          _lastOffset - currentOffset > 5) {
-        if (!_showFilter) setState(() => _showFilter = true);
-      }
-
-      _lastOffset = currentOffset;
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
   }
@@ -105,6 +97,14 @@ class _EventPageState extends State<AgendaScreen> {
               sortOption = sort;
               _currentMax = _itemsPerPage;
             });
+            // Scroll to top when filter is applied
+            if (_scrollController.hasClients) {
+              _scrollController.animateTo(
+                0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+              );
+            }
           },
         );
       },
@@ -118,10 +118,31 @@ class _EventPageState extends State<AgendaScreen> {
         children: [
           Expanded(
             child: TextField(
+              controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Cari agenda...',
                 hintStyle: const TextStyle(color: AppTheme.grey),
                 prefixIcon: const Icon(Icons.search, color: AppTheme.grey),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: AppTheme.grey),
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                            searchQuery = '';
+                            // _selectedCategoryId = null;
+                          });
+                          // Scroll to top when search is cleared
+                          if (_scrollController.hasClients) {
+                            _scrollController.animateTo(
+                              0,
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          }
+                        },
+                      )
+                    : null,
                 filled: true,
                 fillColor: AppTheme.lightGrey,
                 border: OutlineInputBorder(
@@ -252,13 +273,17 @@ class _EventPageState extends State<AgendaScreen> {
                   ),
                   child: Column(
                     children: [
-                      if (_showFilter) _buildSearchBar(),
+                      _buildSearchBar(), // Always show search bar
                       Expanded(
                         child: RefreshIndicator(
                           onRefresh: () async {
                             await Provider.of<AgendaProvider>(context,
                                     listen: false)
                                 .fetchEvents(isRefresh: true);
+                            setState(() {
+                              _currentMax = _itemsPerPage;
+                              expandedStates.clear();
+                            });
                           },
                           child: paginated.isEmpty
                               ? EmptyWidget(
@@ -339,15 +364,18 @@ class _EventPageState extends State<AgendaScreen> {
                                           : event.deskripsi ?? '-';
 
                                       return GestureDetector(
-                                        onTap: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => WebViewScreen(
-                                              url: event.link,
-                                              title: event.nama,
+                                        onTap: () async {
+                                          await Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => WebViewScreen(
+                                                url: event.link,
+                                                title: event.nama,
+                                              ),
                                             ),
-                                          ),
-                                        ),
+                                          );
+                                          // No need to reset search bar since it's always visible
+                                        },
                                         child: Card(
                                           shape: RoundedRectangleBorder(
                                             borderRadius:

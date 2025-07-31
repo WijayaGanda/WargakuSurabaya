@@ -109,6 +109,20 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
       _startDate = null;
       _endDate = null;
     });
+    // Langsung terapkan reset dan tutup modal
+    widget.onApply(
+      keyword: _keywordController.text,
+      nomorTiket: _nomorTiketController.text,
+      kecamatan: _selectedKecamatan,
+      kelurahan: _selectedKelurahan,
+      status: _selectedStatus,
+      kategori: _selectedKategori,
+      topik: _selectedTopik,
+      role: _selectedRole,
+      startDate: _startDate,
+      endDate: _endDate,
+    );
+    Navigator.pop(context);
   }
 
   void _applyFilter() {
@@ -200,259 +214,261 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
             kelurahan.contains(_selectedKecamatan))
         .toList();
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.filter_alt_rounded, color: Colors.white),
-                const SizedBox(width: 8),
-                const Text(
-                  "Filter Pengaduan",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Expanded(
-            child: SingleChildScrollView(
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          children: [
+            // Header
+            Container(
               padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: const BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Row(
                 children: [
-                  // Kata Kunci
-                  _buildSectionTitle("Kata Kunci"),
-                  TextField(
-                    controller: _keywordController,
-                    decoration: InputDecoration(
-                      hintText: 'Cari pengaduan...',
-                      prefixIcon:
-                          const Icon(Icons.search, color: AppTheme.grey),
-                      filled: true,
-                      fillColor: AppTheme.lightGrey,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
+                  const Icon(Icons.filter_alt_rounded, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text(
+                    "Filter Pengaduan",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Nomor Tiket
-                  _buildSectionTitle("Nomor Tiket"),
-                  TextField(
-                    controller: _nomorTiketController,
-                    decoration: InputDecoration(
-                      hintText: 'Masukkan nomor tiket...',
-                      prefixIcon: const Icon(Icons.confirmation_number,
-                          color: AppTheme.grey),
-                      filled: true,
-                      fillColor: AppTheme.lightGrey,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    keyboardType: TextInputType.number,
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: Colors.white),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Status
-                  _buildSectionTitle("Status"),
-                  _buildDropdown(
-                    value: _selectedStatus,
-                    items: widget.availableStatus,
-                    hint: 'Pilih Status',
-                    onChanged: (value) =>
-                        setState(() => _selectedStatus = value ?? ''),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Kategori
-                  _buildSectionTitle("Kategori"),
-                  _buildDropdown(
-                    value: _selectedKategori,
-                    items: widget.availableKategori,
-                    hint: 'Pilih Kategori',
-                    onChanged: (value) =>
-                        setState(() => _selectedKategori = value ?? ''),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Topik
-                  _buildSectionTitle("Topik"),
-                  _buildDropdown(
-                    value: _selectedTopik,
-                    items: widget.availableTopik,
-                    hint: 'Pilih Topik',
-                    onChanged: (value) =>
-                        setState(() => _selectedTopik = value ?? ''),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Jenis Pengadu - hanya tampil untuk admin/OPD
-                  if (widget.showRoleFilter) ...[
-                    _buildSectionTitle("Jenis Pengadu"),
-                    _buildDropdown(
-                      value: _selectedRole,
-                      items: const ['warga', 'opd'],
-                      hint: 'Pilih Jenis Pengadu',
-                      onChanged: (value) =>
-                          setState(() => _selectedRole = value ?? ''),
-                      displayMapper: (value) {
-                        switch (value) {
-                          case 'warga':
-                            return 'Warga';
-                          case 'opd':
-                            return 'OPD/Petugas';
-                          default:
-                            return value;
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  // Kecamatan
-                  _buildSectionTitle("Kecamatan"),
-                  _buildDropdown(
-                    value: _selectedKecamatan,
-                    items: widget.availableKecamatan,
-                    hint: 'Pilih Kecamatan',
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedKecamatan = value ?? '';
-                        // Reset kelurahan jika kecamatan berubah
-                        if (_selectedKelurahan.isNotEmpty) {
-                          _selectedKelurahan = '';
-                        }
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Kelurahan
-                  _buildSectionTitle("Kelurahan"),
-                  _buildDropdown(
-                    value: _selectedKelurahan,
-                    items: filteredKelurahan,
-                    hint: 'Pilih Kelurahan',
-                    onChanged: (value) =>
-                        setState(() => _selectedKelurahan = value ?? ''),
-                    enabled: _selectedKecamatan.isNotEmpty,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Rentang Tanggal
-                  _buildSectionTitle("Rentang Tanggal"),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildDateField(
-                          label: "Dari Tanggal",
-                          date: _startDate,
-                          onTap: () => _selectDate(true),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildDateField(
-                          label: "Sampai Tanggal",
-                          date: _endDate,
-                          onTap: () => _selectDate(false),
-                          enabled: _startDate != null,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
                 ],
               ),
             ),
-          ),
 
-          // Action Buttons
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  offset: Offset(0, -2),
-                  blurRadius: 10,
-                  color: Colors.black12,
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _resetFilter,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: AppTheme.primaryRed),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Kata Kunci
+                    _buildSectionTitle("Kata Kunci"),
+                    TextField(
+                      controller: _keywordController,
+                      decoration: InputDecoration(
+                        hintText: 'Cari pengaduan...',
+                        prefixIcon:
+                            const Icon(Icons.search, color: AppTheme.grey),
+                        filled: true,
+                        fillColor: AppTheme.lightGrey,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
-                    child: const Text(
-                      'Reset',
-                      style: TextStyle(
-                        color: AppTheme.primaryRed,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 16),
+
+                    // Nomor Tiket
+                    _buildSectionTitle("Nomor Tiket"),
+                    TextField(
+                      controller: _nomorTiketController,
+                      decoration: InputDecoration(
+                        hintText: 'Masukkan nomor tiket...',
+                        prefixIcon: const Icon(Icons.confirmation_number,
+                            color: AppTheme.grey),
+                        filled: true,
+                        fillColor: AppTheme.lightGrey,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      // keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Status
+                    _buildSectionTitle("Status"),
+                    _buildDropdown(
+                      value: _selectedStatus,
+                      items: widget.availableStatus,
+                      hint: 'Pilih Status',
+                      onChanged: (value) =>
+                          setState(() => _selectedStatus = value ?? ''),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Kategori
+                    _buildSectionTitle("Kategori"),
+                    _buildDropdown(
+                      value: _selectedKategori,
+                      items: widget.availableKategori,
+                      hint: 'Pilih Kategori',
+                      onChanged: (value) =>
+                          setState(() => _selectedKategori = value ?? ''),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Topik
+                    _buildSectionTitle("Topik"),
+                    _buildDropdown(
+                      value: _selectedTopik,
+                      items: widget.availableTopik,
+                      hint: 'Pilih Topik',
+                      onChanged: (value) =>
+                          setState(() => _selectedTopik = value ?? ''),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Jenis Pengadu - hanya tampil untuk admin/OPD
+                    if (widget.showRoleFilter) ...[
+                      _buildSectionTitle("Jenis Pengadu"),
+                      _buildDropdown(
+                        value: _selectedRole,
+                        items: const ['warga', 'opd'],
+                        hint: 'Pilih Jenis Pengadu',
+                        onChanged: (value) =>
+                            setState(() => _selectedRole = value ?? ''),
+                        displayMapper: (value) {
+                          switch (value) {
+                            case 'warga':
+                              return 'Warga';
+                            case 'opd':
+                              return 'OPD/Petugas';
+                            default:
+                              return value;
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    // Kecamatan
+                    _buildSectionTitle("Kecamatan"),
+                    _buildDropdown(
+                      value: _selectedKecamatan,
+                      items: widget.availableKecamatan,
+                      hint: 'Pilih Kecamatan',
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedKecamatan = value ?? '';
+                          // Reset kelurahan jika kecamatan berubah
+                          if (_selectedKelurahan.isNotEmpty) {
+                            _selectedKelurahan = '';
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Kelurahan
+                    _buildSectionTitle("Kelurahan"),
+                    _buildDropdown(
+                      value: _selectedKelurahan,
+                      items: filteredKelurahan,
+                      hint: 'Pilih Kelurahan',
+                      onChanged: (value) =>
+                          setState(() => _selectedKelurahan = value ?? ''),
+                      enabled: _selectedKecamatan.isNotEmpty,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Rentang Tanggal
+                    _buildSectionTitle("Rentang Tanggal"),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildDateField(
+                            label: "Dari",
+                            date: _startDate,
+                            onTap: () => _selectDate(true),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildDateField(
+                            label: "Sampai",
+                            date: _endDate,
+                            onTap: () => _selectDate(false),
+                            enabled: _startDate != null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              ),
+            ),
+
+            // Action Buttons
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    offset: Offset(0, -2),
+                    blurRadius: 10,
+                    color: Colors.black12,
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _resetFilter,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: AppTheme.primaryRed),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Reset',
+                        style: TextStyle(
+                          color: AppTheme.primaryRed,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: _applyFilter,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor: AppTheme.primaryRed,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: _applyFilter,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        backgroundColor: AppTheme.primaryRed,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'Terapkan Filter',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                      child: const Text(
+                        'Terapkan Filter',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

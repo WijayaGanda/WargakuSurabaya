@@ -60,32 +60,43 @@ class KeluhanModel {
   factory KeluhanModel.fromJson(Map<String, dynamic> json) {
     return KeluhanModel(
       id: json['id'] ?? 0,
-      name: json['name'] ?? '',
-      keluhan: json['keluhan'] ?? '',
-      tanggalKeluhan: json['tanggal_keluhan'] ?? '',
-      kecamatan: json['kecamatan'] ?? '',
-      kelurahan: json['kelurahan'] ?? '',
-      instansi: json['instansi'] ?? '',
+      name: _convertToString(json['name']),
+      keluhan: _convertToString(json['keluhan']),
+      tanggalKeluhan: _convertToString(json['tanggal_keluhan']),
+      kecamatan: _convertToString(json['kecamatan']),
+      kelurahan: _convertToString(json['kelurahan']),
+      instansi: _convertToString(json['instansi']),
       instansiId: json['instansi_id'] ?? 0,
-      topik: json['topik'] ?? '',
-      kategori: json['kategori'] ?? '',
-      latitude: json['latitude'] ?? '',
-      longitude: json['longitude'] ?? '',
+      topik: _convertToString(json['topik']),
+      kategori: _convertToString(json['kategori']),
+      latitude: _convertToString(json['latitude']),
+      longitude: _convertToString(json['longitude']),
       userId: json['user_id'] ?? 0,
-      nik: json['nik'] ?? '',
-      namaAuthor: json['nama_author'] ?? '',
-      namaWarga: json['nama_warga'] ?? '',
-      namaNik: json['nama_nik'] is bool ? '' : (json['nama_nik'] ?? ''),
-      alamatNik: json['alamat_nik'] is bool ? '' : (json['alamat_nik'] ?? ''),
-      alamat: json['alamat'] is bool ? '' : (json['alamat'] ?? ''),
-      jenisKelamin: json['jenis_kelamin'] ?? '',
-      telepon: json['telepon'] ?? '',
-      email: json['email'] ?? '',
-      foto: json['foto'] ?? '',
-      role: json['role'] ?? '',
-      status: json['status'] ?? '',
-      warna: json['warna'] ?? '#66BB6A',
+      nik: _convertToString(json['nik']),
+      namaAuthor: _convertToString(json['nama_author']),
+      namaWarga: _convertToString(json['nama_warga']),
+      namaNik: _convertToString(json['nama_nik']),
+      alamatNik: _convertToString(json['alamat_nik']),
+      alamat: _convertToString(json['alamat']),
+      jenisKelamin: _convertToString(json['jenis_kelamin']),
+      telepon: _convertToString(json['telepon']),
+      email: _convertToString(json['email']),
+      foto: _convertToString(json['foto']),
+      role: _convertToString(json['role']),
+      status: _convertToString(json['status']),
+      warna: _convertToString(json['warna']) != ''
+          ? _convertToString(json['warna'])
+          : '#66BB6A',
     );
+  }
+
+  // Helper method untuk convert berbagai tipe data ke String
+  static String _convertToString(dynamic value) {
+    if (value == null) return '';
+    if (value is bool) return '';
+    if (value is String) return value;
+    if (value is num) return value.toString();
+    return value.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -122,21 +133,15 @@ class KeluhanModel {
   Color get statusColor {
     try {
       // Override untuk status tertentu
-      switch (status.toUpperCase()) {
-        case 'PROSES':
-        case 'SEDANG DITINDAKLANJUTI':
-        case 'DALAM PROSES':
-          return Colors.orange; // Ubah ke orange untuk status proses
-        case 'SELESAI':
-          return Colors.green;
-        case 'DITOLAK':
-          return Colors.red;
-        case 'PENDING':
-        case 'MENUNGGU':
-          return Colors.blue;
+      switch (status.toLowerCase()) {
+        case 'ditunda':
+          return const Color(0xFFFF8C00);
+        case 'selesai':
+          return const Color(0xFF28A745);
+        case 'ditolak':
+          return const Color(0xFFDC3545);
         default:
-          // Gunakan warna dari API jika ada
-          return Color(int.parse(warna.replaceFirst('#', '0xFF')));
+          return const Color(0xFF6C757D);
       }
     } catch (e) {
       return Colors.orange; // Default orange color untuk status proses
@@ -149,9 +154,13 @@ class KeluhanModel {
       case 'SELESAI':
         return 'Selesai';
       case 'PROSES':
+        return 'Diproses';
       case 'SEDANG DITINDAKLANJUTI':
         return 'Sedang Ditindaklanjuti';
-      case 'PENDING':
+      case 'BELUM DITANGGAPI':
+        return 'Belum Ditanggapi';
+      case 'DITUNDA':
+        return 'Ditunda';
       case 'MENUNGGU':
         return 'Menunggu';
       case 'DITOLAK':

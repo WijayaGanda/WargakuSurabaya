@@ -4,6 +4,8 @@ import 'package:geocoding/geocoding.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'dart:async';
 import '../services/places_service.dart';
+import '../services/api_service.dart';
+import '../models/wilayah_strategis_model.dart';
 
 class LocationProvider with ChangeNotifier {
   GoogleMapController? _mapController;
@@ -17,6 +19,7 @@ class LocationProvider with ChangeNotifier {
   MapType _mapType = MapType.normal;
   List<String> _searchSuggestions = [];
   List<PlacePrediction> _placePredictions = [];
+  List<WilayahStrategisModel> _wilayahStrategis = [];
   Timer? _debounceTimer;
 
   // Getters
@@ -31,9 +34,28 @@ class LocationProvider with ChangeNotifier {
   MapType get mapType => _mapType;
   List<String> get searchSuggestions => _searchSuggestions;
   List<PlacePrediction> get placePredictions => _placePredictions;
+  List<WilayahStrategisModel> get wilayahStrategis => _wilayahStrategis;
 
   // Default location (Surabaya City Center)
   static const LatLng defaultLocation = LatLng(-7.2575, 112.7521);
+
+  // Constructor
+  LocationProvider() {
+    _loadWilayahStrategis();
+  }
+
+  // Load wilayah strategis from API
+  Future<void> _loadWilayahStrategis() async {
+    try {
+      final apiService = ApiService();
+      _wilayahStrategis = await apiService.getWilayahStrategis();
+      debugPrint('Loaded ${_wilayahStrategis.length} wilayah strategis');
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading wilayah strategis: $e');
+      // Keep empty list on error
+    }
+  }
 
   // Initialize map controller
   void onMapCreated(GoogleMapController controller) {
@@ -360,53 +382,63 @@ class LocationProvider with ChangeNotifier {
   void _generateSearchSuggestions(String query) {
     _searchSuggestions.clear();
 
-    // Predefined suggestions for Surabaya
-    List<String> predefinedSuggestions = [
-      'Balai Kota Surabaya',
-      'Tugu Pahlawan Surabaya',
-      'Jembatan Suramadu',
-      'Masjid Al Akbar Surabaya',
-      'Kebun Binatang Surabaya',
-      'Monumen Kapal Selam',
-      'Stasiun Gubeng',
-      'Stasiun Pasar Turi',
-      'Terminal Purabaya',
-      'Bandara Juanda',
-      'Universitas Airlangga',
-      'ITS Surabaya',
-      'Petra University',
-      'Taman Bungkul',
-      'Pakuwon Mall',
-      'Galaxy Mall',
-      'Ciputra World Mall',
-      'Lenmarc Mall',
-      'Royal Plaza',
-      'Kota Kasablanka',
-      'Rumah Sakit Dr. Soetomo',
-      'Pasar Genteng',
-      'Pasar Atom',
-      'Kawasan Industri SIER',
-      'Pelabuhan Tanjung Perak',
-      'Jalan Tunjungan',
-      'Jalan Raya Darmo',
-      'Jalan Ahmad Yani',
-      'Jalan Basuki Rahmat',
-      'Kelurahan Gubeng',
-      'Kelurahan Tegalsari',
-      'Kelurahan Wonokromo',
-      'Surabaya Town Square',
-      'Masjid Ampel',
-      'Kampung Arab',
-      'Chinatown Surabaya',
-      'Hotel Majapahit',
-      'Graha Pena',
-      'Wisma BII',
-      'Gedung Grahadi',
-    ];
+    // Use wilayah strategis from API if available, otherwise use predefined suggestions
+    List<String> suggestions = [];
+
+    if (_wilayahStrategis.isNotEmpty) {
+      // Add strategic locations from API
+      for (var wilayah in _wilayahStrategis) {
+        suggestions.add(wilayah.nama);
+      }
+    } else {
+      // Fallback predefined suggestions for Surabaya
+      suggestions = [
+        'Balai Kota Surabaya',
+        'Tugu Pahlawan Surabaya',
+        'Jembatan Suramadu',
+        'Masjid Al Akbar Surabaya',
+        'Kebun Binatang Surabaya',
+        'Monumen Kapal Selam',
+        'Stasiun Gubeng',
+        'Stasiun Pasar Turi',
+        'Terminal Purabaya',
+        'Bandara Juanda',
+        'Universitas Airlangga',
+        'ITS Surabaya',
+        'Petra University',
+        'Taman Bungkul',
+        'Pakuwon Mall',
+        'Galaxy Mall',
+        'Ciputra World Mall',
+        'Lenmarc Mall',
+        'Royal Plaza',
+        'Kota Kasablanka',
+        'Rumah Sakit Dr. Soetomo',
+        'Pasar Genteng',
+        'Pasar Atom',
+        'Kawasan Industri SIER',
+        'Pelabuhan Tanjung Perak',
+        'Jalan Tunjungan',
+        'Jalan Raya Darmo',
+        'Jalan Ahmad Yani',
+        'Jalan Basuki Rahmat',
+        'Kelurahan Gubeng',
+        'Kelurahan Tegalsari',
+        'Kelurahan Wonokromo',
+        'Surabaya Town Square',
+        'Masjid Ampel',
+        'Kampung Arab',
+        'Chinatown Surabaya',
+        'Hotel Majapahit',
+        'Graha Pena',
+        'Wisma BII',
+        'Gedung Grahadi',
+      ];
+    }
 
     // Filter suggestions based on query
     String queryLower = query.toLowerCase();
-    for (String suggestion in predefinedSuggestions) {
+    for (String suggestion in suggestions) {
       if (suggestion.toLowerCase().contains(queryLower)) {
         _searchSuggestions.add(suggestion);
       }
@@ -504,6 +536,67 @@ class LocationProvider with ChangeNotifier {
     } catch (e) {
       debugPrint('Error searching location by place ID: $e');
       _setError('Gagal mencari lokasi');
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Select wilayah strategis
+  Future<void> selectWilayahStrategis(String namaWilayah) async {
+    if (_isLoading) return;
+
+    // Find wilayah strategis by name
+    WilayahStrategisModel? selectedWilayah;
+    for (var wilayah in _wilayahStrategis) {
+      if (wilayah.nama == namaWilayah) {
+        selectedWilayah = wilayah;
+        break;
+      }
+    }
+
+    if (selectedWilayah == null) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final position =
+          LatLng(selectedWilayah.latitude, selectedWilayah.longitude);
+
+      // Set as selected position
+      _selectedPosition = position;
+      _selectedAddress = '${selectedWilayah.nama}, ${selectedWilayah.alamat}';
+
+      // Clear existing markers
+      _markers.clear();
+
+      // Add marker for selected wilayah strategis
+      _addMarker(position, 'Wilayah Strategis',
+          BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen));
+
+      // Move camera to selected location
+      final controller = _mapController;
+      if (controller != null) {
+        try {
+          await controller.animateCamera(
+            CameraUpdate.newCameraPosition(
+              CameraPosition(
+                target: position,
+                zoom: 16.0,
+              ),
+            ),
+          );
+        } catch (e) {
+          debugPrint('Error animating to wilayah strategis: $e');
+        }
+      }
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error selecting wilayah strategis: $e');
+      _setError('Gagal memilih lokasi strategis');
       _isLoading = false;
       notifyListeners();
     }
