@@ -22,13 +22,13 @@ class ActionButtonsWidget extends StatelessWidget {
       children: [
         // Delete button (only show if status is BELUM DITANGGAPI)
         if (keluhanProvider.canDeleteKeluhan(keluhan.status)) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 3),
           _buildDeleteButton(),
         ],
 
         // Complete button (only show if status is SUDAH DITINDAKLANJUTI)
         if (keluhanProvider.canCompleteKeluhan(keluhan.status)) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 3),
           _buildCompleteButton(),
         ],
       ],
@@ -38,7 +38,7 @@ class ActionButtonsWidget extends StatelessWidget {
   Widget _buildDeleteButton() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 24),
+      margin: const EdgeInsets.fromLTRB(26, 0, 26, 26),
       child: ElevatedButton(
         onPressed: keluhanProvider.isDeletingKeluhan ? null : onDelete,
         style: ElevatedButton.styleFrom(
@@ -81,7 +81,7 @@ class ActionButtonsWidget extends StatelessWidget {
   Widget _buildCompleteButton() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 24),
+      margin: const EdgeInsets.fromLTRB(26, 0, 26, 26),
       child: ElevatedButton(
         onPressed: keluhanProvider.isCompletingKeluhan ? null : onComplete,
         style: ElevatedButton.styleFrom(

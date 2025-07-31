@@ -295,6 +295,29 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                     ),
                     const SizedBox(height: 16),
 
+                    // Jenis Pengadu - hanya tampil untuk admin/OPD
+                    if (widget.showRoleFilter) ...[
+                      _buildSectionTitle("Jenis Pengadu"),
+                      _buildDropdown(
+                        value: _selectedRole,
+                        items: const ['warga', 'opd'],
+                        hint: 'Pilih Jenis Pengadu',
+                        onChanged: (value) =>
+                            setState(() => _selectedRole = value ?? ''),
+                        displayMapper: (value) {
+                          switch (value) {
+                            case 'warga':
+                              return 'Warga';
+                            case 'opd':
+                              return 'OPD/Petugas';
+                            default:
+                              return value;
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     // Status
                     _buildSectionTitle("Status"),
                     _buildDropdown(
@@ -327,29 +350,6 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
                           setState(() => _selectedTopik = value ?? ''),
                     ),
                     const SizedBox(height: 16),
-
-                    // Jenis Pengadu - hanya tampil untuk admin/OPD
-                    if (widget.showRoleFilter) ...[
-                      _buildSectionTitle("Jenis Pengadu"),
-                      _buildDropdown(
-                        value: _selectedRole,
-                        items: const ['warga', 'opd'],
-                        hint: 'Pilih Jenis Pengadu',
-                        onChanged: (value) =>
-                            setState(() => _selectedRole = value ?? ''),
-                        displayMapper: (value) {
-                          switch (value) {
-                            case 'warga':
-                              return 'Warga';
-                            case 'opd':
-                              return 'OPD/Petugas';
-                            default:
-                              return value;
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                    ],
 
                     // Kecamatan
                     _buildSectionTitle("Kecamatan"),

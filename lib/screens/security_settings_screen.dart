@@ -530,7 +530,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                         const SizedBox(height: 2),
                         Text(
                           _biometricAvailable
-                              ? (_biometricEnabled ? 'Aktif' : 'Nonaktif')
+                              ? (_biometricEnabled ? 'Tersedia-Aktif' : 'Tersedia-Nonaktif')
                               : 'Tidak tersedia',
                           style: TextStyle(
                             fontSize: 13,
@@ -650,7 +650,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
               icon: Icons.fingerprint,
               title: 'Status Biometric',
               subtitle: _biometricAvailable
-                  ? (_biometricEnabled ? 'Aktif' : 'Tersedia')
+                  ? (_biometricEnabled ? 'Tersedia-aktif' : 'Tersedia-Nonaktif')
                   : 'Tidak tersedia',
               color: _biometricAvailable
                   ? (_biometricEnabled ? Colors.green : Colors.orange)
