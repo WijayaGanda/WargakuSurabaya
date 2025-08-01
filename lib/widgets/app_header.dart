@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 import '../screens/bookmarked_layanan_screen.dart';
+import '../screens/login_screen.dart';
 import '../services/bookmark_service.dart';
 
 class AppHeader extends StatefulWidget {
@@ -10,6 +11,7 @@ class AppHeader extends StatefulWidget {
   final VoidCallback? onLeadingPressed;
   final bool showBookmark;
   final VoidCallback? onBookmarkChanged;
+  final bool? isLoggedIn; // New parameter to check login status
 
   const AppHeader({
     super.key,
@@ -19,6 +21,7 @@ class AppHeader extends StatefulWidget {
     this.onLeadingPressed,
     this.showBookmark = true,
     this.onBookmarkChanged,
+    this.isLoggedIn,
   });
 
   @override
@@ -61,6 +64,14 @@ class _AppHeaderState extends State<AppHeader> {
         widget.onBookmarkChanged!();
       }
     });
+  }
+
+  void _navigateToLogin() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const LoginScreen(),
+      ),
+    );
   }
 
   @override
@@ -115,53 +126,64 @@ class _AppHeaderState extends State<AppHeader> {
               ),
               Row(
                 children: [
-                  // Bookmark Button
+                  // Bookmark Button (jika sudah login) atau Login Button (jika belum login)
                   if (widget.showBookmark) ...[
                     Container(
                       decoration: BoxDecoration(
                         color: AppTheme.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: IconButton(
-                        onPressed: _navigateToBookmarks,
-                        icon: Stack(
-                          children: [
-                            const Icon(
-                              Icons.bookmark_outline,
-                              color: AppTheme.white,
-                              size: 24,
-                            ),
-                            if (_bookmarkedIds.isNotEmpty)
-                              Positioned(
-                                right: 0,
-                                top: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
+                      child: widget.isLoggedIn == true
+                          ? IconButton(
+                              onPressed: _navigateToBookmarks,
+                              icon: Stack(
+                                children: [
+                                  const Icon(
+                                    Icons.bookmark_outline,
+                                    color: AppTheme.white,
+                                    size: 24,
                                   ),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 12,
-                                    minHeight: 12,
-                                  ),
-                                  child: Text(
-                                    _bookmarkedIds.length > 9
-                                        ? '9+'
-                                        : _bookmarkedIds.length.toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
+                                  if (_bookmarkedIds.isNotEmpty)
+                                    Positioned(
+                                      right: 0,
+                                      top: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 12,
+                                          minHeight: 12,
+                                        ),
+                                        child: Text(
+                                          _bookmarkedIds.length > 9
+                                              ? '9+'
+                                              : _bookmarkedIds.length
+                                                  .toString(),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 8,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
                                     ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
+                                ],
                               ),
-                          ],
-                        ),
-                        tooltip: 'Layanan Tersimpan',
-                      ),
+                              tooltip: 'Layanan Tersimpan',
+                            )
+                          : IconButton(
+                              onPressed: _navigateToLogin,
+                              icon: const Icon(
+                                Icons.login,
+                                color: AppTheme.white,
+                                size: 24,
+                              ),
+                              tooltip: 'Masuk',
+                            ),
                     ),
                     const SizedBox(width: 8),
                   ],

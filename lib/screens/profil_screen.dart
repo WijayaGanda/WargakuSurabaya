@@ -24,10 +24,15 @@ class ProfilScreen extends StatelessWidget {
           child: Column(
             children: [
               // Header
-              const AppHeader(
-                title: 'Profil Saya',
-                subtitle: 'Kelola informasi pribadi Anda',
-                showBookmark: true,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Profil Saya',
+                    subtitle: 'Kelola informasi pribadi Anda',
+                    showBookmark: true,
+                    isLoggedIn: authProvider.isLoggedIn,
+                  );
+                },
               ),
 
               // Content

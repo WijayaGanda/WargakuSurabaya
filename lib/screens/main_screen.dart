@@ -113,9 +113,9 @@ class _MainScreenState extends State<MainScreen> {
     debugPrint(
         '🔍 Token: ${authProvider.token != null ? 'Present' : 'Missing'}');
 
-    // Cek apakah tab memerlukan login (hanya pengaduan dan profil yang memerlukan login)
+    // Jika user belum login dan mencoba akses pengaduan/profil (seharusnya tidak bisa karena tab tidak muncul)
+    // Tapi tetap kita handle untuk safety
     if ((page == 'pengaduan' || page == 'profil') && !authProvider.isLoggedIn) {
-      // Tab Pengaduan atau Profil memerlukan login
       debugPrint('🔍 Redirecting to login because user not logged in');
       _navigateToLogin();
       return;
@@ -224,6 +224,18 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
+        // Jika user logout dan sedang di halaman yang memerlukan login, pindah ke layanan
+        if (!authProvider.isLoggedIn &&
+            (currentPage == 'pengaduan' || currentPage == 'profil')) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                currentPage = 'layanan';
+              });
+            }
+          });
+        }
+
         return UserActivityDetector(
           child: Scaffold(
             extendBody: true,
@@ -239,28 +251,53 @@ class _MainScreenState extends State<MainScreen> {
               ),
               child: SafeArea(
                 child: PandaBar(
-                  buttonData: [
-                    PandaBarButtonData(
-                      id: 'layanan',
-                      icon: Icons.apps_rounded,
-                      title: 'Layanan',
-                    ),
-                    PandaBarButtonData(
-                      id: 'pengaduan',
-                      icon: Icons.report_problem_rounded,
-                      title: 'Pengaduan',
-                    ),
-                    PandaBarButtonData(
-                      id: 'agenda',
-                      icon: Icons.event_note_rounded,
-                      title: 'Agenda',
-                    ),
-                    PandaBarButtonData(
-                      id: 'profil',
-                      icon: Icons.person_rounded,
-                      title: 'Profil',
-                    ),
-                  ],
+                  buttonData: authProvider.isLoggedIn
+                      ? [
+                          // Jika sudah login, tampilkan semua tab
+                          PandaBarButtonData(
+                            id: 'layanan',
+                            icon: Icons.apps_rounded,
+                            title: 'Layanan',
+                          ),
+                          PandaBarButtonData(
+                            id: 'pengaduan',
+                            icon: Icons.report_problem_rounded,
+                            title: 'Pengaduan',
+                          ),
+                          PandaBarButtonData(
+                            id: 'agenda',
+                            icon: Icons.event_note_rounded,
+                            title: 'Agenda',
+                          ),
+                          PandaBarButtonData(
+                            id: 'profil',
+                            icon: Icons.person_rounded,
+                            title: 'Profil',
+                          ),
+                        ]
+                      : [
+                          // Jika belum login, hanya tampilkan Layanan dan Agenda
+                          PandaBarButtonData(
+                            id: 'layanan',
+                            icon: Icons.apps_rounded,
+                            title: 'Layanan',
+                          ),
+                          PandaBarButtonData(
+                            id: '',
+                            icon: Icons.circle_rounded,
+                            title: '',
+                          ),
+                          PandaBarButtonData(
+                            id: '',
+                            icon: Icons.circle_rounded,
+                            title: '',
+                          ),
+                          PandaBarButtonData(
+                            id: 'agenda',
+                            icon: Icons.event_note_rounded,
+                            title: 'Agenda',
+                          ),
+                        ],
                   onChange: (dynamic id) => _onPageChanged(id),
                   onFabButtonPressed: _onFabPressed,
                   fabIcon: const Icon(Icons.phone, color: Colors.white),

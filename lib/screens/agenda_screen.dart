@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wargakuv3/providers/agenda_provider.dart';
+import 'package:wargakuv3/providers/auth_provider.dart';
 import 'package:wargakuv3/screens/webview_screen.dart';
 import 'package:wargakuv3/widgets/empty_widget.dart';
 import 'package:wargakuv3/widgets/filtermodal.dart';
@@ -257,10 +258,15 @@ class _EventPageState extends State<AgendaScreen> with WidgetsBindingObserver {
         child: SafeArea(
           child: Column(
             children: [
-              const AppHeader(
-                title: 'Agenda Kota',
-                subtitle: 'Pemerintah Kota Surabaya',
-                showBookmark: true,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Agenda Kota',
+                    subtitle: 'Pemerintah Kota Surabaya',
+                    showBookmark: true,
+                    isLoggedIn: authProvider.isLoggedIn,
+                  );
+                },
               ),
               Expanded(
                 child: Container(

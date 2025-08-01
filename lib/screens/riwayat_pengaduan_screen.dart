@@ -79,12 +79,17 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
           child: Column(
             children: [
               // Header with back button
-              AppHeader(
-                title: 'Riwayat Pengaduan',
-                subtitle: 'Pantau status dan histori pengaduan Anda',
-                leadingIcon: Icons.arrow_back,
-                onLeadingPressed: () => Navigator.of(context).pop(),
-                showBookmark: false,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Riwayat Pengaduan',
+                    subtitle: 'Pantau status dan histori pengaduan Anda',
+                    leadingIcon: Icons.arrow_back,
+                    onLeadingPressed: () => Navigator.of(context).pop(),
+                    showBookmark: false,
+                    isLoggedIn: authProvider.isLoggedIn,
+                  );
+                },
               ),
 
               // Content

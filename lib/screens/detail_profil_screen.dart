@@ -19,12 +19,17 @@ class DetailProfilScreen extends StatelessWidget {
           child: Column(
             children: [
               // Header with back button
-              AppHeader(
-                title: 'Detail Profil',
-                subtitle: 'Informasi lengkap data pengguna',
-                leadingIcon: Icons.arrow_back,
-                onLeadingPressed: () => Navigator.of(context).pop(),
-                showBookmark: false,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Detail Profil',
+                    subtitle: 'Informasi lengkap data pengguna',
+                    leadingIcon: Icons.arrow_back,
+                    onLeadingPressed: () => Navigator.of(context).pop(),
+                    showBookmark: false,
+                    isLoggedIn: authProvider.isLoggedIn,
+                  );
+                },
               ),
 
               // Content
@@ -426,7 +431,6 @@ class DetailProfilScreen extends StatelessWidget {
       ],
     );
   }
-
 
   Widget _buildSection({
     required String title,

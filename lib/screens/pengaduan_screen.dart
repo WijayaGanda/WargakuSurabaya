@@ -656,6 +656,7 @@ class _PengaduanScreenState extends State<PengaduanScreen>
                         : 'Pengaduan Warga',
                     subtitle: 'Pemerintah Kota Surabaya',
                     showBookmark: true,
+                    isLoggedIn: authProvider.isLoggedIn,
                   );
                 },
               ),

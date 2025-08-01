@@ -348,12 +348,17 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
           child: Column(
             children: [
               // Header with AppHeader widget
-              AppHeader(
-                title: 'Pengaturan Keamanan',
-                subtitle: 'Kelola keamanan dan autentikasi akun Anda',
-                leadingIcon: Icons.arrow_back,
-                onLeadingPressed: () => Navigator.pop(context),
-                showBookmark: false,
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Pengaturan Keamanan',
+                    subtitle: 'Kelola keamanan dan autentikasi akun Anda',
+                    leadingIcon: Icons.arrow_back,
+                    onLeadingPressed: () => Navigator.pop(context),
+                    showBookmark: false,
+                    isLoggedIn: authProvider.isLoggedIn,
+                  );
+                },
               ),
 
               // Body content with white background
@@ -530,7 +535,9 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                         const SizedBox(height: 2),
                         Text(
                           _biometricAvailable
-                              ? (_biometricEnabled ? 'Tersedia-Aktif' : 'Tersedia-Nonaktif')
+                              ? (_biometricEnabled
+                                  ? 'Tersedia-Aktif'
+                                  : 'Tersedia-Nonaktif')
                               : 'Tidak tersedia',
                           style: TextStyle(
                             fontSize: 13,

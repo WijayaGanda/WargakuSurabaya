@@ -239,13 +239,18 @@ class _LayananScreenState extends State<LayananScreen> {
           child: Column(
             children: [
               // Header
-              AppHeader(
-                title: 'Layanan Digital',
-                subtitle: 'Pemerintah Kota Surabaya',
-                showBookmark: true,
-                onBookmarkChanged: () {
-                  // Refresh bookmarks when bookmark is changed from bookmark screen
-                  _loadBookmarks();
+              Consumer<AuthProvider>(
+                builder: (context, authProvider, child) {
+                  return AppHeader(
+                    title: 'Layanan Digital',
+                    subtitle: 'Pemerintah Kota Surabaya',
+                    showBookmark: true,
+                    isLoggedIn: authProvider.isLoggedIn,
+                    onBookmarkChanged: () {
+                      // Refresh bookmarks when bookmark is changed from bookmark screen
+                      _loadBookmarks();
+                    },
+                  );
                 },
               ),
 
@@ -493,7 +498,7 @@ class _LayananScreenState extends State<LayananScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildQuickAccessGrid(_recentApplications),
+            _buildQuickAccessGrid(_recentApplications, authProvider.isLoggedIn),
             const SizedBox(height: 30),
           ] else ...[
             // Empty state for recent applications
@@ -569,7 +574,7 @@ class _LayananScreenState extends State<LayananScreen> {
               icon: Icons.search_off,
             )
           else
-            _buildApplicationsList(filteredApps),
+            _buildApplicationsList(filteredApps, authProvider.isLoggedIn),
 
           const SizedBox(height: 100), // Space for bottom navigation
         ],
@@ -577,7 +582,7 @@ class _LayananScreenState extends State<LayananScreen> {
     );
   }
 
-  Widget _buildQuickAccessGrid(List<ApplicationModel> apps) {
+  Widget _buildQuickAccessGrid(List<ApplicationModel> apps, bool isLoggedIn) {
     return Container(
       padding: const EdgeInsets.only(top: 4),
       child: GridView.builder(
@@ -592,13 +597,13 @@ class _LayananScreenState extends State<LayananScreen> {
         itemCount: apps.length,
         itemBuilder: (context, index) {
           final app = apps[index];
-          return _buildQuickAccessCard(app);
+          return _buildQuickAccessCard(app, isLoggedIn);
         },
       ),
     );
   }
 
-  Widget _buildQuickAccessCard(ApplicationModel app) {
+  Widget _buildQuickAccessCard(ApplicationModel app, bool isLoggedIn) {
     final imageUrl = _getImageUrl(app.iconUrl);
     final isBookmarked = _bookmarkedIds.contains(app.id);
 
@@ -694,40 +699,43 @@ class _LayananScreenState extends State<LayananScreen> {
             ),
           ),
           // Bookmark button positioned outside card - floating style sama seperti semua layanan
-          Positioned(
-            top: -12,
-            right: -12,
-            child: GestureDetector(
-              onTap: () => _toggleBookmark(app),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isBookmarked
-                      ? AppTheme.primaryRed
-                      : Colors.grey.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(2, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  color: AppTheme.white,
-                  size: 16,
+          // Hanya tampil jika user sudah login
+          if (isLoggedIn)
+            Positioned(
+              top: -12,
+              right: -12,
+              child: GestureDetector(
+                onTap: () => _toggleBookmark(app),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isBookmarked
+                        ? AppTheme.primaryRed
+                        : Colors.grey.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(2, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                    color: AppTheme.white,
+                    size: 16,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildApplicationsList(List<ApplicationModel> applications) {
+  Widget _buildApplicationsList(
+      List<ApplicationModel> applications, bool isLoggedIn) {
     return Container(
       padding: const EdgeInsets.only(top: 4),
       child: ListView.separated(
@@ -737,13 +745,13 @@ class _LayananScreenState extends State<LayananScreen> {
         separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final app = applications[index];
-          return _buildApplicationCard(app);
+          return _buildApplicationCard(app, isLoggedIn);
         },
       ),
     );
   }
 
-  Widget _buildApplicationCard(ApplicationModel app) {
+  Widget _buildApplicationCard(ApplicationModel app, bool isLoggedIn) {
     final imageUrl = _getImageUrl(app.iconUrl);
     final isBookmarked = _bookmarkedIds.contains(app.id);
 
@@ -751,7 +759,10 @@ class _LayananScreenState extends State<LayananScreen> {
       clipBehavior: Clip.none,
       children: [
         Container(
-          margin: const EdgeInsets.only(top: 12, right: 12),
+          margin: EdgeInsets.only(
+            top: 12,
+            right: isLoggedIn ? 12 : 0, // Adjust margin if bookmark is hidden
+          ),
           child: InkWell(
             onTap: () => _openApplication(app),
             child: Container(
@@ -899,35 +910,36 @@ class _LayananScreenState extends State<LayananScreen> {
             ),
           ),
         ),
-        // Bookmark button positioned outside card - floating style
-        Positioned(
-          top: -12,
-          right: -12,
-          child: GestureDetector(
-            onTap: () => _toggleBookmark(app),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isBookmarked
-                    ? AppTheme.primaryRed
-                    : Colors.grey.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(2, 3),
-                  ),
-                ],
-              ),
-              child: Icon(
-                isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                color: AppTheme.white,
-                size: 16,
+        // Bookmark button positioned outside card - floating style (hanya tampil jika sudah login)
+        if (isLoggedIn)
+          Positioned(
+            top: -12,
+            right: -12,
+            child: GestureDetector(
+              onTap: () => _toggleBookmark(app),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: isBookmarked
+                      ? AppTheme.primaryRed
+                      : Colors.grey.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(2, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                  color: AppTheme.white,
+                  size: 16,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
