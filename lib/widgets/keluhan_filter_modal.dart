@@ -297,11 +297,11 @@ class _KeluhanFilterModalState extends State<KeluhanFilterModal> {
 
                     // Jenis Pengadu - hanya tampil untuk admin/OPD
                     if (widget.showRoleFilter) ...[
-                      _buildSectionTitle("Jenis Pengadu"),
+                      _buildSectionTitle("Kategori Pelapor"),
                       _buildDropdown(
                         value: _selectedRole,
                         items: const ['warga', 'opd'],
-                        hint: 'Pilih Jenis Pengadu',
+                        hint: 'Pilih Kategori Pelapor',
                         onChanged: (value) =>
                             setState(() => _selectedRole = value ?? ''),
                         displayMapper: (value) {

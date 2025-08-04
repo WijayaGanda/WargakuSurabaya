@@ -5,6 +5,7 @@ import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/application_model.dart';
+import '../services/bookmark_service.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/empty_widget.dart';
 import 'webview_screen.dart';
@@ -21,6 +22,7 @@ class BookmarkedLayananScreen extends StatefulWidget {
 class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   bool _isLoading = true;
   List<ApplicationModel> _bookmarkedApplications = [];
+  final BookmarkService _bookmarkService = BookmarkService.instance;
 
   @override
   void initState() {
@@ -91,6 +93,42 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
           SnackBar(
             content: Text('Tidak dapat membuka ${app.nama}'),
             backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _toggleBookmark(ApplicationModel app) async {
+    // Get access token from AuthProvider
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final accessToken = authProvider.token;
+
+    final success = await _bookmarkService.toggleBookmark(app.id, accessToken);
+    if (success) {
+      // Force refresh data layanan from API to sync bookmarks
+      final layananProvider =
+          Provider.of<LayananProvider>(context, listen: false);
+      await layananProvider.fetchAppList(accessToken: accessToken);
+
+      // Reload the bookmarked layanan list
+      await _loadBookmarkedLayanan();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${app.nama} dihapus dari bookmark'),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal menghapus bookmark'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -295,11 +333,17 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
               // Action Buttons
               Column(
                 children: [
-                  // Bookmark indicator (already bookmarked)
-                  const Icon(
-                    Icons.bookmark,
-                    color: AppTheme.primaryRed,
-                    size: 24,
+                  // Bookmark button (clickable to unbookmark)
+                  GestureDetector(
+                    onTap: () => _toggleBookmark(app),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      child: const Icon(
+                        Icons.bookmark,
+                        color: AppTheme.primaryRed,
+                        size: 24,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   // Open app button

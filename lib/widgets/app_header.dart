@@ -128,13 +128,13 @@ class _AppHeaderState extends State<AppHeader> {
                 children: [
                   // Bookmark Button (jika sudah login) atau Login Button (jika belum login)
                   if (widget.showBookmark) ...[
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppTheme.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: widget.isLoggedIn == true
-                          ? IconButton(
+                    widget.isLoggedIn == true
+                        ? Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconButton(
                               onPressed: _navigateToBookmarks,
                               icon: Stack(
                                 children: [
@@ -174,17 +174,40 @@ class _AppHeaderState extends State<AppHeader> {
                                 ],
                               ),
                               tooltip: 'Layanan Tersimpan',
-                            )
-                          : IconButton(
-                              onPressed: _navigateToLogin,
-                              icon: const Icon(
-                                Icons.login,
-                                color: AppTheme.white,
-                                size: 24,
-                              ),
-                              tooltip: 'Masuk',
                             ),
-                    ),
+                          )
+                        : GestureDetector(
+                            onTap: _navigateToLogin,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppTheme.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: IconButton(
+                                    onPressed: _navigateToLogin,
+                                    icon: const Icon(
+                                      Icons.login,
+                                      color: AppTheme.white,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Login',
+                                  style: TextStyle(
+                                    color: AppTheme.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                     const SizedBox(width: 8),
                   ],
                 ],

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../models/kategori_model.dart';
 import '../models/application_model.dart';
 import '../services/api_service.dart';
+import '../services/bookmark_service.dart';
 
 class LayananProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
+  final BookmarkService _bookmarkService = BookmarkService.instance;
 
   bool _isLoading = false;
   List<KategoriModel> _kategoriList = [];
@@ -35,6 +37,12 @@ class LayananProvider with ChangeNotifier {
           (result['categories'] as List<dynamic>).cast<KategoriModel>();
       _applicationsList =
           (result['applications'] as List<dynamic>).cast<ApplicationModel>();
+      
+      // Sync bookmarks from API response if user is logged in
+      if (accessToken != null && accessToken.isNotEmpty) {
+        await _bookmarkService.syncBookmarksFromAPI(result['categories']);
+      }
+      
       _isLoading = false;
       notifyListeners();
     } catch (e) {

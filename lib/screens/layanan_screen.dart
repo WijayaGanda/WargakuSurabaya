@@ -113,8 +113,17 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   Future<void> _toggleBookmark(ApplicationModel app) async {
-    final success = await _bookmarkService.toggleBookmark(app.id);
+    // Get access token from AuthProvider
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final accessToken = authProvider.token;
+
+    final success = await _bookmarkService.toggleBookmark(app.id, accessToken);
     if (success) {
+      // Force refresh data layanan from API to sync bookmarks
+      final layananProvider =
+          Provider.of<LayananProvider>(context, listen: false);
+      await layananProvider.fetchAppList(accessToken: accessToken);
+
       await _loadBookmarks();
       if (mounted) {
         final isBookmarked = _bookmarkedIds.contains(app.id);

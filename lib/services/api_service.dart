@@ -1349,4 +1349,50 @@ class ApiService {
       return [];
     }
   }
+
+  // === SET BOOKMARK API ===
+  Future<Map<String, dynamic>> setBookmark(
+      String accessToken, int applicationId) async {
+    try {
+      String url = '${AppConstants.wargakuBaseUrl}/v1/set-bookmark';
+
+      debugPrint('Setting bookmark for application ID: $applicationId');
+      debugPrint('Using access token: ${accessToken.substring(0, 10)}...');
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: _headersWithAuth(accessToken),
+        body: json.encode({
+          'application_id': applicationId,
+        }),
+      );
+
+      debugPrint('Set bookmark response status: ${response.statusCode}');
+      debugPrint('Set bookmark response body: ${response.body}');
+
+      final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+      if (response.statusCode == 200) {
+        debugPrint(
+            'Bookmark API success: ${jsonResponse['message'] ?? 'No message'}');
+        return {
+          'success': true,
+          'data': jsonResponse,
+        };
+      } else {
+        debugPrint(
+            'Bookmark API failed: ${jsonResponse['message'] ?? 'No message'}');
+        return {
+          'success': false,
+          'message': jsonResponse['message'] ?? 'Failed to set bookmark',
+        };
+      }
+    } catch (e) {
+      debugPrint('Error setting bookmark: $e');
+      return {
+        'success': false,
+        'message': 'Error setting bookmark: $e',
+      };
+    }
+  }
 }
