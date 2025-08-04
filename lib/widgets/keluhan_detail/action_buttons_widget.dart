@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../models/keluhan_model.dart';
 import '../../providers/keluhan_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class ActionButtonsWidget extends StatelessWidget {
   final KeluhanModel keluhan;
@@ -18,21 +21,70 @@ class ActionButtonsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Delete button (only show if status is BELUM DITANGGAPI)
-        if (keluhanProvider.canDeleteKeluhan(keluhan.status)) ...[
-          const SizedBox(height: 3),
-          _buildDeleteButton(),
-        ],
+    return Consumer<AuthProvider>(
+      builder: (context, authProvider, child) {
+        return Column(
+          children: [
+            // Delete button (only show if status is BELUM DITANGGAPI)
+            if (keluhanProvider.canDeleteKeluhan(keluhan.status)) ...[
+              const SizedBox(height: 3),
+              _buildDeleteButton(),
+            ],
 
-        // Complete button (only show if status is SUDAH DITINDAKLANJUTI)
-        if (keluhanProvider.canCompleteKeluhan(keluhan.status)) ...[
-          const SizedBox(height: 3),
-          _buildCompleteButton(),
-        ],
-      ],
+            // Complete button (only show if status is SUDAH DITINDAKLANJUTI AND user role is OPD/instansi)
+            if (keluhanProvider.canCompleteKeluhan(keluhan.status) &&
+                _isOpdRole(
+                    authProvider.user?.role, authProvider.user?.roleId)) ...[
+              const SizedBox(height: 3),
+              _buildCompleteButton(),
+            ],
+          ],
+        );
+      },
     );
+  }
+
+  // Helper method to check if user role is OPD/instansi
+  bool _isOpdRole(String? userRole, int? roleId) {
+    if (userRole == null && roleId == null) return false;
+
+    // Check by role ID first (more reliable)
+    if (roleId != null) {
+      final isOpdById = roleId == 9; // ID 9 = OPD
+
+      // Debug logging
+      debugPrint('🔍 ActionButtonsWidget - Complete button visibility check:');
+      debugPrint('   - User role: $userRole');
+      debugPrint('   - User role ID: $roleId');
+      debugPrint('   - Is OPD by ID: $isOpdById');
+      debugPrint('   - Keluhan status: ${keluhan.status}');
+      debugPrint(
+          '   - Can complete: ${keluhanProvider.canCompleteKeluhan(keluhan.status)}');
+      debugPrint(
+          '   - Show complete button: ${keluhanProvider.canCompleteKeluhan(keluhan.status) && isOpdById}');
+
+      return isOpdById;
+    }
+
+    // Fallback to role name if role ID not available
+    final role = userRole!.toLowerCase();
+    final isOpdByName = role == 'opd' ||
+        role == 'instansi' ||
+        role == 'admin' ||
+        role == 'dinas';
+
+    // Debug logging
+    debugPrint(
+        '🔍 ActionButtonsWidget - Complete button visibility check (fallback):');
+    debugPrint('   - User role: $userRole');
+    debugPrint('   - Is OPD by name: $isOpdByName');
+    debugPrint('   - Keluhan status: ${keluhan.status}');
+    debugPrint(
+        '   - Can complete: ${keluhanProvider.canCompleteKeluhan(keluhan.status)}');
+    debugPrint(
+        '   - Show complete button: ${keluhanProvider.canCompleteKeluhan(keluhan.status) && isOpdByName}');
+
+    return isOpdByName;
   }
 
   Widget _buildDeleteButton() {

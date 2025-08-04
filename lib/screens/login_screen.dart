@@ -25,6 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nikOrEmailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _usernameFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
   bool _obscurePassword = true;
   bool _isFormValid = false;
   bool _rememberMe = false;
@@ -362,6 +364,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // Unfocus textfields ketika tombol login ditekan
+    _usernameFocusNode.unfocus();
+    _passwordFocusNode.unfocus();
+
     final username = _nikOrEmailController.text.trim();
     final password = _passwordController.text;
 
@@ -715,6 +722,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _nikOrEmailController.dispose();
     _passwordController.dispose();
+    _usernameFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -963,6 +972,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   child: TextFormField(
                                     controller: _nikOrEmailController,
+                                    focusNode: _usernameFocusNode,
                                     validator: _validateNikOrEmail,
                                     keyboardType: TextInputType.text,
                                     decoration: InputDecoration(
@@ -1061,6 +1071,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   child: TextFormField(
                                     controller: _passwordController,
+                                    focusNode: _passwordFocusNode,
                                     validator: _validatePassword,
                                     obscureText: _obscurePassword,
                                     decoration: InputDecoration(

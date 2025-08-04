@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../models/keluhan_model.dart';
 import '../../providers/keluhan_provider.dart';
 import '../../utils/app_theme.dart';
+import 'image_preview_modal.dart';
+import 'full_image_view_modal.dart';
 
 class ChatInputWidget extends StatefulWidget {
   final KeluhanModel keluhan;
@@ -32,16 +34,23 @@ class _ChatInputWidgetState extends State<ChatInputWidget> {
 
   Future<void> _pickImage() async {
     try {
+      debugPrint('🖼️ Starting image picker...');
+
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 1080,
         maxHeight: 1080,
         imageQuality: 85,
+        requestFullMetadata: false, // Optimize performance
       );
 
       if (image != null) {
+        debugPrint('🖼️ Image selected: ${image.path}');
+
         final file = File(image.path);
         final fileSize = await file.length();
+
+        debugPrint('🖼️ Image size: ${fileSize / 1024} KB');
 
         // Check file size (max 1MB)
         if (fileSize > 1024 * 1024) {
@@ -56,7 +65,29 @@ class _ChatInputWidgetState extends State<ChatInputWidget> {
           return;
         }
 
+        debugPrint('🖼️ Calling onImageSelected callback...');
         widget.onImageSelected(file);
+
+        // Show preview modal after image is selected
+        if (mounted) {
+          await ImagePreviewModal.show(
+            context: context,
+            imageFile: file,
+            onDelete: () {
+              widget.onImageSelected(null);
+            },
+            onView: () {
+              FullImageViewModal.show(
+                context: context,
+                imageFile: file,
+              );
+            },
+          );
+        }
+
+        debugPrint('✅ Image selection completed');
+      } else {
+        debugPrint('❌ No image selected');
       }
     } catch (e) {
       if (mounted) {
@@ -101,70 +132,146 @@ class _ChatInputWidgetState extends State<ChatInputWidget> {
                   color: AppTheme.lightGrey.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        widget.selectedImage!,
-                        width: double.infinity,
-                        height: 150,
-                        fit: BoxFit.cover,
+                child: RepaintBoundary(
+                  // Optimize repaints
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.file(
+                          widget.selectedImage!,
+                          width: double.infinity,
+                          height: 150,
+                          fit: BoxFit.cover,
+                          cacheWidth: 400, // Optimize image loading
+                          cacheHeight: 400, // Optimize image loading
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: double.infinity,
+                              height: 150,
+                              color: Colors.grey[300],
+                              child: const Icon(
+                                Icons.error_outline,
+                                color: Colors.grey,
+                                size: 48,
+                              ),
+                            );
+                          },
+                          frameBuilder:
+                              (context, child, frame, wasSynchronouslyLoaded) {
+                            if (wasSynchronouslyLoaded) return child;
+                            return AnimatedOpacity(
+                              opacity: frame == null ? 0 : 1,
+                              duration: const Duration(milliseconds: 200),
+                              child: child,
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: GestureDetector(
-                        onTap: () => widget.onImageSelected(null),
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.6),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close,
-                            color: Colors.white,
-                            size: 18,
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: GestureDetector(
+                          onTap: () => widget.onImageSelected(null),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
             // Input row
             Row(
               children: [
-                // Image picker button
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: widget.keluhanProvider.isSendingMessage
-                        ? AppTheme.grey.withValues(alpha: 0.3)
-                        : AppTheme.primaryRed.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: widget.keluhanProvider.isSendingMessage
-                          ? AppTheme.grey.withValues(alpha: 0.5)
-                          : AppTheme.primaryRed.withValues(alpha: 0.3),
+                // Image picker button with indicator
+                Stack(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: widget.keluhanProvider.isSendingMessage
+                            ? AppTheme.grey.withValues(alpha: 0.3)
+                            : widget.selectedImage != null
+                                ? AppTheme.primaryRed.withValues(alpha: 0.2)
+                                : AppTheme.primaryRed.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: widget.keluhanProvider.isSendingMessage
+                              ? AppTheme.grey.withValues(alpha: 0.5)
+                              : widget.selectedImage != null
+                                  ? AppTheme.primaryRed
+                                  : AppTheme.primaryRed.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: IconButton(
+                        onPressed: widget.keluhanProvider.isSendingMessage
+                            ? null
+                            : widget.selectedImage != null
+                                ? () async {
+                                    // Show preview modal if image already selected
+                                    await ImagePreviewModal.show(
+                                      context: context,
+                                      imageFile: widget.selectedImage!,
+                                      onDelete: () {
+                                        widget.onImageSelected(null);
+                                      },
+                                      onView: () {
+                                        FullImageViewModal.show(
+                                          context: context,
+                                          imageFile: widget.selectedImage!,
+                                        );
+                                      },
+                                    );
+                                  }
+                                : _pickImage,
+                        icon: Icon(
+                          widget.selectedImage != null
+                              ? Icons.image
+                              : Icons.add_photo_alternate,
+                          color: widget.keluhanProvider.isSendingMessage
+                              ? AppTheme.grey
+                              : widget.selectedImage != null
+                                  ? AppTheme.primaryRed
+                                  : AppTheme.primaryRed,
+                          size: 20,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: IconButton(
-                    onPressed: widget.keluhanProvider.isSendingMessage
-                        ? null
-                        : _pickImage,
-                    icon: Icon(
-                      Icons.image,
-                      color: widget.keluhanProvider.isSendingMessage
-                          ? AppTheme.grey
-                          : AppTheme.primaryRed,
-                      size: 20,
-                    ),
-                  ),
+
+                    // Selected indicator
+                    if (widget.selectedImage != null)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1),
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 10,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(width: 12),
 
@@ -255,6 +362,30 @@ class _ChatInputWidgetState extends State<ChatInputWidget> {
                 ),
               ],
             ),
+
+            // Image selected info
+            if (widget.selectedImage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      size: 16,
+                      color: Colors.green,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Gambar dipilih • Tap untuk lihat atau hapus',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.green[700],
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

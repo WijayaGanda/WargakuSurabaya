@@ -4,6 +4,7 @@ class ApplicationModel {
   final String? deskripsi;
   final String? iconUrl;
   final String? homeUrl; // Ganti dari urlWebsite ke homeUrl
+  final String? authUrl; // Field auth_url untuk authenticated user
   final int kategoriId;
   final String? namaKategori;
   final String visibility;
@@ -16,6 +17,7 @@ class ApplicationModel {
     this.deskripsi,
     this.iconUrl,
     this.homeUrl, // Ganti dari urlWebsite ke homeUrl
+    this.authUrl, // Field auth_url untuk authenticated user
     required this.kategoriId,
     this.namaKategori,
     required this.visibility,
@@ -35,6 +37,7 @@ class ApplicationModel {
       deskripsi: json['description'],
       iconUrl: json['image'],
       homeUrl: json['home_url'], // Field yang benar dari API
+      authUrl: json['auth_url'], // Field auth_url dari API
       kategoriId: json['application_categories_id'] ?? 0,
       namaKategori: json['name_categories'],
       visibility: json['visibility'] ?? 'public',
@@ -50,6 +53,7 @@ class ApplicationModel {
       'description': deskripsi,
       'image': iconUrl,
       'home_url': homeUrl,
+      'auth_url': authUrl,
       'application_categories_id': kategoriId,
       'name_categories': namaKategori,
       'visibility': visibility,

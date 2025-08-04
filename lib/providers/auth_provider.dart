@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wargakuv3/utils/constants.dart';
 import '../models/user_model.dart';
 import '../models/login_response_model.dart';
@@ -23,6 +24,8 @@ class AuthProvider with ChangeNotifier {
   String? _redirectUrl;
   String? get redirectUrl => _redirectUrl;
   String? _errorMessage;
+  int? _uidMedcen;
+  int? _instansiIdMedcen;
 
   // Getters
   bool get isLoading => _isLoading;
@@ -30,6 +33,62 @@ class AuthProvider with ChangeNotifier {
   UserModel? get user => _user;
   String? get token => _token;
   String? get tokenMedcen => _tokenMedcen;
+  int? get uidMedcen => _uidMedcen;
+  int? get instansiIdMedcen => _instansiIdMedcen;
+
+  // Helper method to check chat permissions
+  bool canAccessChat(int? keluhanUserId, int? keluhanInstansiId) {
+    debugPrint('🔍 === CHAT PERMISSION CHECK ===');
+    debugPrint('🔍 Input parameters:');
+    debugPrint('   - keluhanUserId: $keluhanUserId');
+    debugPrint('   - keluhanInstansiId: $keluhanInstansiId');
+    debugPrint('🔍 AuthProvider state:');
+    debugPrint('   - isLoggedIn: $_isLoggedIn');
+    debugPrint('   - user: ${_user?.toJson()}');
+    debugPrint('   - uidMedcen: $_uidMedcen');
+    debugPrint('   - instansiIdMedcen: $_instansiIdMedcen');
+
+    // User must be logged in
+    if (!_isLoggedIn || _user == null) {
+      debugPrint('❌ Chat access denied: User not logged in');
+      return false;
+    }
+
+    // Special case: if is_kec_kel is null, user can always chat (no restrictions)
+    if (_user!.isKecKel == null) {
+      debugPrint(
+          '✅ Chat access granted: is_kec_kel is null - no restrictions apply');
+      return true;
+    }
+
+    // For users with is_kec_kel not null, apply additional checks:
+    // Either uid_medcen matches keluhan user_id OR instansi_id_medcen matches keluhan instansi_id
+    bool uidMatches = _uidMedcen != null && _uidMedcen == keluhanUserId;
+    bool instansiMatches =
+        _instansiIdMedcen != null && _instansiIdMedcen == keluhanInstansiId;
+
+    if (!uidMatches && !instansiMatches) {
+      debugPrint(
+          '❌ Chat access denied: Neither uid_medcen nor instansi_id_medcen matches');
+      debugPrint(
+          '   - uid_medcen ($_uidMedcen) vs keluhan user_id ($keluhanUserId): ${uidMatches ? "✅" : "❌"}');
+      debugPrint(
+          '   - instansi_id_medcen ($_instansiIdMedcen) vs keluhan instansi_id ($keluhanInstansiId): ${instansiMatches ? "✅" : "❌"}');
+      return false;
+    }
+
+    debugPrint(
+        '✅ Chat access granted: At least one criteria matched for user with is_kec_kel');
+    debugPrint('   - User logged in: $_isLoggedIn');
+    debugPrint('   - is_kec_kel: ${_user!.isKecKel}');
+    debugPrint(
+        '   - uid_medcen match: ${uidMatches ? "✅ $_uidMedcen == $keluhanUserId" : "❌ $_uidMedcen != $keluhanUserId"}');
+    debugPrint(
+        '   - instansi_id_medcen match: ${instansiMatches ? "✅ $_instansiIdMedcen == $keluhanInstansiId" : "❌ $_instansiIdMedcen != $keluhanInstansiId"}');
+
+    return true;
+  }
+
   set token(String? value) {
     _token = value;
     notifyListeners();
@@ -65,12 +124,19 @@ class AuthProvider with ChangeNotifier {
         _tokenMedcen = await StorageService.getTokenMedcen();
         _user = await StorageService.getUserData();
 
+        // Load UID Medcen and Instansi ID Medcen for chat permissions
+        final prefs = await SharedPreferences.getInstance();
+        _uidMedcen = prefs.getInt('uid_medcen');
+        _instansiIdMedcen = prefs.getInt('instansi_id_medcen');
+
         debugPrint(
             '🔍 Token from storage: ${_token != null ? "EXISTS" : "NULL"}');
         debugPrint(
             '🔍 TokenMedcen from storage: ${_tokenMedcen != null ? "EXISTS" : "NULL"}');
         debugPrint(
             '🔍 User from storage: ${_user != null ? _user!.toJson() : "NULL"}');
+        debugPrint('🔍 UID Medcen from storage: $_uidMedcen');
+        debugPrint('🔍 Instansi ID Medcen from storage: $_instansiIdMedcen');
 
         // Jika token atau user data tidak ada, reset status login
         if (_token == null || _user == null) {
@@ -234,10 +300,26 @@ class AuthProvider with ChangeNotifier {
 
       // Always save tokenMedcen if available, regardless of status
       _tokenMedcen = loginResponse.tokenMedcen;
+      _uidMedcen = loginResponse.uidMedcen;
+      _instansiIdMedcen = loginResponse.instansiIdMedcen;
+
       if (_tokenMedcen != null) {
         await StorageService.saveTokenMedcen(_tokenMedcen!);
         debugPrint(
             '🔑 TokenMedcen saved: ${_tokenMedcen?.substring(0, 20)}...');
+      }
+
+      // Save UID Medcen and Instansi ID Medcen for chat permissions
+      if (_uidMedcen != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('uid_medcen', _uidMedcen!);
+        debugPrint('🔑 UID Medcen saved: $_uidMedcen');
+      }
+
+      if (_instansiIdMedcen != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('instansi_id_medcen', _instansiIdMedcen!);
+        debugPrint('🔑 Instansi ID Medcen saved: $_instansiIdMedcen');
       }
 
       // Always save password temporary untuk update profile
@@ -385,6 +467,13 @@ class AuthProvider with ChangeNotifier {
       _tokenMedcen = null;
       _user = null;
       _errorMessage = null;
+      _uidMedcen = null;
+      _instansiIdMedcen = null;
+
+      // Clear UID Medcen and Instansi ID Medcen from storage
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('uid_medcen');
+      await prefs.remove('instansi_id_medcen');
 
       debugPrint('User logged out successfully');
     } catch (e) {
@@ -394,6 +483,8 @@ class AuthProvider with ChangeNotifier {
       _tokenMedcen = null;
       _user = null;
       _errorMessage = null;
+      _uidMedcen = null;
+      _instansiIdMedcen = null;
 
       debugPrint('Logout error: $e');
     }

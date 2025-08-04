@@ -878,12 +878,12 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                 if (keluhan.status.toLowerCase() != 'selesai')
                   Consumer<AuthProvider>(
                     builder: (context, authProvider, child) {
-                      // Check if user can use chat (is_kec_kel is null or empty)
-                      final canUseChat =
-                          authProvider.user?.canUseChat() ?? true;
+                      // Check if user can access chat using new permission logic
+                      final canAccessChat = authProvider.canAccessChat(
+                          keluhan.userId, keluhan.instansiId);
 
-                      if (!canUseChat) {
-                        // Show disabled chat message for users with is_kec_kel not null
+                      if (!canAccessChat) {
+                        // Show disabled chat message for users without chat permission
                         return Container(
                           padding: const EdgeInsets.all(16),
                           margin: const EdgeInsets.symmetric(
@@ -1039,11 +1039,12 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
             if (keluhan.status.toLowerCase() != 'selesai')
               Consumer<AuthProvider>(
                 builder: (context, authProvider, child) {
-                  // Check if user can use chat (is_kec_kel is null or empty)
-                  final canUseChat = authProvider.user?.canUseChat() ?? true;
+                  // Check if user can access chat using new permission logic
+                  final canAccessChat = authProvider.canAccessChat(
+                      keluhan.userId, keluhan.instansiId);
 
-                  if (!canUseChat) {
-                    // Show disabled chat message for users with is_kec_kel not null
+                  if (!canAccessChat) {
+                    // Show disabled chat message for users without chat permission
                     return Container(
                       padding: const EdgeInsets.all(16),
                       margin: const EdgeInsets.symmetric(
@@ -1169,6 +1170,12 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
           setState(() {
             _selectedImage = image;
           });
+          // Force rebuild of modal with new image
+          if (image != null) {
+            debugPrint('✅ Image selected for chat: ${image.path}');
+          } else {
+            debugPrint('❌ Image removed from chat');
+          }
         },
       ),
     ).then((_) {

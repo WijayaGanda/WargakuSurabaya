@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../screens/bookmarked_layanan_screen.dart';
 import '../screens/login_screen.dart';
-import '../services/bookmark_service.dart';
+import '../providers/bookmark_provider.dart';
 
 class AppHeader extends StatefulWidget {
   final String title;
@@ -29,22 +30,9 @@ class AppHeader extends StatefulWidget {
 }
 
 class _AppHeaderState extends State<AppHeader> {
-  final BookmarkService _bookmarkService = BookmarkService.instance;
-  Set<int> _bookmarkedIds = <int>{};
-
   @override
   void initState() {
     super.initState();
-    if (widget.showBookmark) {
-      _loadBookmarks();
-    }
-  }
-
-  Future<void> _loadBookmarks() async {
-    _bookmarkedIds = await _bookmarkService.getBookmarkedLayanan();
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   void _navigateToBookmarks() {
@@ -55,10 +43,6 @@ class _AppHeaderState extends State<AppHeader> {
       ),
     )
         .then((hasChanges) {
-      // Refresh bookmarks when returning from bookmark screen
-      if (widget.showBookmark) {
-        _loadBookmarks();
-      }
       // If bookmark was changed, trigger parent refresh
       if (hasChanges == true && widget.onBookmarkChanged != null) {
         widget.onBookmarkChanged!();
@@ -136,42 +120,50 @@ class _AppHeaderState extends State<AppHeader> {
                             ),
                             child: IconButton(
                               onPressed: _navigateToBookmarks,
-                              icon: Stack(
-                                children: [
-                                  const Icon(
-                                    Icons.bookmark_outline,
-                                    color: AppTheme.white,
-                                    size: 24,
-                                  ),
-                                  if (_bookmarkedIds.isNotEmpty)
-                                    Positioned(
-                                      right: 0,
-                                      top: 0,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(
-                                          color: Colors.red,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        constraints: const BoxConstraints(
-                                          minWidth: 12,
-                                          minHeight: 12,
-                                        ),
-                                        child: Text(
-                                          _bookmarkedIds.length > 9
-                                              ? '9+'
-                                              : _bookmarkedIds.length
-                                                  .toString(),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 8,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
+                              icon: Consumer<BookmarkProvider>(
+                                builder: (context, bookmarkProvider, child) {
+                                  return Stack(
+                                    children: [
+                                      const Icon(
+                                        Icons.bookmark_outline,
+                                        color: AppTheme.white,
+                                        size: 24,
                                       ),
-                                    ),
-                                ],
+                                      if (bookmarkProvider
+                                          .bookmarkedIds.isNotEmpty)
+                                        Positioned(
+                                          right: 0,
+                                          top: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(2),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.red,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            constraints: const BoxConstraints(
+                                              minWidth: 12,
+                                              minHeight: 12,
+                                            ),
+                                            child: Text(
+                                              bookmarkProvider.bookmarkedIds
+                                                          .length >
+                                                      9
+                                                  ? '9+'
+                                                  : bookmarkProvider
+                                                      .bookmarkedIds.length
+                                                      .toString(),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
                               tooltip: 'Layanan Tersimpan',
                             ),

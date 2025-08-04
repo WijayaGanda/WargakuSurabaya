@@ -157,6 +157,8 @@ class KeluhanModel {
         return 'Diproses';
       case 'SEDANG DITINDAKLANJUTI':
         return 'Sedang Ditindaklanjuti';
+      case 'SUDAH DITINDAKLANJUTI':
+        return 'Sudah Ditindaklanjuti';
       case 'BELUM DITANGGAPI':
         return 'Belum Ditanggapi';
       case 'DITUNDA':

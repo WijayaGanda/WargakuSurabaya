@@ -5,8 +5,22 @@ import '../../providers/auth_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/keluhan_filter_modal.dart';
 
-class SearchAndFilterBarWidget extends StatelessWidget {
+class SearchAndFilterBarWidget extends StatefulWidget {
   const SearchAndFilterBarWidget({super.key});
+
+  @override
+  State<SearchAndFilterBarWidget> createState() =>
+      _SearchAndFilterBarWidgetState();
+}
+
+class _SearchAndFilterBarWidgetState extends State<SearchAndFilterBarWidget> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +34,40 @@ class SearchAndFilterBarWidget extends StatelessWidget {
                 children: [
                   Expanded(
                     child: TextField(
+                      controller: _searchController,
                       decoration: InputDecoration(
                         hintText: 'Cari pengaduan...',
                         hintStyle: const TextStyle(color: AppTheme.grey),
                         prefixIcon:
                             const Icon(Icons.search, color: AppTheme.grey),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear,
+                                    color: AppTheme.grey),
+                                onPressed: () {
+                                  setState(() {
+                                    _searchController.clear();
+                                  });
+                                  // Reset search filter
+                                  keluhanProvider.applyFilter(
+                                    keyword: '',
+                                    nomorTiket: keluhanProvider.nomorTiket,
+                                    kecamatan:
+                                        keluhanProvider.selectedKecamatan,
+                                    kelurahan:
+                                        keluhanProvider.selectedKelurahan,
+                                    status: keluhanProvider.selectedStatus,
+                                    kategori: keluhanProvider.selectedKategori,
+                                    topik: keluhanProvider.selectedTopik,
+                                    role: authProvider.isAdmin()
+                                        ? keluhanProvider.selectedRole
+                                        : '',
+                                    startDate: keluhanProvider.startDate,
+                                    endDate: keluhanProvider.endDate,
+                                  );
+                                },
+                              )
+                            : null,
                         filled: true,
                         fillColor: AppTheme.lightGrey.withValues(alpha: 0.3),
                         border: OutlineInputBorder(
@@ -37,6 +80,8 @@ class SearchAndFilterBarWidget extends StatelessWidget {
                         ),
                       ),
                       onChanged: (value) {
+                        setState(
+                            () {}); // Update UI untuk menampilkan/menyembunyikan tombol clear
                         keluhanProvider.applyFilter(
                           keyword: value,
                           nomorTiket: keluhanProvider.nomorTiket,

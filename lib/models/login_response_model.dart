@@ -5,6 +5,8 @@ class LoginResponse {
   final String? tokenMedcen;
   final dynamic data; // Can be either String (URL) or Map (user data)
   final dynamic verifyEmail; // Bisa String, bool, atau null
+  final int? uidMedcen; // Tambahan uid_medcen
+  final int? instansiIdMedcen; // Tambahan instansi_id_medcen
 
   LoginResponse({
     required this.status,
@@ -13,9 +15,22 @@ class LoginResponse {
     this.tokenMedcen,
     this.data,
     this.verifyEmail,
+    this.uidMedcen,
+    this.instansiIdMedcen,
   });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
+    // Helper function to parse integer fields that might be string or null
+    int? parseIntField(dynamic value) {
+      if (value == null || value == '') return null;
+      if (value is int) return value;
+      if (value is String) {
+        final parsed = int.tryParse(value);
+        return parsed;
+      }
+      return null;
+    }
+
     return LoginResponse(
       status: json['status'] ?? false,
       message: json['message'] ?? '',
@@ -23,6 +38,9 @@ class LoginResponse {
       tokenMedcen: json['tokenMedcen'],
       data: json['data'],
       verifyEmail: json['verifemail'],
+      uidMedcen: parseIntField(json['uid_medcen']),
+      instansiIdMedcen: parseIntField(
+          json['intansi_id_medcen']), // Note: typo in API response "intansi"
     );
   }
 

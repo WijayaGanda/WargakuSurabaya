@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/agenda_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/bookmark_provider.dart';
 import 'providers/keluhan_provider.dart';
 import 'providers/layanan_provider.dart';
 import 'providers/location_provider.dart';
@@ -35,6 +36,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => BookmarkProvider()),
         ChangeNotifierProvider(create: (_) => LayananProvider()),
         ChangeNotifierProvider(create: (_) => AgendaProvider()),
         ChangeNotifierProvider(create: (_) => KeluhanProvider()),

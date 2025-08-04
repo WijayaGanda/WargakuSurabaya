@@ -4,8 +4,8 @@ import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../providers/layanan_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/bookmark_provider.dart';
 import '../models/application_model.dart';
-import '../services/bookmark_service.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/empty_widget.dart';
 import 'webview_screen.dart';
@@ -22,7 +22,6 @@ class BookmarkedLayananScreen extends StatefulWidget {
 class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   bool _isLoading = true;
   List<ApplicationModel> _bookmarkedApplications = [];
-  final BookmarkService _bookmarkService = BookmarkService.instance;
 
   @override
   void initState() {
@@ -36,13 +35,18 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
     final layananProvider =
         Provider.of<LayananProvider>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final bookmarkProvider =
+        Provider.of<BookmarkProvider>(context, listen: false);
 
-    // Load applications with user token to get bookmark data
-    await layananProvider.fetchAppList(accessToken: authProvider.token);
+    // Load layanan and bookmarks
+    await Future.wait([
+      layananProvider.fetchAppList(accessToken: authProvider.token),
+      bookmarkProvider.loadBookmarks(authProvider.token),
+    ]);
 
-    // Filter applications that have bookmark data (not null)
+    // Filter applications that are bookmarked
     _bookmarkedApplications = layananProvider.applicationsList
-        .where((app) => app.isBookmarked)
+        .where((app) => bookmarkProvider.isBookmarked(app.id))
         .toList();
 
     setState(() => _isLoading = false);
@@ -55,7 +59,20 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   }
 
   void _openApplication(ApplicationModel app) async {
-    final url = app.homeUrl;
+    // Get access token from AuthProvider to check login status
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final isLoggedIn = authProvider.isLoggedIn;
+
+    // Determine which URL to use based on login status
+    String? url;
+    if (isLoggedIn && app.authUrl != null && app.authUrl!.isNotEmpty) {
+      // User is logged in, use auth_url
+      url = app.authUrl;
+    } else {
+      // User is not logged in or no auth_url available, use home_url
+      url = app.homeUrl;
+    }
+
     if (url == null || url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -74,7 +91,7 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
           MaterialPageRoute(
             builder: (context) => WebViewScreen(
               title: app.nama,
-              url: url,
+              url: url!, // Use ! since we already checked for null above
             ),
           ),
         );
@@ -100,17 +117,13 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
   }
 
   Future<void> _toggleBookmark(ApplicationModel app) async {
-    // Get access token from AuthProvider
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final bookmarkProvider =
+        Provider.of<BookmarkProvider>(context, listen: false);
     final accessToken = authProvider.token;
 
-    final success = await _bookmarkService.toggleBookmark(app.id, accessToken);
+    final success = await bookmarkProvider.removeBookmark(app.id, accessToken);
     if (success) {
-      // Force refresh data layanan from API to sync bookmarks
-      final layananProvider =
-          Provider.of<LayananProvider>(context, listen: false);
-      await layananProvider.fetchAppList(accessToken: accessToken);
-
       // Reload the bookmarked layanan list
       await _loadBookmarkedLayanan();
       if (mounted) {
@@ -128,7 +141,6 @@ class _BookmarkedLayananScreenState extends State<BookmarkedLayananScreen> {
           const SnackBar(
             content: Text('Gagal menghapus bookmark'),
             backgroundColor: Colors.red,
-            duration: Duration(seconds: 2),
           ),
         );
       }

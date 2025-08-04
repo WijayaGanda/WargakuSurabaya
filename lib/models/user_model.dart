@@ -12,6 +12,7 @@ class UserModel {
   final Map<String, dynamic>? address;
   final String? status;
   final String role; // Tambahkan properti role
+  final int? roleId; // Tambahkan properti role ID
   final String?
       isKecKel; // Field untuk mengecek apakah user kecamatan/kelurahan
 
@@ -29,17 +30,24 @@ class UserModel {
     this.address,
     this.status,
     this.role = 'user', // Default role adalah 'user'
+    this.roleId, // Tambahan role ID
     this.isKecKel,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     String userRole = 'user'; // Default role
+    int? userRoleId; // Default role ID
 
     // Ambil role dari array roles jika ada
     if (json['role'] is List && (json['role'] as List).isNotEmpty) {
       final roleData = (json['role'] as List).first;
-      if (roleData is Map<String, dynamic> && roleData['name'] != null) {
-        userRole = roleData['name'].toString().toLowerCase();
+      if (roleData is Map<String, dynamic>) {
+        if (roleData['name'] != null) {
+          userRole = roleData['name'].toString().toLowerCase();
+        }
+        if (roleData['id'] != null) {
+          userRoleId = int.tryParse(roleData['id'].toString());
+        }
       }
     } else if (json['role'] is String) {
       userRole = json['role'].toString().toLowerCase();
@@ -67,6 +75,7 @@ class UserModel {
       address: json['address'] is Map<String, dynamic> ? json['address'] : null,
       status: (json['status'] ?? '').toString(),
       role: userRole, // Use processed role
+      roleId: userRoleId, // Use processed role ID
       isKecKel: json['is_kec_kel']?.toString(),
     );
   }
@@ -86,6 +95,7 @@ class UserModel {
       'address': address,
       'status': status,
       'role': role, // Tambahkan role ke JSON
+      'roleId': roleId, // Tambahkan role ID ke JSON
       'is_kec_kel': isKecKel,
     };
   }

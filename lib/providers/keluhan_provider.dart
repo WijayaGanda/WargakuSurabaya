@@ -110,9 +110,12 @@ class KeluhanProvider with ChangeNotifier {
 
       if (response.status) {
         _keluhanList = response.result;
-        // Sort by date (newest first)
-        _keluhanList
-            .sort((a, b) => b.tanggalKeluhan.compareTo(a.tanggalKeluhan));
+        // Sort by date (newest first) using proper date parsing
+        _keluhanList.sort((a, b) {
+          final dateA = _parseDateTime(a.tanggalKeluhan);
+          final dateB = _parseDateTime(b.tanggalKeluhan);
+          return dateB.compareTo(dateA); // newest first
+        });
 
         // Apply current filter after fetching new data
         _applyFilter();
@@ -430,9 +433,11 @@ class KeluhanProvider with ChangeNotifier {
         }
       }
 
-      // Nomor tiket filter
+      // Nomor tiket filter (search in both ID and name field)
       if (_nomorTiket.isNotEmpty) {
-        if (!keluhan.id.toString().contains(_nomorTiket)) {
+        final searchTicket = _nomorTiket.toLowerCase();
+        if (!keluhan.id.toString().contains(_nomorTiket) &&
+            !keluhan.name.toLowerCase().contains(searchTicket)) {
           return false;
         }
       }
@@ -516,6 +521,13 @@ class KeluhanProvider with ChangeNotifier {
 
       return true;
     }).toList();
+
+    // Sort filtered results by date (newest first)
+    _filteredKeluhanList.sort((a, b) {
+      final dateA = _parseDateTime(a.tanggalKeluhan);
+      final dateB = _parseDateTime(b.tanggalKeluhan);
+      return dateB.compareTo(dateA); // newest first
+    });
   }
 
   // Clear all filters
@@ -690,6 +702,7 @@ class KeluhanProvider with ChangeNotifier {
             keluhanStatus == 'sedang ditindaklanjuti' ||
             keluhanStatus == 'proses' ||
             keluhanStatus == 'dalam proses' ||
+            keluhanStatus == 'sudah ditindaklanjuti' ||
             keluhanStatus == 'diproses';
       }
 
@@ -714,6 +727,7 @@ class KeluhanProvider with ChangeNotifier {
         'sudah ditanggapi',
         'ditunda',
         'sedang ditindaklanjuti',
+        'sudah ditindaklanjuti',
         'proses',
         'dalam proses',
         'diproses',
