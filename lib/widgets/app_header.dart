@@ -133,11 +133,11 @@ class _AppHeaderState extends State<AppHeader> {
                                           .bookmarkedIds.isNotEmpty)
                                         Positioned(
                                           right: 0,
-                                          top: 0,
+                                          top: -3,
                                           child: Container(
                                             padding: const EdgeInsets.all(2),
                                             decoration: const BoxDecoration(
-                                              color: Colors.red,
+                                              color: Colors.green,
                                               shape: BoxShape.circle,
                                             ),
                                             constraints: const BoxConstraints(
@@ -154,7 +154,7 @@ class _AppHeaderState extends State<AppHeader> {
                                                       .toString(),
                                               style: const TextStyle(
                                                 color: Colors.white,
-                                                fontSize: 8,
+                                                fontSize: 10,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                               textAlign: TextAlign.center,

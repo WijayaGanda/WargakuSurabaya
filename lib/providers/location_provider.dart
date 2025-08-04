@@ -57,6 +57,49 @@ class LocationProvider with ChangeNotifier {
     }
   }
 
+  // Public method to reload wilayah strategis
+  Future<void> reloadWilayahStrategis() async {
+    await _loadWilayahStrategis();
+  }
+
+  // Force refresh wilayah strategis from API
+  Future<void> refreshWilayahStrategis() async {
+    try {
+      debugPrint('Force refreshing wilayah strategis...');
+      final apiService = ApiService();
+      final newData = await apiService.getWilayahStrategis();
+
+      // Update only if data is different
+      if (newData.length != _wilayahStrategis.length ||
+          !_areWilayahStrategisEqual(newData, _wilayahStrategis)) {
+        _wilayahStrategis = newData;
+        debugPrint(
+            'Wilayah strategis updated: ${_wilayahStrategis.length} items');
+        notifyListeners();
+      } else {
+        debugPrint('Wilayah strategis unchanged');
+      }
+    } catch (e) {
+      debugPrint('Error refreshing wilayah strategis: $e');
+    }
+  }
+
+  // Helper method to compare wilayah strategis lists
+  bool _areWilayahStrategisEqual(
+      List<WilayahStrategisModel> list1, List<WilayahStrategisModel> list2) {
+    if (list1.length != list2.length) return false;
+
+    for (int i = 0; i < list1.length; i++) {
+      if (list1[i].id != list2[i].id ||
+          list1[i].nama != list2[i].nama ||
+          list1[i].latitude != list2[i].latitude ||
+          list1[i].longitude != list2[i].longitude) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   // Initialize map controller
   void onMapCreated(GoogleMapController controller) {
     try {
@@ -115,12 +158,14 @@ class LocationProvider with ChangeNotifier {
       );
       _currentPosition = LatLng(position.latitude, position.longitude);
 
-      // Reset selected position when getting new current location
-      _selectedPosition = null;
-      _selectedAddress = null;
+      // Set selected position to current location untuk update textfield
+      _selectedPosition = _currentPosition;
 
       // Get address from coordinates
       await _getAddressFromCoordinates(_currentPosition!);
+
+      // Set selected address to current address untuk update textfield
+      _selectedAddress = _currentAddress;
 
       // Clear existing markers before adding new one
       _markers.clear();
@@ -369,6 +414,11 @@ class LocationProvider with ChangeNotifier {
       return;
     }
 
+    // Reload wilayah strategis to ensure fresh data
+    if (_wilayahStrategis.isEmpty) {
+      await reloadWilayahStrategis();
+    }
+
     // Cancel previous timer
     _debounceTimer?.cancel();
 
@@ -376,6 +426,15 @@ class LocationProvider with ChangeNotifier {
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
       _generateSearchSuggestions(query);
     });
+  }
+
+  // Public method to generate suggestions without changing location
+  void generateSuggestionsOnly(String query) {
+    _generateSearchSuggestions(query);
+    // Hanya notify jika tidak sedang loading location lain
+    if (!_isLoading) {
+      notifyListeners();
+    }
   }
 
   // Generate search suggestions
@@ -467,20 +526,14 @@ class LocationProvider with ChangeNotifier {
       return;
     }
 
-    // Cancel previous timer
-    _debounceTimer?.cancel();
-
-    // Start new timer for debounce
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
-      try {
-        _placePredictions = await PlacesService.getPlacePredictions(query);
-        notifyListeners();
-      } catch (e) {
-        debugPrint('Error fetching place predictions: $e');
-        _placePredictions.clear();
-        notifyListeners();
-      }
-    });
+    try {
+      _placePredictions = await PlacesService.getPlacePredictions(query);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error fetching place predictions: $e');
+      _placePredictions.clear();
+      notifyListeners();
+    }
   }
 
   // Search location by place ID
@@ -681,11 +734,28 @@ class LocationProvider with ChangeNotifier {
     }
   }
 
-  // Reset selection
+  // Reset selection and return to initial map state
   void resetSelection() {
     _selectedPosition = null;
     _selectedAddress = null;
     _markers.clear();
+
+    // Reset to initial state - no current location, back to default location
+    _currentPosition = null;
+    _currentAddress = null;
+
+    // Move camera back to default location (Surabaya City Center)
+    if (_mapController != null) {
+      _mapController!.animateCamera(
+        CameraUpdate.newCameraPosition(
+          const CameraPosition(
+            target: defaultLocation,
+            zoom: 12.0,
+          ),
+        ),
+      );
+    }
+
     notifyListeners();
   }
 

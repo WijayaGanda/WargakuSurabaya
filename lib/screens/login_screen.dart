@@ -11,6 +11,7 @@ import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
 import 'forgot_password_screen.dart';
 import 'main_screen.dart';
+import 'riwayat_pengaduan_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? prefilledEmail;
@@ -451,8 +452,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            // User role is OPD/Admin - navigate to main screen (not admin screen anymore)
-            debugPrint('🏃 Navigating to MainScreen (OPD role)');
+            // User role is OPD/Admin - navigate to riwayat pengaduan screen
+            debugPrint('🏃 Navigating to RiwayatPengaduanScreen (OPD role)');
 
             // Save account after successful login
             await _saveAccountAfterLogin(
@@ -465,7 +466,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (mounted) {
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const MainScreen(),
+                  builder: (context) => const RiwayatPengaduanScreen(),
                 ),
               );
             }
@@ -529,11 +530,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (mounted) {
             if (authProvider.isAdmin()) {
-              // User role is OPD/Admin - navigate to main screen (not admin screen anymore)
-              debugPrint('🏃 Navigating to MainScreen (biometric, OPD role)');
+              // User role is OPD/Admin - navigate to riwayat pengaduan screen
+              debugPrint(
+                  '🏃 Navigating to RiwayatPengaduanScreen (biometric, OPD role)');
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
-                  builder: (context) => const MainScreen(),
+                  builder: (context) => const RiwayatPengaduanScreen(),
                 ),
               );
             } else {

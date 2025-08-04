@@ -45,9 +45,9 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
     super.didUpdateWidget(oldWidget);
     // Sync state when parent updates
     if (widget.selectedImage != _currentSelectedImage) {
-      print('🔄 FloatingChatModal: Syncing selectedImage state');
-      print('   Old: ${_currentSelectedImage?.path}');
-      print('   New: ${widget.selectedImage?.path}');
+      debugPrint('🔄 FloatingChatModal: Syncing selectedImage state');
+      debugPrint('   Old: ${_currentSelectedImage?.path}');
+      debugPrint('   New: ${widget.selectedImage?.path}');
       setState(() {
         _currentSelectedImage = widget.selectedImage;
       });
@@ -255,7 +255,7 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                                   final messenger =
                                       ScaffoldMessenger.of(context);
                                   try {
-                                    print(
+                                    debugPrint(
                                         'FloatingChatModal: Starting image selection...');
                                     final XFile? image =
                                         await _imagePicker.pickImage(
@@ -268,16 +268,16 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                                     );
 
                                     if (image != null) {
-                                      print(
+                                      debugPrint(
                                           'FloatingChatModal: Image selected: ${image.path}');
                                       final file = File(image.path);
                                       final fileSize = await file.length();
-                                      print(
-                                          'FloatingChatModal: Image size: ${fileSize} bytes');
+                                      debugPrint(
+                                          'FloatingChatModal: Image size: $fileSize bytes');
 
                                       // Check file size (max 1MB)
                                       if (fileSize > 1024 * 1024) {
-                                        print(
+                                        debugPrint(
                                             'FloatingChatModal: Image too large, showing error');
                                         if (mounted) {
                                           messenger.showSnackBar(
@@ -291,10 +291,10 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                                         return;
                                       }
 
-                                      print(
+                                      debugPrint(
                                           'FloatingChatModal: Calling onImageSelected callback');
                                       setState(() {
-                                        print(
+                                        debugPrint(
                                             '🖼️ FloatingChatModal: Updating _currentSelectedImage to: ${file.path}');
                                         _currentSelectedImage = file;
                                       });
@@ -312,19 +312,21 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                                             widget.onImageSelected(null);
                                           },
                                           onView: () {
-                                            FullImageViewModal.show(
-                                              context: context,
-                                              imageFile: file,
-                                            );
+                                            if (mounted) {
+                                              FullImageViewModal.show(
+                                                context: context,
+                                                imageFile: file,
+                                              );
+                                            }
                                           },
                                         );
                                       }
                                     } else {
-                                      print(
+                                      debugPrint(
                                           'FloatingChatModal: No image selected');
                                     }
                                   } catch (e) {
-                                    print(
+                                    debugPrint(
                                         'FloatingChatModal: Error selecting image: $e');
                                     if (mounted) {
                                       messenger.showSnackBar(

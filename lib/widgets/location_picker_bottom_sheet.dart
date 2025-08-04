@@ -24,16 +24,46 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
   final FocusNode _searchFocusNode = FocusNode();
   bool _showSuggestions = false;
   Timer? _debounceTimer;
+  LocationProvider? _locationProvider;
+  bool _isUserTyping = false; // Flag to prevent listener interference
 
   @override
   void initState() {
     super.initState();
     // Don't automatically get current location to prevent errors
     // User can manually tap the location button if needed
+
+    // Refresh wilayah strategis data when picker is opened
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _locationProvider = context.read<LocationProvider>();
+      _locationProvider!.refreshWilayahStrategis();
+      _locationProvider!.addListener(_onLocationProviderChanged);
+    });
+  }
+
+  void _onLocationProviderChanged() {
+    if (_locationProvider != null && !_isUserTyping) {
+      // Update suggestions visibility
+      setState(() {
+        _showSuggestions = _searchController.text.isNotEmpty &&
+            (_locationProvider!.placePredictions.isNotEmpty ||
+                _locationProvider!.searchSuggestions.isNotEmpty);
+      });
+
+      // HANYA update textfield untuk lokasi terpilih dan jika user tidak sedang mengetik
+      if (!_searchFocusNode.hasFocus &&
+          _locationProvider!.selectedPosition != null &&
+          _locationProvider!.selectedAddress != null) {
+        if (_searchController.text != _locationProvider!.selectedAddress!) {
+          _searchController.text = _locationProvider!.selectedAddress!;
+        }
+      }
+    }
   }
 
   @override
   void dispose() {
+    _locationProvider?.removeListener(_onLocationProviderChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     _debounceTimer?.cancel();
@@ -130,24 +160,38 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                         suffixIcon: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (_searchController.text.isNotEmpty)
-                              IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  context
-                                      .read<LocationProvider>()
-                                      .clearSearchSuggestions();
-                                  // Reset lokasi yang dipilih dan alamat
-                                  context
-                                      .read<LocationProvider>()
-                                      .resetSelection();
-                                  setState(() {
-                                    _showSuggestions = false;
-                                  });
-                                },
-                                icon: const Icon(Icons.clear,
-                                    color: AppTheme.grey),
-                              ),
+                            Consumer<LocationProvider>(
+                              builder: (context, locationProvider, child) {
+                                final hasText =
+                                    _searchController.text.isNotEmpty;
+                                final hasSelection =
+                                    locationProvider.selectedPosition != null;
+
+                                // Show clear button if there's text OR if there's a selection
+                                if (hasText || hasSelection) {
+                                  return IconButton(
+                                    onPressed: () {
+                                      // Clear search suggestions dan reset lokasi dulu
+                                      context
+                                          .read<LocationProvider>()
+                                          .clearSearchSuggestions();
+                                      context
+                                          .read<LocationProvider>()
+                                          .resetSelection();
+
+                                      // Kemudian clear textfield dan hide suggestions
+                                      setState(() {
+                                        _searchController.clear();
+                                        _showSuggestions = false;
+                                      });
+                                    },
+                                    icon: const Icon(Icons.clear,
+                                        color: AppTheme.grey),
+                                  );
+                                }
+                                return const SizedBox.shrink();
+                              },
+                            ),
                             IconButton(
                               onPressed: () {
                                 if (_searchController.text.isNotEmpty) {
@@ -178,6 +222,10 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                             horizontal: 16, vertical: 12),
                       ),
                       onChanged: (value) {
+                        // Set flag bahwa user sedang mengetik
+                        _isUserTyping = true;
+
+                        // Show/hide suggestions immediately
                         setState(() {
                           _showSuggestions = value.isNotEmpty;
                         });
@@ -186,23 +234,26 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                         _debounceTimer?.cancel();
 
                         if (value.isNotEmpty) {
-                          // Set new timer with 500ms delay
+                          // Set new timer with 500ms delay untuk API calls
                           _debounceTimer =
                               Timer(const Duration(milliseconds: 500), () {
-                            // Use Places API for predictions
+                            // Get place predictions from Google API
                             context
                                 .read<LocationProvider>()
                                 .getPlacePredictions(value);
-                            // Also search in wilayah strategis
+                            // Generate wilayah strategis suggestions
                             context
                                 .read<LocationProvider>()
-                                .searchLocation(value);
+                                .generateSuggestionsOnly(value);
+                            // Reset flag setelah selesai
+                            _isUserTyping = false;
                           });
                         } else {
-                          // Clear suggestions when search is empty
+                          // Clear suggestions when empty
                           context
                               .read<LocationProvider>()
                               .clearSearchSuggestions();
+                          _isUserTyping = false;
                         }
                       },
                       onTap: () {

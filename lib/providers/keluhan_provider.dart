@@ -384,9 +384,15 @@ class KeluhanProvider with ChangeNotifier {
     }
   }
 
-  // Check if keluhan can be deleted (status BELUM DITANGGAPI)
-  bool canDeleteKeluhan(String status) {
-    return status.toUpperCase() == 'BELUM DITANGGAPI';
+  // Check if keluhan can be deleted (status BELUM DITANGGAPI and user is the owner)
+  bool canDeleteKeluhan(String status, int keluhanUserId, int? userUidMedcen) {
+    // Status harus BELUM DITANGGAPI
+    bool statusAllowed = status.toUpperCase() == 'BELUM DITANGGAPI';
+
+    // uid_medcen dari user yang login harus sama dengan user_id dari keluhan
+    bool isOwner = userUidMedcen != null && userUidMedcen == keluhanUserId;
+
+    return statusAllowed && isOwner;
   }
 
   // Check if keluhan can be completed (status SUDAH DITINDAKLANJUTI)

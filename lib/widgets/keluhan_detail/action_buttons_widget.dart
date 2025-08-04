@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/keluhan_model.dart';
@@ -25,8 +24,9 @@ class ActionButtonsWidget extends StatelessWidget {
       builder: (context, authProvider, child) {
         return Column(
           children: [
-            // Delete button (only show if status is BELUM DITANGGAPI)
-            if (keluhanProvider.canDeleteKeluhan(keluhan.status)) ...[
+            // Delete button (only show if status is BELUM DITANGGAPI and user is owner)
+            if (keluhanProvider.canDeleteKeluhan(
+                keluhan.status, keluhan.userId, authProvider.uidMedcen)) ...[
               const SizedBox(height: 3),
               _buildDeleteButton(),
             ],

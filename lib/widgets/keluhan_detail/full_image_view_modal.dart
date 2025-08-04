@@ -39,7 +39,7 @@ class FullImageViewModal extends StatelessWidget {
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
                       color: Colors.grey[800],
-                      child: Column(
+                      child: const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
@@ -47,8 +47,8 @@ class FullImageViewModal extends StatelessWidget {
                             color: Colors.white,
                             size: 64,
                           ),
-                          const SizedBox(height: 16),
-                          const Text(
+                          SizedBox(height: 16),
+                          Text(
                             'Gagal memuat gambar',
                             style: TextStyle(
                               color: Colors.white,

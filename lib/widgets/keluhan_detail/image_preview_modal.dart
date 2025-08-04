@@ -63,7 +63,7 @@ class ImagePreviewModal extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.image,
                     color: AppTheme.primaryRed,
                     size: 24,
@@ -193,7 +193,7 @@ class ImagePreviewModal extends StatelessWidget {
                       label: const Text('Lihat'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: BorderSide(color: AppTheme.primaryRed),
+                        side: const BorderSide(color: AppTheme.primaryRed),
                         foregroundColor: AppTheme.primaryRed,
                       ),
                     ),

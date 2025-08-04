@@ -112,7 +112,7 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
                       // Tab Bar
                       Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 20),
+                        margin: const EdgeInsets.symmetric(horizontal: 15),
                         decoration: BoxDecoration(
                           color: AppTheme.lightGrey.withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(16),

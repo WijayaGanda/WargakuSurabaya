@@ -369,7 +369,7 @@ class _ChatInputWidgetState extends State<ChatInputWidget> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.check_circle,
                       size: 16,
                       color: Colors.green,

@@ -671,8 +671,9 @@ class _LayananScreenState extends State<LayananScreen> {
                                       },
                                       loadingBuilder:
                                           (context, child, loadingProgress) {
-                                        if (loadingProgress == null)
+                                        if (loadingProgress == null) {
                                           return child;
+                                        }
                                         return const SizedBox(
                                           width: 20,
                                           height: 20,
