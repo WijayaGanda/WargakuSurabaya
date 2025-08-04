@@ -44,6 +44,19 @@ class _MainScreenState extends State<MainScreen> {
       debugPrint('🔄 User: ${authProvider.user?.username}');
       debugPrint('🔄 Has Token: ${authProvider.token != null}');
 
+      // Set default page based on user role
+      if (authProvider.isLoggedIn && authProvider.isAdmin()) {
+        // OPD user - default to pengaduan (riwayat pengaduan)
+        setState(() {
+          currentPage = 'pengaduan';
+        });
+      } else {
+        // Regular user or not logged in - default to layanan
+        setState(() {
+          currentPage = 'layanan';
+        });
+      }
+
       _checkAuthStatus();
     });
   }
@@ -254,29 +267,53 @@ class _MainScreenState extends State<MainScreen> {
               child: SafeArea(
                 child: PandaBar(
                   buttonData: authProvider.isLoggedIn
-                      ? [
-                          // Jika sudah login, tampilkan semua tab
-                          PandaBarButtonData(
-                            id: 'layanan',
-                            icon: Icons.apps_rounded,
-                            title: 'Layanan',
-                          ),
-                          PandaBarButtonData(
-                            id: 'pengaduan',
-                            icon: Icons.report_problem_rounded,
-                            title: 'Pengaduan',
-                          ),
-                          PandaBarButtonData(
-                            id: 'agenda',
-                            icon: Icons.event_note_rounded,
-                            title: 'Agenda',
-                          ),
-                          PandaBarButtonData(
-                            id: 'profil',
-                            icon: Icons.person_rounded,
-                            title: 'Profil',
-                          ),
-                        ]
+                      ? authProvider.isAdmin()
+                          ? [
+                              // Jika login sebagai OPD, hanya tampilkan Pengaduan dan Profil
+                              PandaBarButtonData(
+                                id: 'pengaduan',
+                                icon: Icons.report_problem_rounded,
+                                title: 'Pengaduan',
+                              ),
+                              PandaBarButtonData(
+                                id: '',
+                                icon: Icons.circle_rounded,
+                                title: '',
+                              ),
+                              PandaBarButtonData(
+                                id: '',
+                                icon: Icons.circle_rounded,
+                                title: '',
+                              ),
+                              PandaBarButtonData(
+                                id: 'profil',
+                                icon: Icons.person_rounded,
+                                title: 'Profil',
+                              ),
+                            ]
+                          : [
+                              // Jika login sebagai user biasa, tampilkan semua tab
+                              PandaBarButtonData(
+                                id: 'layanan',
+                                icon: Icons.apps_rounded,
+                                title: 'Layanan',
+                              ),
+                              PandaBarButtonData(
+                                id: 'pengaduan',
+                                icon: Icons.report_problem_rounded,
+                                title: 'Pengaduan',
+                              ),
+                              PandaBarButtonData(
+                                id: 'agenda',
+                                icon: Icons.event_note_rounded,
+                                title: 'Agenda',
+                              ),
+                              PandaBarButtonData(
+                                id: 'profil',
+                                icon: Icons.person_rounded,
+                                title: 'Profil',
+                              ),
+                            ]
                       : [
                           // Jika belum login, hanya tampilkan Layanan dan Agenda
                           PandaBarButtonData(
