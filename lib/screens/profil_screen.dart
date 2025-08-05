@@ -29,7 +29,8 @@ class ProfilScreen extends StatelessWidget {
                   return AppHeader(
                     title: 'Profil Saya',
                     subtitle: 'Kelola informasi pribadi Anda',
-                    showBookmark: true,
+                    showBookmark: !authProvider
+                        .isAdmin(), // Sembunyikan bookmark untuk OPD
                     isLoggedIn: authProvider.isLoggedIn,
                   );
                 },

@@ -161,8 +161,21 @@ class _LayananScreenState extends State<LayananScreen> {
     // Tambahkan ke recent applications
     _addToRecent(app);
 
-    final url = app.homeUrl;
-    if (url == null || url.isEmpty) {
+    final authProvider = context.read<AuthProvider>();
+
+    // Tentukan URL yang akan digunakan berdasarkan status login
+    String? urlToUse;
+    if (authProvider.isLoggedIn &&
+        app.authUrl != null &&
+        app.authUrl!.isNotEmpty) {
+      // Jika user sudah login dan authUrl tersedia, gunakan authUrl
+      urlToUse = app.authUrl;
+    } else {
+      // Jika user belum login atau authUrl tidak tersedia, gunakan homeUrl
+      urlToUse = app.homeUrl;
+    }
+
+    if (urlToUse == null || urlToUse.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('URL untuk ${app.nama} belum tersedia'),
@@ -171,6 +184,9 @@ class _LayananScreenState extends State<LayananScreen> {
       );
       return;
     }
+
+    // Setelah validasi, kita tahu url tidak null
+    final String url = urlToUse;
 
     Uri uri;
     try {

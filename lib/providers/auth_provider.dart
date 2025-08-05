@@ -115,6 +115,9 @@ class AuthProvider with ChangeNotifier {
     try {
       debugPrint('🔍 === AUTH INITIALIZATION START ===');
 
+      // Clean up any duplicate remembered accounts first
+      await SavedAccountsService.cleanupRememberedAccounts();
+
       // Cek persistent login state
       _isLoggedIn = await StorageService.isAuthenticated();
       debugPrint('🔍 isAuthenticated from storage: $_isLoggedIn');

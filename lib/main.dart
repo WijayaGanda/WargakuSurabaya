@@ -50,7 +50,15 @@ class MyApp extends StatelessWidget {
         theme: AppTheme.lightTheme,
         debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
-        home: const SplashScreenWrapper(),
+        initialRoute: '/splash',
+        routes: {
+          '/splash': (context) => const SplashScreenWrapper(),
+          '/': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments
+                as Map<String, dynamic>?;
+            return MainScreen(initialPage: args?['initialPage']);
+          },
+        },
       ),
     );
   }
@@ -181,9 +189,7 @@ class _AppInitializerState extends State<AppInitializer> {
     if (!mounted) return;
 
     debugPrint('🏃‍♀️ Executing navigation to MainScreen...');
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed('/');
   }
 
   @override

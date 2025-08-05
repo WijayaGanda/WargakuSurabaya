@@ -11,7 +11,6 @@ import 'update_profile_screen.dart';
 import 'email_verification_screen.dart';
 import 'forgot_password_screen.dart';
 import 'main_screen.dart';
-import 'riwayat_pengaduan_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? prefilledEmail;
@@ -452,8 +451,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (mounted) {
           if (authProvider.isAdmin()) {
-            // User role is OPD/Admin - navigate to riwayat pengaduan screen
-            debugPrint('🏃 Navigating to RiwayatPengaduanScreen (OPD role)');
+            // User role is OPD/Admin - navigate to MainScreen dengan profil
+            debugPrint('🏃 Navigating to MainScreen with profil (OPD role)');
 
             // Save account after successful login
             await _saveAccountAfterLogin(
@@ -464,10 +463,10 @@ class _LoginScreenState extends State<LoginScreen> {
             );
 
             if (mounted) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => const RiwayatPengaduanScreen(),
-                ),
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/',
+                (route) => false,
+                arguments: {'initialPage': 'profil'},
               );
             }
           } else {
@@ -530,13 +529,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (mounted) {
             if (authProvider.isAdmin()) {
-              // User role is OPD/Admin - navigate to riwayat pengaduan screen
+              // User role is OPD/Admin - navigate to MainScreen dengan profil
               debugPrint(
-                  '🏃 Navigating to RiwayatPengaduanScreen (biometric, OPD role)');
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => const RiwayatPengaduanScreen(),
-                ),
+                  '🏃 Navigating to MainScreen with profil (biometric, OPD role)');
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/',
+                (route) => false,
+                arguments: {'initialPage': 'profil'},
               );
             } else {
               // User role is regular user - return to main screen

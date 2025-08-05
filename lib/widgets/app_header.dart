@@ -4,6 +4,7 @@ import '../utils/app_theme.dart';
 import '../screens/bookmarked_layanan_screen.dart';
 import '../screens/login_screen.dart';
 import '../providers/bookmark_provider.dart';
+import '../providers/auth_provider.dart';
 
 class AppHeader extends StatefulWidget {
   final String title;
@@ -110,63 +111,75 @@ class _AppHeaderState extends State<AppHeader> {
               ),
               Row(
                 children: [
-                  // Bookmark Button (jika sudah login) atau Login Button (jika belum login)
+                  // Bookmark Button (jika sudah login dan bukan OPD) atau Login Button (jika belum login)
                   if (widget.showBookmark) ...[
                     widget.isLoggedIn == true
-                        ? Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: IconButton(
-                              onPressed: _navigateToBookmarks,
-                              icon: Consumer<BookmarkProvider>(
-                                builder: (context, bookmarkProvider, child) {
-                                  return Stack(
-                                    children: [
-                                      const Icon(
-                                        Icons.bookmark_outline,
-                                        color: AppTheme.white,
-                                        size: 24,
-                                      ),
-                                      if (bookmarkProvider
-                                          .bookmarkedIds.isNotEmpty)
-                                        Positioned(
-                                          right: 0,
-                                          top: -3,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(2),
-                                            decoration: const BoxDecoration(
-                                              color: Colors.green,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            constraints: const BoxConstraints(
-                                              minWidth: 12,
-                                              minHeight: 12,
-                                            ),
-                                            child: Text(
-                                              bookmarkProvider.bookmarkedIds
-                                                          .length >
-                                                      9
-                                                  ? '9+'
-                                                  : bookmarkProvider
-                                                      .bookmarkedIds.length
-                                                      .toString(),
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                              textAlign: TextAlign.center,
-                                            ),
+                        ? Consumer<AuthProvider>(
+                            builder: (context, authProvider, child) {
+                              // Jika user adalah OPD/admin, jangan tampilkan bookmark
+                              if (authProvider.isAdmin()) {
+                                return const SizedBox.shrink();
+                              }
+
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: IconButton(
+                                  onPressed: _navigateToBookmarks,
+                                  icon: Consumer<BookmarkProvider>(
+                                    builder:
+                                        (context, bookmarkProvider, child) {
+                                      return Stack(
+                                        children: [
+                                          const Icon(
+                                            Icons.bookmark_outline,
+                                            color: AppTheme.white,
+                                            size: 24,
                                           ),
-                                        ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              tooltip: 'Layanan Tersimpan',
-                            ),
+                                          if (bookmarkProvider
+                                              .bookmarkedIds.isNotEmpty)
+                                            Positioned(
+                                              right: 0,
+                                              top: -3,
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.all(2),
+                                                decoration: const BoxDecoration(
+                                                  color: Colors.green,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                constraints:
+                                                    const BoxConstraints(
+                                                  minWidth: 12,
+                                                  minHeight: 12,
+                                                ),
+                                                child: Text(
+                                                  bookmarkProvider.bookmarkedIds
+                                                              .length >
+                                                          9
+                                                      ? '9+'
+                                                      : bookmarkProvider
+                                                          .bookmarkedIds.length
+                                                          .toString(),
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                  textAlign: TextAlign.center,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                  tooltip: 'Layanan Tersimpan',
+                                ),
+                              );
+                            },
                           )
                         : GestureDetector(
                             onTap: _navigateToLogin,

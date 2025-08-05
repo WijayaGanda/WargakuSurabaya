@@ -158,6 +158,41 @@ class SavedAccountsService {
     }
   }
 
+  /// Clean up duplicates and ensure only one remembered account exists
+  /// Call this on app startup to fix any storage inconsistencies
+  static Future<void> cleanupRememberedAccounts() async {
+    try {
+      debugPrint('🧹 Starting cleanup of remembered accounts...');
+
+      // Get current remembered account
+      final rememberedAccount = await getRememberedAccount();
+
+      // Get all saved accounts
+      final savedAccounts = await getSavedAccounts();
+
+      // Remove any duplicates from saved accounts list that match remembered account
+      if (rememberedAccount != null) {
+        savedAccounts.removeWhere((account) =>
+            account.username == rememberedAccount.username &&
+            account.isRemembered);
+
+        // Save cleaned up list
+        final prefs = await SharedPreferences.getInstance();
+        final accountsJson = savedAccounts
+            .map((account) => json.encode(account.toJson()))
+            .toList();
+        await prefs.setStringList(_savedAccountsKey, accountsJson);
+
+        debugPrint(
+            '🧹 Removed ${savedAccounts.length} duplicate remembered accounts from saved list');
+      }
+
+      debugPrint('🧹 Cleanup completed');
+    } catch (e) {
+      debugPrint('❌ Error during cleanup: $e');
+    }
+  }
+
   /// Remove a specific account
   static Future<bool> removeAccount(String username) async {
     try {

@@ -85,7 +85,21 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                     title: 'Riwayat Pengaduan',
                     subtitle: 'Pantau status dan histori pengaduan Anda',
                     leadingIcon: Icons.arrow_back,
-                    onLeadingPressed: () => Navigator.of(context).pop(),
+                    onLeadingPressed: () {
+                      // Special handling untuk OPD user - navigate ke profil via MainScreen
+                      if (authProvider.isLoggedIn && authProvider.isAdmin()) {
+                        debugPrint(
+                            '🔙 OPD user clicking back - navigating to profil');
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          '/',
+                          (route) => false,
+                          arguments: {'initialPage': 'profil'},
+                        );
+                      } else {
+                        debugPrint('🔙 Regular user clicking back - doing pop');
+                        Navigator.of(context).pop();
+                      }
+                    },
                     showBookmark: false,
                     isLoggedIn: authProvider.isLoggedIn,
                   );
