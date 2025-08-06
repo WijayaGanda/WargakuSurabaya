@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:pandabar/pandabar.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/connectivity_service.dart';
@@ -261,125 +262,84 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   // Helper methods untuk bottom navigation
-  List<BottomNavigationBarItem> _getBottomNavItems(AuthProvider authProvider) {
+  List<PandaBarButtonData> _getPandaBarItems(AuthProvider authProvider) {
     if (!authProvider.isLoggedIn) {
-      // Belum login: Layanan, Empty, FAB placeholder, Empty, Agenda
+      // Belum login: Layanan, FAB, Agenda
       return [
-        // const BottomNavigationBarItem(
-        //   icon: SizedBox.shrink(),
-        //   label: '',
-        // ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.apps_rounded),
-          label: 'Layanan',
+        PandaBarButtonData(
+          id: 'layanan',
+          icon: Icons.apps_rounded,
+          title: 'Layanan',
         ),
-        const BottomNavigationBarItem(
-          icon: SizedBox.shrink(), // Placeholder untuk FAB
-          label: '',
+        PandaBarButtonData(
+          id: '',
+          icon: Icons.circle_sharp,
+          title: '',
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.event_note_rounded),
-          label: 'Agenda',
+        PandaBarButtonData(
+          id: '',
+          icon: Icons.circle_sharp,
+          title: '',
         ),
-        // const BottomNavigationBarItem(
-        //   icon: SizedBox.shrink(),
-        //   label: '',
-        // ),
+        PandaBarButtonData(
+          id: 'agenda',
+          icon: Icons.event_note_rounded,
+          title: 'Agenda',
+        ),
       ];
     } else if (authProvider.isAdmin()) {
-      // OPD user: Pengaduan, Empty, FAB placeholder, Empty, Profil
+      // OPD user: Pengaduan, FAB, Profil
       return [
-        // const BottomNavigationBarItem(
-        //   icon: SizedBox.shrink(),
-        //   label: '',
-        // ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.report_problem_rounded),
-          label: 'Pengaduan',
+        PandaBarButtonData(
+          id: 'pengaduan',
+          icon: Icons.report_problem_rounded,
+          title: 'Pengaduan',
         ),
-        const BottomNavigationBarItem(
-          icon: SizedBox.shrink(), // Placeholder untuk FAB
-          label: '',
+        PandaBarButtonData(
+          id: '',
+          icon: Icons.circle_sharp,
+          title: '',
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.person_rounded),
-          label: 'Profil',
+        PandaBarButtonData(
+          id: '',
+          icon: Icons.circle_sharp,
+          title: '',
         ),
-        // const BottomNavigationBarItem(
-        //   icon: SizedBox.shrink(),
-        //   label: '',
-        // ),
+        PandaBarButtonData(
+          id: 'profil',
+          icon: Icons.person_rounded,
+          title: 'Profil',
+        ),
       ];
     } else {
-      // User biasa: Layanan, Pengaduan, FAB placeholder, Agenda, Profil
+      // User biasa: Layanan, Pengaduan, FAB, Agenda, Profil
       return [
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.apps_rounded),
-          label: 'Layanan',
+        PandaBarButtonData(
+          id: 'layanan',
+          icon: Icons.apps_rounded,
+          title: 'Layanan',
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.report_problem_rounded),
-          label: 'Pengaduan',
+        PandaBarButtonData(
+          id: 'pengaduan',
+          icon: Icons.report_problem_rounded,
+          title: 'Pengaduan',
         ),
-        const BottomNavigationBarItem(
-          icon: SizedBox.shrink(), // Placeholder untuk FAB
-          label: '',
+        PandaBarButtonData(
+          id: 'agenda',
+          icon: Icons.event_note_rounded,
+          title: 'Agenda',
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.event_note_rounded),
-          label: 'Agenda',
-        ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.person_rounded),
-          label: 'Profil',
+        PandaBarButtonData(
+          id: 'profil',
+          icon: Icons.person_rounded,
+          title: 'Profil',
         ),
       ];
     }
   }
 
-  List<String> _getPageIds(AuthProvider authProvider) {
-    if (!authProvider.isLoggedIn) {
-      return [
-        'layanan',
-        // '',
-        '',
-        // '',
-        'agenda'
-      ]; // Empty strings untuk placeholder
-    } else if (authProvider.isAdmin()) {
-      return [
-        'pengaduan',
-        // '',
-        '',
-        // '',
-        'profil'
-      ]; // Empty strings untuk placeholder
-    } else {
-      return [
-        'layanan',
-        'pengaduan',
-        '',
-        'agenda',
-        'profil'
-      ]; // Empty string untuk FAB placeholder
-    }
-  }
-
-  int _getCurrentIndex(AuthProvider authProvider) {
-    final pageIds = _getPageIds(authProvider);
-    final index = pageIds.indexOf(currentPage);
-    return index >= 0 ? index : 0;
-  }
-
-  void _onBottomNavTap(int index, AuthProvider authProvider) {
-    final pageIds = _getPageIds(authProvider);
-    if (index >= 0 && index < pageIds.length) {
-      final pageId = pageIds[index];
-      // Skip jika ini adalah placeholder untuk FAB (empty string)
-      if (pageId.isNotEmpty) {
-        _onPageChanged(pageId);
-      }
-    }
+  void _onPandaBarTap(String id) {
+    _onPageChanged(id);
   }
 
   @override
@@ -418,45 +378,30 @@ class _MainScreenState extends State<MainScreen> {
           },
           child: Scaffold(
             extendBody: true, // Penting untuk FAB di tengah
-            bottomNavigationBar: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 15,
-                    offset: const Offset(0, -3),
-                  ),
-                ],
-              ),
-              child: ClipPath(
-                child: SafeArea(
-                  child: Container(
-                    height: 70,
-                    color: Colors.white,
-                    child: SafeArea(
-                      child: BottomNavigationBar(
-                        type: BottomNavigationBarType.fixed,
-                        currentIndex: _getCurrentIndex(authProvider),
-                        onTap: (index) => _onBottomNavTap(index, authProvider),
-                        items: _getBottomNavItems(authProvider),
-                        backgroundColor: Colors.transparent,
-                        selectedItemColor: AppTheme.primaryRed,
-                        unselectedItemColor: AppTheme.grey,
-                        selectedLabelStyle: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                        unselectedLabelStyle: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                        ),
-                        iconSize: 24,
-                        elevation: 0,
-                        showUnselectedLabels: true,
-                      ),
+            bottomNavigationBar: SafeArea(
+              child: Container(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 15,
+                      offset: const Offset(0, -3),
                     ),
+                  ],
+                ),
+                child: PandaBar(
+                  buttonData: _getPandaBarItems(authProvider),
+                  onChange: (id) => _onPandaBarTap(id),
+                  buttonSelectedColor: AppTheme.primaryRed,
+                  backgroundColor: Colors.white,
+                  buttonColor: AppTheme.grey,
+                  fabColors: const [AppTheme.primaryRed, AppTheme.primaryPink],
+                  fabIcon: const Icon(
+                    Icons.phone,
+                    color: Colors.white,
+                    size: 28,
                   ),
+                  onFabButtonPressed: _onFabPressed,
                 ),
               ),
             ),
@@ -505,50 +450,6 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                   ),
               ],
-            ),
-            floatingActionButtonLocation:
-                FloatingActionButtonLocation.centerDocked,
-            floatingActionButtonAnimator: FloatingActionButtonAnimator.scaling,
-            // FAB dengan bentuk diamond (diputar 45 derajat)
-            floatingActionButton: Transform.rotate(
-              angle: 0.785398, // 45 derajat dalam radian (π/4)
-              child: Container(
-                width: 55,
-                height: 55,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.primaryRed, AppTheme.primaryPink],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(15), // Rounded square
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryRed.withValues(alpha: 0.4),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(15),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(15),
-                    onTap: _onFabPressed,
-                    child: Transform.rotate(
-                      angle: -0.785398, // Putar balik icon agar tetap lurus
-                      child: const Center(
-                        child: Icon(
-                          Icons.phone,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ),
           ),
         ));

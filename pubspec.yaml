@@ -27,6 +27,7 @@ dependencies:
     url_launcher: ^6.3.2
     webview_flutter: ^4.13.0
     google_places_flutter: ^2.0.9
+    pandabar: ^0.1.2
 
 dev_dependencies:
     flutter_lints: ^3.0.0
