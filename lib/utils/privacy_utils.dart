@@ -26,8 +26,9 @@ class PrivacyUtils {
 
     final cleanNIK =
         nik.replaceAll(RegExp(r'\D'), ''); // Hapus karakter non-digit
-    if (cleanNIK.length < 4)
+    if (cleanNIK.length < 4) {
       return nik; // Jika kurang dari 4 digit, tampilkan apa adanya
+    }
 
     final visible = cleanNIK.substring(0, 4);
     final hidden = '*' * (cleanNIK.length - 4);
@@ -42,8 +43,9 @@ class PrivacyUtils {
 
     final cleanPhone =
         phone.replaceAll(RegExp(r'\D'), ''); // Hapus karakter non-digit
-    if (cleanPhone.length < 4)
+    if (cleanPhone.length < 4) {
       return phone; // Jika kurang dari 4 digit, tampilkan apa adanya
+    }
 
     final visible = cleanPhone.substring(0, 4);
     final hidden = '*' * (cleanPhone.length - 4);
