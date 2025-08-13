@@ -7,8 +7,9 @@ class ApplicationModel {
   final String? authUrl; // Field auth_url untuk authenticated user
   final int kategoriId;
   final String? namaKategori;
-  final String visibility;
-  final int urutan;
+  final String? visibility;
+  final String? authUrlMobile;
+  final int? urutan;
   final Map<String, dynamic>? bookmark; // Field bookmark baru
 
   ApplicationModel({
@@ -21,6 +22,7 @@ class ApplicationModel {
     required this.kategoriId,
     this.namaKategori,
     required this.visibility,
+    required this.authUrlMobile,
     required this.urutan,
     this.bookmark, // Field bookmark baru
   });
@@ -41,6 +43,7 @@ class ApplicationModel {
       kategoriId: json['application_categories_id'] ?? 0,
       namaKategori: json['name_categories'],
       visibility: json['visibility'] ?? 'public',
+      authUrlMobile: json['auth_url_mobile'] ?? '',
       urutan: json['id'] ?? 0, // Fallback ke id
       bookmark: json['bookmark'], // Parse field bookmark dari API
     );
@@ -57,6 +60,7 @@ class ApplicationModel {
       'application_categories_id': kategoriId,
       'name_categories': namaKategori,
       'visibility': visibility,
+      'auth_url_mobile': authUrlMobile,
       'bookmark': bookmark,
     };
   }

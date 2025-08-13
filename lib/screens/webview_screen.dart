@@ -25,6 +25,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
   bool _hasError = false;
   String? _errorMessage;
   double _loadingProgress = 0;
+  bool _canGoBack = false;
+  bool _canGoForward = false;
 
   @override
   void initState() {
@@ -62,6 +64,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             setState(() {
               _isLoading = false;
             });
+            _updateNavigationButtons();
           },
           onWebResourceError: (WebResourceError error) {
             if (error.errorCode == -202) {
@@ -99,6 +102,19 @@ class _WebViewScreenState extends State<WebViewScreen> {
         _hasError = true;
         _errorMessage = 'Invalid URL format: $e';
       });
+    }
+  }
+
+  Future<void> _updateNavigationButtons() async {
+    try {
+      final canGoBack = await _controller.canGoBack();
+      final canGoForward = await _controller.canGoForward();
+      setState(() {
+        _canGoBack = canGoBack;
+        _canGoForward = canGoForward;
+      });
+    } catch (e) {
+      developer.log('Error updating navigation buttons: $e');
     }
   }
 
@@ -165,6 +181,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void _goBack() async {
     if (await _controller.canGoBack()) {
       _controller.goBack();
+      _updateNavigationButtons();
     } else {
       if (mounted) {
         Navigator.of(context).pop();
@@ -175,6 +192,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void _goForward() async {
     if (await _controller.canGoForward()) {
       _controller.goForward();
+      _updateNavigationButtons();
     }
   }
 
@@ -192,7 +210,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('URL disalin ke clipboard: $urlToShare'),
-            backgroundColor: AppTheme.primaryRed,
+            backgroundColor: Colors.green,
             duration: const Duration(seconds: 2),
             action: SnackBarAction(
               label: 'Tutup',
@@ -237,49 +255,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
           onPressed: _goBack,
           icon: const Icon(Icons.arrow_back),
         ),
-        actions: [
-          IconButton(
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              switch (value) {
-                case 'forward':
-                  _goForward();
-                  break;
-                case 'external':
-                  _launchExternalUrl(widget.url);
-                  break;
-                case 'share':
-                  _shareUrl();
-                  break;
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'forward',
-                child: Row(
-                  children: [
-                    Icon(Icons.arrow_forward, size: 20),
-                    SizedBox(width: 8),
-                    Text('Maju'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'external',
-                child: Row(
-                  children: [
-                    Icon(Icons.open_in_browser, size: 20),
-                    SizedBox(width: 8),
-                    Text('Buka di Browser'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -296,7 +271,89 @@ class _WebViewScreenState extends State<WebViewScreen> {
           Expanded(
             child: _hasError ? _buildErrorView() : _buildWebView(),
           ),
+
+          // Navigation Bar
+          _buildNavigationBar(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildNavigationBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppTheme.white,
+        border: Border(
+          top: BorderSide(
+            color: AppTheme.lightGrey,
+            width: 1,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              // Back Button
+              IconButton(
+                onPressed: _canGoBack ? _goBack : null,
+                icon: Icon(
+                  Icons.arrow_back_ios,
+                  color: _canGoBack ? AppTheme.primaryRed : AppTheme.lightGrey,
+                ),
+                tooltip: 'Kembali',
+                splashRadius: 24,
+              ),
+
+              // Forward Button
+              IconButton(
+                onPressed: _canGoForward ? _goForward : null,
+                icon: Icon(
+                  Icons.arrow_forward_ios,
+                  color:
+                      _canGoForward ? AppTheme.primaryRed : AppTheme.lightGrey,
+                ),
+                tooltip: 'Maju',
+                splashRadius: 24,
+              ),
+
+              // Reload Button
+              IconButton(
+                onPressed: _reload,
+                icon: const Icon(
+                  Icons.refresh,
+                  color: AppTheme.primaryRed,
+                ),
+                tooltip: 'Muat Ulang',
+                splashRadius: 24,
+              ),
+
+              // Share Button
+              IconButton(
+                onPressed: _shareUrl,
+                icon: const Icon(
+                  Icons.share,
+                  color: AppTheme.primaryRed,
+                ),
+                tooltip: 'Bagikan',
+                splashRadius: 24,
+              ),
+
+              // External Browser Button
+              IconButton(
+                onPressed: () => _launchExternalUrl(widget.url),
+                icon: const Icon(
+                  Icons.open_in_browser,
+                  color: AppTheme.primaryRed,
+                ),
+                tooltip: 'Buka di Browser',
+                splashRadius: 24,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

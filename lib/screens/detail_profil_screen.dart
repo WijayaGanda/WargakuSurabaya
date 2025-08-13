@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
+import '../utils/privacy_utils.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
@@ -186,7 +187,9 @@ class DetailProfilScreen extends StatelessWidget {
 
           // Name
           Text(
-            name.isNotEmpty ? name : 'Nama tidak tersedia',
+            name.isNotEmpty
+                ? PrivacyUtils.maskName(name)
+                : 'Nama tidak tersedia',
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -219,32 +222,6 @@ class DetailProfilScreen extends StatelessWidget {
   }
 
   Widget _buildProfileDetailsSection(dynamic user) {
-    // Helper function to format date
-    String formatDate(String? dateStr) {
-      if (dateStr == null || dateStr.isEmpty) return 'Tidak tersedia';
-      try {
-        final date = DateTime.parse(dateStr);
-        final months = [
-          '',
-          'Januari',
-          'Februari',
-          'Maret',
-          'April',
-          'Mei',
-          'Juni',
-          'Juli',
-          'Agustus',
-          'September',
-          'Oktober',
-          'November',
-          'Desember'
-        ];
-        return '${date.day} ${months[date.month]} ${date.year}';
-      } catch (e) {
-        return dateStr;
-      }
-    }
-
     return _buildSection(
       title: 'Informasi Pribadi',
       icon: Icons.person_outline,
@@ -252,22 +229,12 @@ class DetailProfilScreen extends StatelessWidget {
         _buildDetailItem(
           icon: Icons.person,
           label: 'Nama Lengkap',
-          value: user.nama ?? user.name ?? 'Tidak tersedia',
+          value: PrivacyUtils.maskName(user.nama ?? user.name),
         ),
         _buildDetailItem(
           icon: Icons.badge,
           label: 'NIK',
-          value: user.nik ?? 'Tidak tersedia',
-        ),
-        _buildDetailItem(
-          icon: Icons.wc,
-          label: 'Jenis Kelamin',
-          value: user.jenisKelamin ?? user.sex ?? 'Tidak tersedia',
-        ),
-        _buildDetailItem(
-          icon: Icons.cake,
-          label: 'Tanggal Lahir',
-          value: formatDate(user.dateOfBirth ?? user.date_of_birth),
+          value: PrivacyUtils.maskNIK(user.nik),
         ),
       ],
     );
@@ -281,15 +248,13 @@ class DetailProfilScreen extends StatelessWidget {
         _buildDetailItem(
           icon: Icons.email,
           label: 'Email',
-          value: user.email ?? 'Tidak tersedia',
+          value: PrivacyUtils.formatEmail(user.email),
         ),
         _buildDetailItem(
           icon: Icons.phone,
           label: 'Nomor Telepon',
-          value: user.nomorTelepon ??
-              user.noTelp ??
-              user.phone ??
-              'Tidak tersedia',
+          value: PrivacyUtils.maskPhone(
+              user.nomorTelepon ?? user.noTelp ?? user.phone),
         ),
       ],
     );
@@ -325,15 +290,6 @@ class DetailProfilScreen extends StatelessWidget {
 
     // Use new address structure first, fallback to legacy
     if (address != null) {
-      if (address['address'] != null &&
-          address['address'].toString().isNotEmpty) {
-        addressItems.add(_buildDetailItem(
-          icon: Icons.home,
-          label: 'Alamat',
-          value: address['address'].toString(),
-        ));
-      }
-
       if (address['kelurahan'] != null &&
           address['kelurahan'].toString().isNotEmpty) {
         addressItems.add(_buildDetailItem(
@@ -371,14 +327,6 @@ class DetailProfilScreen extends StatelessWidget {
       }
     } else {
       // Fallback to legacy address fields
-      if (user.alamat != null && user.alamat!.isNotEmpty) {
-        addressItems.add(_buildDetailItem(
-          icon: Icons.home,
-          label: 'Alamat',
-          value: user.alamat!,
-        ));
-      }
-
       if (user.kelurahan != null && user.kelurahan!.isNotEmpty) {
         addressItems.add(_buildDetailItem(
           icon: Icons.location_city,

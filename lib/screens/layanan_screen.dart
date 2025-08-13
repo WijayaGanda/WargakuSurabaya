@@ -158,30 +158,51 @@ class _LayananScreenState extends State<LayananScreen> {
   }
 
   void _openApplication(ApplicationModel app) async {
+    // Debug debugPrint untuk monitoring
+    debugPrint('=== DEBUG: Opening Application ===');
+    debugPrint('App ID: ${app.id}');
+    debugPrint('App Name: ${app.nama}');
+    debugPrint('Auth URL: ${app.authUrl}');
+    debugPrint('Home URL: ${app.homeUrl}');
+    debugPrint('Visibility: ${app.visibility}');
+    debugPrint('===================================');
+
     // Tambahkan ke recent applications
     _addToRecent(app);
 
     final authProvider = context.read<AuthProvider>();
+    debugPrint('User logged in: ${authProvider.isLoggedIn}');
 
-    // Tentukan URL yang akan digunakan berdasarkan status login
+    // URL yang akan digunakan berdasarkan status login
     String? urlToUse;
     if (authProvider.isLoggedIn &&
-        app.authUrl != null &&
-        app.authUrl!.isNotEmpty) {
-      // Jika user sudah login dan authUrl tersedia, gunakan authUrl
-      urlToUse = app.authUrl;
+        app.authUrlMobile != null &&
+        app.authUrlMobile!.isNotEmpty) {
+      // Jika user sudah login dan authUrl tersedia, gunakan authUrl dengan access token
+      String baseAuthUrl = app.authUrlMobile!;
+      String? accessToken = authProvider.token;
+
+      if (accessToken != null && accessToken.isNotEmpty) {
+        // Tambahkan access token sebagai parameter
+        String separator = baseAuthUrl.contains('?') ? '&' : '?';
+        urlToUse = '$baseAuthUrl${separator}access_token=$accessToken';
+
+        debugPrint('=== Adding Access Token to Auth URL ===');
+        debugPrint('Base Auth URL: $baseAuthUrl');
+        debugPrint('Access Token: ${accessToken.substring(0, 10)}...');
+        debugPrint('Final URL: $urlToUse');
+        debugPrint('======================================');
+      } else {
+        urlToUse = baseAuthUrl;
+        debugPrint('Using Auth URL without token: $urlToUse');
+      }
     } else {
       // Jika user belum login atau authUrl tidak tersedia, gunakan homeUrl
       urlToUse = app.homeUrl;
     }
 
     if (urlToUse == null || urlToUse.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('URL untuk ${app.nama} belum tersedia'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      urlToUse = app.authUrl;
       return;
     }
 

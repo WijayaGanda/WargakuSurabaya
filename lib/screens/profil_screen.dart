@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
+import '../utils/privacy_utils.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/logout_dialog.dart';
-import 'login_screen.dart';
 import 'detail_profil_screen.dart';
 import 'riwayat_pengaduan_screen.dart';
 import 'security_settings_screen.dart';
@@ -56,92 +56,16 @@ class ProfilScreen extends StatelessWidget {
 
                       if (!authProvider.isLoggedIn ||
                           authProvider.user == null) {
-                        return _buildGuestView(context);
+                        return const SizedBox.shrink();
                       }
 
                       return _buildUserProfile(context, authProvider);
-
-                      // return _buildUserProfile(context, authProvider;
                     },
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGuestView(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: const BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.person_outline,
-                size: 60,
-                color: AppTheme.white,
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Belum Login',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.darkGrey,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Silakan login untuk mengakses fitur profil dan layanan lainnya',
-              style: TextStyle(
-                fontSize: 16,
-                color: AppTheme.grey,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryRed,
-                  foregroundColor: AppTheme.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Menuju Halaman Login',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            _buildGuestMenuItems(context),
-          ],
         ),
       ),
     );
@@ -214,7 +138,9 @@ class ProfilScreen extends StatelessWidget {
 
           // Name
           Text(
-            name.isNotEmpty ? name : username,
+            name.isNotEmpty
+                ? PrivacyUtils.maskName(name)
+                : PrivacyUtils.maskName(username),
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -226,13 +152,13 @@ class ProfilScreen extends StatelessWidget {
 
           // User Details with Icons and Labels
           _buildUserDetailRow(
-              Icons.email, 'Email', email.isNotEmpty ? email : '-'),
+              Icons.email, 'Email', PrivacyUtils.formatEmail(email)),
           const SizedBox(height: 16),
           _buildUserDetailRow(
-              Icons.phone, 'No. Telepon', phone.isNotEmpty ? phone : '-'),
+              Icons.phone, 'No. Telepon', PrivacyUtils.maskPhone(phone)),
           const SizedBox(height: 16),
           _buildUserDetailRow(
-              Icons.credit_card, 'NIK', nik.isNotEmpty ? nik : '-'),
+              Icons.credit_card, 'NIK', PrivacyUtils.maskNIK(nik)),
         ],
       ),
     );
@@ -355,42 +281,6 @@ class ProfilScreen extends StatelessWidget {
   //     ),
   //   );
   // }
-
-  Widget _buildGuestMenuItems(BuildContext context) {
-    final guestMenuItems = [
-      {
-        'icon': Icons.info_outline,
-        'title': 'Tentang Aplikasi',
-        'subtitle': 'Informasi tentang WarGaku',
-        'onTap': () => _showAboutDialog(context),
-      },
-      {
-        'icon': Icons.help_outline,
-        'title': 'Bantuan',
-        'subtitle': 'Panduan penggunaan aplikasi',
-        'onTap': () => _showHelpDialog(context),
-      },
-      {
-        'icon': Icons.privacy_tip_outlined,
-        'title': 'Kebijakan Privasi',
-        'subtitle': 'Kebijakan dan ketentuan',
-        'onTap': () => _showPrivacyDialog(context),
-      },
-    ];
-
-    return Column(
-      children: [
-        for (final item in guestMenuItems)
-          _buildMenuItem(
-            icon: item['icon'] as IconData,
-            title: item['title'] as String,
-            subtitle: item['subtitle'] as String,
-            onTap: item['onTap'] as VoidCallback,
-            showArrow: true,
-          ),
-      ],
-    );
-  }
 
   Widget _buildMenuItems(BuildContext context, AuthProvider authProvider) {
     final menuItems = [

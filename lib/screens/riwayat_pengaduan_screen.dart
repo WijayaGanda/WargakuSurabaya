@@ -897,27 +897,62 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                           keluhan.userId, keluhan.instansiId);
 
                       if (!canAccessChat) {
-                        // Show disabled chat message for users without chat permission
+                        // Show disabled chat message for users without chat permission with refresh button
                         return Container(
                           padding: const EdgeInsets.all(16),
-                          margin: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.grey.shade300),
-                          ),
                           child: Row(
                             children: [
-                              Icon(Icons.info_outline,
-                                  color: Colors.grey.shade600),
-                              const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  'Anda hanya dapat melihat percakapan, tidak dapat mengirim pesan.',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                    fontSize: 14,
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border:
+                                        Border.all(color: Colors.grey.shade300),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.info_outline,
+                                          color: Colors.grey.shade600),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Anda hanya dapat melihat percakapan, tidak dapat mengirim pesan.',
+                                          style: TextStyle(
+                                            color: Colors.grey.shade600,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Tooltip(
+                                message: 'Refresh',
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.lightGrey
+                                        .withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border:
+                                        Border.all(color: AppTheme.lightGrey),
+                                  ),
+                                  child: IconButton(
+                                    onPressed: () =>
+                                        _loadTanggapanChat(keluhan.id),
+                                    icon: const Icon(
+                                      Icons.refresh,
+                                      size: 20,
+                                      color: AppTheme.primaryRed,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -928,18 +963,52 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
                       return Container(
                         padding: const EdgeInsets.all(16),
-                        child: ElevatedButton.icon(
-                          onPressed: () => _showFloatingChatModal(keluhan),
-                          icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                          label: const Text('Tulis Pesan'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryRed,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () =>
+                                    _showFloatingChatModal(keluhan),
+                                icon: const Icon(Icons.chat_bubble_outline,
+                                    size: 20),
+                                label: const Text('Tulis Pesan'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryRed,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(0, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Tooltip(
+                              message: 'Refresh',
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppTheme.lightGrey.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppTheme.lightGrey),
+                                ),
+                                child: IconButton(
+                                  onPressed: () =>
+                                      _loadTanggapanChat(keluhan.id),
+                                  icon: const Icon(
+                                    Icons.refresh,
+                                    size: 20,
+                                    color: AppTheme.primaryRed,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -1058,26 +1127,59 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
                       keluhan.userId, keluhan.instansiId);
 
                   if (!canAccessChat) {
-                    // Show disabled chat message for users without chat permission
+                    // Show disabled chat message for users without chat permission with refresh button
                     return Container(
                       padding: const EdgeInsets.all(16),
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
                       child: Row(
                         children: [
-                          Icon(Icons.info_outline, color: Colors.grey.shade600),
-                          const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              'Anda hanya dapat melihat percakapan, tidak dapat mengirim pesan.',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 14,
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.grey.shade300),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.info_outline,
+                                      color: Colors.grey.shade600),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Anda hanya dapat melihat percakapan, tidak dapat mengirim pesan.',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: 'Refresh',
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color:
+                                    AppTheme.lightGrey.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.lightGrey),
+                              ),
+                              child: IconButton(
+                                onPressed: () => _loadTanggapanChat(keluhan.id),
+                                icon: const Icon(
+                                  Icons.refresh,
+                                  size: 20,
+                                  color: AppTheme.primaryRed,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
                               ),
                             ),
                           ),
@@ -1088,18 +1190,49 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
 
                   return Container(
                     padding: const EdgeInsets.all(16),
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showFloatingChatModal(keluhan),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                      label: const Text('Tulis Pesan'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryRed,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => _showFloatingChatModal(keluhan),
+                            icon:
+                                const Icon(Icons.chat_bubble_outline, size: 20),
+                            label: const Text('Tulis Pesan'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryRed,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Refresh',
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.lightGrey.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.lightGrey),
+                            ),
+                            child: IconButton(
+                              onPressed: () => _loadTanggapanChat(keluhan.id),
+                              icon: const Icon(
+                                Icons.refresh,
+                                size: 20,
+                                color: AppTheme.primaryRed,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 },

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Izinkan cleartext traffic untuk semua domain (untuk development) -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system"/>
+            <certificates src="user"/>
+        </trust-anchors>
+    </base-config>
+    
+    <!-- Konfigurasi khusus untuk domain lokal dan development -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- IP Lokal Spesifik -->
+        <domain includeSubdomains="false">10.255.240.153</domain>
+        
+        <!-- Localhost -->
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        
+        <!-- Range IP Lokal -->
+        <domain includeSubdomains="true">10.0.0.0</domain>
+        <domain includeSubdomains="true">192.168.0.0</domain>
+        <domain includeSubdomains="true">172.16.0.0</domain>
+        
+        <!-- Domain development yang mungkin digunakan -->
+        <domain includeSubdomains="true">sswalfa.surabaya.go.id</domain>
+        <domain includeSubdomains="true">wargaku.surabaya.go.id</domain>
+        
+        <!-- Domain testing lainnya -->
+        <domain includeSubdomains="true">test.local</domain>
+        <domain includeSubdomains="true">dev.local</domain>
+    </domain-config>
+</network-security-config>
