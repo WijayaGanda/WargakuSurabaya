@@ -6,6 +6,7 @@ import '../utils/app_theme.dart';
 import '../utils/image_utils.dart';
 import '../providers/keluhan_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/notification_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/keluhan_detail/keluhan_card_widget.dart';
@@ -1367,11 +1368,25 @@ class _RiwayatPengaduanScreenState extends State<RiwayatPengaduanScreen>
     try {
       debugPrint(
           'Sending message: "$message" with image: ${_selectedImage?.path}');
+
+      // Get notification provider
+      final notificationProvider =
+          Provider.of<NotificationProvider>(context, listen: false);
+
+      // Get OPD name from keluhan detail if available
+      String opdName = 'OPD Surabaya';
+      if (keluhanProvider.keluhanDetail?.instansi.isNotEmpty == true) {
+        opdName = keluhanProvider.keluhanDetail!.instansi;
+      }
+
       final success = await keluhanProvider.sendBalasChat(
         tokenMedcen: authProvider.tokenMedcen!,
         tanggapan: message,
         keluhanId: keluhan.id,
         fotoPath: _selectedImage?.path,
+        accessToken: authProvider.token, // Token for wargaku API
+        notificationProvider: notificationProvider,
+        opdName: opdName, // Use instansi name from keluhan detail
       );
 
       debugPrint('Send message result: $success');

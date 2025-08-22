@@ -15,6 +15,7 @@ import '../models/kategori_keluhan_model.dart';
 import '../models/keluhan_submission_model.dart';
 import '../models/channel_model.dart';
 import '../models/wilayah_strategis_model.dart';
+import '../models/terms_and_conditions_model.dart';
 import '../utils/constants.dart';
 
 class ApiService {
@@ -1411,6 +1412,198 @@ class ApiService {
         'success': false,
         'message': 'Error setting bookmark: $e',
       };
+    }
+  }
+
+  // === TERMS AND CONDITIONS API ===
+
+  /// Fetch Terms and Conditions
+  ///
+  /// This method fetches the latest terms and conditions from the server.
+  /// You can customize the endpoint URL and response parsing based on your API structure.
+  Future<TermsAndConditionsResponse> getTermsAndConditions() async {
+    try {
+      // Using the privacy policy endpoint for terms and conditions
+      String url = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
+
+      debugPrint('Fetching Terms and Conditions from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headers,
+      );
+
+      debugPrint(
+          'Terms and Conditions response status: ${response.statusCode}');
+      debugPrint('Terms and Conditions response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        return TermsAndConditionsResponse.fromJson(jsonResponse);
+      } else {
+        return TermsAndConditionsResponse(
+          success: false,
+          message:
+              'Failed to fetch terms and conditions (${response.statusCode})',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error fetching Terms and Conditions: $e');
+      return TermsAndConditionsResponse(
+        success: false,
+        message: 'Error fetching terms and conditions: $e',
+      );
+    }
+  }
+
+  /// Fetch Terms and Conditions with Authentication
+  ///
+  /// Use this method if your API requires authentication to access terms and conditions.
+  Future<TermsAndConditionsResponse> getTermsAndConditionsWithAuth(
+      String accessToken) async {
+    try {
+      // Using the authenticated terms and conditions endpoint
+      String url = '${AppConstants.wargakuBaseUrl}/v1/terms-and-conditions';
+
+      debugPrint('Fetching Terms and Conditions (authenticated) from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headersWithAuth(accessToken),
+      );
+
+      debugPrint(
+          'Terms and Conditions (auth) response status: ${response.statusCode}');
+      debugPrint('Terms and Conditions (auth) response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        return TermsAndConditionsResponse.fromJson(jsonResponse);
+      } else {
+        return TermsAndConditionsResponse(
+          success: false,
+          message:
+              'Failed to fetch terms and conditions (${response.statusCode})',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error fetching Terms and Conditions (auth): $e');
+      return TermsAndConditionsResponse(
+        success: false,
+        message: 'Error fetching terms and conditions: $e',
+      );
+    }
+  }
+
+  /// Get Terms and Conditions by Version
+  ///
+  /// Fetch specific version of terms and conditions.
+  Future<TermsAndConditionsResponse> getTermsAndConditionsByVersion(
+      String version) async {
+    try {
+      // Using the versioned terms and conditions endpoint
+      String url =
+          '${AppConstants.wargakuBaseUrl}/v1/terms-and-conditions/$version';
+
+      debugPrint('Fetching Terms and Conditions version $version from: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: _headers,
+      );
+
+      debugPrint(
+          'Terms and Conditions (version) response status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        return TermsAndConditionsResponse.fromJson(jsonResponse);
+      } else {
+        return TermsAndConditionsResponse(
+          success: false,
+          message:
+              'Failed to fetch terms and conditions version $version (${response.statusCode})',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error fetching Terms and Conditions by version: $e');
+      return TermsAndConditionsResponse(
+        success: false,
+        message: 'Error fetching terms and conditions by version: $e',
+      );
+    }
+  }
+
+  /// Get Privacy Policy
+  ///
+  /// Fetch privacy policy with specific display parameter.
+  /// [idMTampilan] - Dynamic display ID that can be changed from backend
+  Future<TermsAndConditionsResponse> getPrivacyPolicy({
+    String? accessToken,
+    String idMTampilan = '1', // Default value, can be overridden
+  }) async {
+    try {
+      String url = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
+
+      debugPrint('Fetching Privacy Policy from: $url');
+      debugPrint('Using id_m_tampilan: $idMTampilan');
+
+      // Prepare headers
+      Map<String, String> headers =
+          accessToken != null ? _headersWithAuth(accessToken) : _headers;
+
+      // Add form-data parameter with dynamic id_m_tampilan
+      final uri = Uri.parse(url).replace(queryParameters: {
+        'id_m_tampilan': idMTampilan,
+      });
+
+      final response = await http.get(
+        uri,
+        headers: headers,
+      );
+
+      debugPrint('Privacy Policy response status: ${response.statusCode}');
+      debugPrint('Privacy Policy response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = json.decode(response.body);
+        return TermsAndConditionsResponse.fromJson(jsonResponse);
+      } else {
+        return TermsAndConditionsResponse(
+          success: false,
+          message: 'Failed to fetch privacy policy (${response.statusCode})',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error fetching Privacy Policy: $e');
+      return TermsAndConditionsResponse(
+        success: false,
+        message: 'Error fetching privacy policy: $e',
+      );
+    }
+  }
+
+  /// Get Dynamic Privacy Policy Display ID
+  ///
+  /// This method can be used to fetch the current id_m_tampilan from backend
+  /// For now it returns default value, but can be modified to call backend API
+  Future<String> getPrivacyPolicyDisplayId() async {
+    try {
+      // Note: API endpoint not yet implemented on backend
+      // When backend provides this endpoint, uncomment and modify the following:
+      // String url = '${AppConstants.wargakuBaseUrl}/v1/privacy-policy-config';
+      // final response = await http.get(Uri.parse(url), headers: _headers);
+      // if (response.statusCode == 200) {
+      //   final data = json.decode(response.body);
+      //   return data['id_m_tampilan']?.toString() ?? '1';
+      // }
+
+      // For now, return default value
+      // Backend can later provide this value dynamically
+      return '1';
+    } catch (e) {
+      debugPrint('Error fetching privacy policy display ID: $e');
+      return '1'; // Fallback to default
     }
   }
 }

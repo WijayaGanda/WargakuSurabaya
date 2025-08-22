@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
@@ -392,7 +393,7 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                       Expanded(
                         flex: 2,
                         child: ElevatedButton.icon(
-                          onPressed: () {
+                          onPressed: () async {
                             if (widget.messageController.text
                                     .trim()
                                     .isNotEmpty ||
@@ -400,6 +401,8 @@ class _FloatingChatModalState extends State<FloatingChatModal> {
                               widget.onSendMessage();
                               Navigator.of(context).pop();
                             }
+                            String? token = await FirebaseMessaging.instance.getToken();
+                            debugPrint(token);
                           },
                           icon: const Icon(Icons.send, size: 18),
                           label: const Text('Kirim'),

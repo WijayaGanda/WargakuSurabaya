@@ -3,6 +3,7 @@ import '../models/keluhan_model.dart';
 import '../models/keluhan_detail_model.dart';
 import '../models/tanggapan_model.dart';
 import '../services/api_service.dart';
+import 'notification_provider.dart';
 
 class KeluhanProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
@@ -100,8 +101,13 @@ class KeluhanProvider with ChangeNotifier {
     _errorMessage = null;
 
     // Clear previous detail and tanggapan data when refreshing
-    clearKeluhanDetail();
-    clearTanggapan();
+    _keluhanDetail = null;
+    _detailErrorMessage = null;
+    _tanggapanList = [];
+    _tanggapanErrorMessage = null;
+    _hasNewMessages = false;
+    _previousMessageCount = 0;
+    _hasTanggapanLoaded = false;
 
     notifyListeners();
 
@@ -268,6 +274,9 @@ class KeluhanProvider with ChangeNotifier {
     required String tanggapan,
     required int keluhanId,
     String? fotoPath,
+    String? accessToken, // Token for wargaku API
+    NotificationProvider? notificationProvider,
+    String? opdName, // Name of OPD sending the reply
   }) async {
     debugPrint(
         'Starting sendBalasChat: tanggapan="$tanggapan", keluhanId=$keluhanId, fotoPath=$fotoPath');
@@ -287,8 +296,48 @@ class KeluhanProvider with ChangeNotifier {
 
       if (response['success'] == true) {
         debugPrint('Message sent successfully, refreshing tanggapan list');
+
         // Refresh tanggapan list after sending message
         await fetchTanggapanChat(tokenMedcen, keluhanId);
+
+        // Send notification to user if we have the required data
+        if (accessToken != null &&
+            notificationProvider != null &&
+            _keluhanDetail != null &&
+            _keluhanDetail!.nik.isNotEmpty) {
+          debugPrint(
+              '🔔 Sending notification to user with NIK: ${_keluhanDetail!.nik}');
+
+          // Send notification in background (don't await to avoid blocking UI)
+          notificationProvider
+              .notifyUserAboutOpdReply(
+            accessToken: accessToken,
+            userNik: _keluhanDetail!.nik,
+            keluhanId: keluhanId,
+            nomorTiket: _keluhanDetail!.name, // Nomor tiket dari field name
+            pesanBalasan: tanggapan, // Isi pesan balasan yang baru dikirim
+            opdName: opdName ?? 'OPD',
+          )
+              .then((success) {
+            if (success) {
+              debugPrint('✅ Notification sent successfully to user');
+            } else {
+              debugPrint(
+                  '❌ Failed to send notification to user: ${notificationProvider.lastNotificationError}');
+            }
+          }).catchError((error) {
+            debugPrint('❌ Error sending notification: $error');
+          });
+        } else {
+          debugPrint('⚠️ Cannot send notification - missing required data:');
+          debugPrint('   - accessToken: ${accessToken != null ? "✓" : "✗"}');
+          debugPrint(
+              '   - notificationProvider: ${notificationProvider != null ? "✓" : "✗"}');
+          debugPrint(
+              '   - keluhanDetail: ${_keluhanDetail != null ? "✓" : "✗"}');
+          debugPrint('   - NIK: ${_keluhanDetail?.nik ?? "null"}');
+        }
+
         return true;
       } else {
         debugPrint('Message failed: ${response['message']}');
@@ -661,7 +710,8 @@ class KeluhanProvider with ChangeNotifier {
     _filteredKeluhanList = [];
     _errorMessage = null;
     clearFilters();
-    clearKeluhanDetail();
+    _keluhanDetail = null;
+    _detailErrorMessage = null;
     notifyListeners();
   }
 

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:wargakuv3/providers/notification_provider.dart';
+import 'package:wargakuv3/providers/fcm_provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'providers/agenda_provider.dart';
 import 'providers/auth_provider.dart';
@@ -20,6 +23,7 @@ import 'utils/constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   await initializeDateFormatting('id', null);
 
   runApp(const MyApp());
@@ -43,6 +47,8 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => PengaduanProvider()),
         ChangeNotifierProvider(create: (_) => UpdateProfileProvider()),
         ChangeNotifierProvider(create: (_) => ChangePasswordProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => FCMProvider()),
         ChangeNotifierProvider(create: (_) => LocationProvider()),
       ],
       child: MaterialApp(
@@ -84,9 +90,13 @@ class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
 
     if (mounted) {
       debugPrint(
-          '🚀 SplashScreenWrapper: Initializing auth before navigation...');
+          '🚀 SplashScreenWrapper: Initializing auth and FCM before navigation...');
 
       final authProvider = context.read<AuthProvider>();
+      final fcmProvider = context.read<FCMProvider>();
+
+      // Initialize FCM service first
+      await fcmProvider.initializeFCM();
 
       // Initialize auth provider
       await authProvider.initializeAuth();
@@ -95,6 +105,27 @@ class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
       debugPrint('🚀 Auth Status: ${authProvider.isLoggedIn}');
       debugPrint('🚀 User: ${authProvider.user?.username}');
       debugPrint('🚀 Has Token: ${authProvider.token != null}');
+      debugPrint('🚀 FCM Initialized: ${fcmProvider.isInitialized}');
+
+      // Auto-register FCM token if user is logged in and is regular user
+      if (authProvider.isLoggedIn &&
+          authProvider.user != null &&
+          authProvider.token != null &&
+          fcmProvider.isInitialized) {
+        final user = authProvider.user!;
+        final accessToken = authProvider.token!;
+
+        debugPrint('🤖 Auto-registering FCM token for logged in user...');
+        debugPrint('   - NIK: ${user.nik}');
+        debugPrint('   - Role: ${user.role}');
+
+        // Register FCM token in background (don't wait for it)
+        fcmProvider.autoRegisterAfterLogin(
+          accessToken: accessToken,
+          nik: user.nik,
+          role: user.role,
+        );
+      }
 
       if (mounted) {
         Navigator.pushReplacement(

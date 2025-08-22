@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/fcm_provider.dart';
 
 /// Helper function to show logout dialog
 Future<void> showLogoutDialog(
@@ -131,6 +133,10 @@ Future<void> showLogoutDialog(
   );
 
   if (result == true && context.mounted) {
+    // Reset FCM Provider before logout
+    final fcmProvider = context.read<FCMProvider>();
+    fcmProvider.reset();
+
     await authProvider.logout(
       clearRememberedAccounts: clearSavedAccounts,
     );

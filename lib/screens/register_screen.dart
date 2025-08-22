@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../utils/app_theme.dart';
 import '../services/api_service.dart';
 import '../models/nik_data_model.dart';
+import '../widgets/terms_and_conditions_modal.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _nikValidated = false;
   bool _isCheckingNik = false;
   bool _isRegistering = false; // Tambahkan state loading untuk registrasi
+  bool _termsAccepted = false; // State untuk checkbox persetujuan ketentuan
   String? _detectedName;
   NikData? _nikData;
   final ApiService _apiService = ApiService();
@@ -65,6 +67,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _validatePassword(_passwordController.text) == null &&
         _validateConfirmPassword(_confirmPasswordController.text) == null &&
         _nikValidated &&
+        _termsAccepted && // Harus menyetujui ketentuan layanan
         !_isCheckingNik; // Tidak valid jika sedang mengecek NIK
 
     if (isValid != _isFormValid) {
@@ -263,6 +266,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return 'Konfirmasi password tidak sama dengan password';
     }
     return null;
+  }
+
+  void _showTermsAndConditions() {
+    TermsAndConditionsModal.show(
+      context,
+      isPrivacyPolicy:
+          false, // Menampilkan ketentuan layanan, bukan kebijakan privasi
+    );
   }
 
   Future<void> _register() async {
@@ -1071,6 +1082,84 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           !_obscureConfirmPassword;
                                     });
                                   },
+                                ),
+                              ),
+
+                              const SizedBox(height: 24),
+
+                              // Terms and Conditions Checkbox
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppTheme.lightGrey.withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.lightGrey
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Transform.scale(
+                                      scale: 1.2,
+                                      child: Checkbox(
+                                        value: _termsAccepted,
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _termsAccepted = value ?? false;
+                                          });
+                                          _validateForm();
+                                        },
+                                        activeColor: AppTheme.primaryRed,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Saya menyetujui ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: AppTheme.darkGrey,
+                                            ),
+                                          ),
+                                          GestureDetector(
+                                            onTap: _showTermsAndConditions,
+                                            child: const Text(
+                                              'Ketentuan Layanan',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: AppTheme.primaryRed,
+                                                fontWeight: FontWeight.bold,
+                                                decoration:
+                                                    TextDecoration.underline,
+                                                decorationColor:
+                                                    AppTheme.primaryRed,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          const Text(
+                                            'yang berlaku untuk penggunaan aplikasi ini.',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.grey,
+                                              height: 1.3,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],

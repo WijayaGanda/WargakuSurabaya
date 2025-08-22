@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/fcm_provider.dart';
 import '../widgets/captcha_modal.dart';
 import '../widgets/saved_account_tile.dart';
 import '../models/saved_account_model.dart';
@@ -480,6 +481,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   authProvider.user?.username ??
                   username,
             );
+
+            // Auto-register FCM token for regular users
+            await _autoRegisterFCMToken(authProvider);
 
             if (mounted) {
               Navigator.of(context).pushReplacement(
@@ -1575,5 +1579,40 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
+  }
+
+  /// Auto-register FCM token for regular users after successful login
+  Future<void> _autoRegisterFCMToken(AuthProvider authProvider) async {
+    try {
+      if (!mounted) return;
+
+      final fcmProvider = context.read<FCMProvider>();
+      final user = authProvider.user;
+      final accessToken = authProvider.token;
+
+      if (user == null || accessToken == null) {
+        debugPrint('❌ Cannot register FCM: Missing user or token');
+        return;
+      }
+
+      // Only register for regular users, not OPD
+      if (user.role.toLowerCase() != 'user') {
+        debugPrint('🔔 Skipping FCM registration - Role is: ${user.role}');
+        return;
+      }
+
+      debugPrint('🤖 Auto-registering FCM token after login...');
+      debugPrint('   - NIK: ${user.nik}');
+      debugPrint('   - Role: ${user.role}');
+
+      // Register FCM token in background
+      fcmProvider.autoRegisterAfterLogin(
+        accessToken: accessToken,
+        nik: user.nik,
+        role: user.role,
+      );
+    } catch (e) {
+      debugPrint('❌ Error during FCM auto-registration: $e');
+    }
   }
 }

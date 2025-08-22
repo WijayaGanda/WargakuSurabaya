@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "132676306505",
+    "project_id": "wargaku-notification",
+    "storage_bucket": "wargaku-notification.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:132676306505:android:79c44d59eb0e608692e198",
+        "android_client_info": {
+          "package_name": "com.example.wargakuv3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9KSZVswIS390cyN7Cr-pnJBJ4hti5kvw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

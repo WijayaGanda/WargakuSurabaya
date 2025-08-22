@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/loading_widget.dart';
 import '../widgets/app_header.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/terms_and_conditions_modal.dart';
 import 'detail_profil_screen.dart';
 import 'riwayat_pengaduan_screen.dart';
 import 'security_settings_screen.dart';
@@ -296,12 +297,12 @@ class ProfilScreen extends StatelessWidget {
         'subtitle': 'Lihat pengaduan yang pernah dibuat',
         'onTap': () => _viewComplaintHistory(context),
       },
-      {
-        'icon': Icons.notifications_outlined,
-        'title': 'Notifikasi',
-        'subtitle': 'Pengaturan notifikasi',
-        'onTap': () => _notificationSettings(context),
-      },
+      // {
+      //   'icon': Icons.notifications_outlined,
+      //   'title': 'Notifikasi',
+      //   'subtitle': 'Pengaturan notifikasi',
+      //   'onTap': () => _notificationSettings(context),
+      // },
       {
         'icon': Icons.security_outlined,
         'title': 'Keamanan',
@@ -453,15 +454,6 @@ class ProfilScreen extends StatelessWidget {
     );
   }
 
-  void _notificationSettings(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Fitur pengaturan notifikasi akan segera hadir'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
-
   void _securitySettings(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -546,40 +538,14 @@ class ProfilScreen extends StatelessWidget {
   }
 
   void _showPrivacyDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Kebijakan Privasi'),
-        content: const SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Kebijakan Privasi WarGaku',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Kami berkomitmen melindungi privasi dan keamanan data pribadi Anda. Data yang dikumpulkan hanya digunakan untuk keperluan layanan pemerintahan dan tidak akan dibagikan kepada pihak ketiga tanpa persetujuan Anda.',
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Dengan menggunakan aplikasi ini, Anda menyetujui pengumpulan dan penggunaan data sesuai dengan kebijakan privasi yang berlaku.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
+    // Get access token from auth provider
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final accessToken = authProvider.token;
+
+    TermsAndConditionsModal.show(
+      context,
+      accessToken: accessToken,
+      isPrivacyPolicy: true,
     );
   }
 }

@@ -263,6 +263,9 @@ class AuthProvider with ChangeNotifier {
         // Fetch updated profile after successful login
         await _autoFetchProfile();
 
+        // Trigger FCM registration for regular users (not OPD)
+        _triggerFCMRegistration();
+
         return true;
       } else {
         _errorMessage = data['message'] ?? 'Login gagal';
@@ -876,5 +879,18 @@ class AuthProvider with ChangeNotifier {
       debugPrint('❌ Error with fallback password validation: $e');
       return false;
     }
+  }
+
+  /// Trigger FCM registration after successful login
+  void _triggerFCMRegistration() {
+    // We use a callback mechanism instead of direct import to avoid circular dependency
+    // The FCM registration will be handled by the main app or specific screen
+    debugPrint('🔔 AuthProvider: Triggering FCM registration for user');
+    debugPrint('   - User NIK: ${_user?.nik}');
+    debugPrint('   - User Role: ${_user?.role}');
+    debugPrint('   - Access Token available: ${_token != null}');
+
+    // This will be handled by the calling context (main app, login screen, etc.)
+    // that has access to FCMProvider
   }
 }
