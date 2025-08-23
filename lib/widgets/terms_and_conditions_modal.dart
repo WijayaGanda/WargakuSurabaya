@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
 import '../models/terms_and_conditions_model.dart';
 import '../services/api_service.dart';
 import '../utils/app_theme.dart';
@@ -77,7 +78,8 @@ class _TermsAndConditionsModalState extends State<TermsAndConditionsModal> {
           response = await _apiService
               .getTermsAndConditionsWithAuth(widget.accessToken!);
         } else {
-          response = await _apiService.getTermsAndConditions();
+          // Use the updated method with id_m_tampilan parameter
+          response = await _apiService.getTermsAndConditions(idMTampilan: '1');
         }
       }
 
@@ -109,63 +111,65 @@ class _TermsAndConditionsModalState extends State<TermsAndConditionsModal> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.9,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      child: Column(
-        children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 10),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(2),
-            ),
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.9,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
           ),
-
-          // Header
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Colors.grey[200]!),
+        ),
+        child: Column(
+          children: [
+            // Handle bar
+            Container(
+              margin: const EdgeInsets.only(top: 10),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  widget.isPrivacyPolicy
-                      ? 'Kebijakan Privasi'
-                      : 'Ketentuan Layanan',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryRed,
+      
+            // Header
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Colors.grey[200]!),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.isPrivacyPolicy
+                        ? 'Kebijakan Privasi'
+                        : 'Ketentuan Layanan',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryRed,
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                  color: Colors.grey[600],
-                ),
-              ],
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                    color: Colors.grey[600],
+                  ),
+                ],
+              ),
             ),
-          ),
-
-          // Content
-          Expanded(
-            child: _buildContent(),
-          ),
-        ],
+      
+            // Content
+            Expanded(
+              child: _buildContent(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -229,40 +233,7 @@ class _TermsAndConditionsModalState extends State<TermsAndConditionsModal> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Version info
-          if (_termsData!.version.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryRed.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Versi ${_termsData!.version}',
-                style: const TextStyle(
-                  color: AppTheme.primaryRed,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-
-          const SizedBox(height: 16),
-
-          // Title
-          if (_termsData!.title.isNotEmpty) ...[
-            Text(
-              _termsData!.title,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-
-          // Last updated
+          // // Last updated
           Text(
             'Terakhir diperbarui: ${_termsData!.updatedAt != null ? _formatDate(_termsData!.updatedAt!) : _formatDate(_termsData!.createdAt)}',
             style: TextStyle(
@@ -274,13 +245,51 @@ class _TermsAndConditionsModalState extends State<TermsAndConditionsModal> {
           const SizedBox(height: 24),
 
           // Content
-          Text(
-            _termsData!.content,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.6,
-              color: Colors.black87,
-            ),
+          Html(
+            data: _termsData!.content,
+            style: {
+              "body": Style(
+                fontSize: FontSize(14),
+                lineHeight: const LineHeight(1.6),
+                color: Colors.black87,
+                margin: Margins.zero,
+                padding: HtmlPaddings.zero,
+              ),
+              "p": Style(
+                fontSize: FontSize(14),
+                lineHeight: const LineHeight(1.6),
+                color: Colors.black87,
+                margin: Margins.only(bottom: 12),
+              ),
+              "ol": Style(
+                margin: Margins.only(bottom: 16),
+                padding: HtmlPaddings.only(left: 20),
+              ),
+              "li": Style(
+                fontSize: FontSize(14),
+                lineHeight: const LineHeight(1.6),
+                color: Colors.black87,
+                margin: Margins.only(bottom: 8),
+              ),
+              "strong": Style(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primaryRed,
+              ),
+              "div": Style(
+                margin: Margins.zero,
+                padding: HtmlPaddings.zero,
+              ),
+              ".terms-container": Style(
+                margin: Margins.zero,
+                padding: HtmlPaddings.zero,
+              ),
+              ".terms-title": Style(
+                fontSize: FontSize(16),
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+                margin: Margins.only(bottom: 16),
+              ),
+            },
           ),
 
           const SizedBox(height: 40),
@@ -296,16 +305,6 @@ class _TermsAndConditionsModalState extends State<TermsAndConditionsModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Fallback content when API is not available
-          const Text(
-            'Ketentuan Layanan Aplikasi Wargaku',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-
-          const SizedBox(height: 16),
 
           Text(
             'Terakhir diperbarui: ${_formatDate(DateTime.now())}',

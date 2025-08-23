@@ -29,17 +29,19 @@ class FCMService {
     try {
       debugPrint('🔔 Initializing FCM Service...');
 
-      // Request permission
+      // Request permission first
       final hasPermission = await _requestPermission();
       if (!hasPermission) {
         debugPrint('❌ FCM initialization failed: No notification permission');
-        return;
+        // Don't return here - still initialize for potential future permission grant
+        debugPrint(
+            '⚠️ Continuing initialization without permission for future use');
       }
 
       // Initialize local notifications
       await _initializeLocalNotifications();
 
-      // Get FCM token
+      // Get FCM token (might fail if no permission)
       await _getFCMToken();
 
       // Setup foreground message handling
@@ -58,11 +60,17 @@ class FCMService {
       _isInitialized = true;
       debugPrint('✅ FCM Service initialized successfully');
       debugPrint('🔑 FCM Token available: ${_fcmToken != null}');
+      debugPrint('🔑 Has Permission: $hasPermission');
       if (_fcmToken != null) {
         debugPrint('🔑 FCM Token: ${_fcmToken!.substring(0, 50)}...');
+      } else {
+        debugPrint('⚠️ FCM Token not available - check permissions');
       }
     } catch (e) {
       debugPrint('❌ Error initializing FCM Service: $e');
+      debugPrint('❌ Error type: ${e.runtimeType}');
+      // Set as initialized even with errors to prevent repeated attempts
+      _isInitialized = true;
     }
   }
 
@@ -138,11 +146,30 @@ class FCMService {
   /// Get FCM token
   static Future<String?> _getFCMToken() async {
     try {
+      debugPrint('🔑 Getting FCM token...');
+
+      // Check permission first
+      final settings = await _firebaseMessaging.getNotificationSettings();
+      debugPrint('🔑 Notification permission: ${settings.authorizationStatus}');
+
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('❌ Notification permission denied, cannot get FCM token');
+        return null;
+      }
+
       _fcmToken = await _firebaseMessaging.getToken();
-      debugPrint('🔑 FCM Token: ${_fcmToken?.substring(0, 20)}...');
+
+      if (_fcmToken != null && _fcmToken!.isNotEmpty) {
+        debugPrint('✅ FCM Token obtained: ${_fcmToken!.substring(0, 20)}...');
+        debugPrint('🔑 Token length: ${_fcmToken!.length}');
+      } else {
+        debugPrint('❌ Failed to get FCM token - token is null or empty');
+      }
+
       return _fcmToken;
     } catch (e) {
       debugPrint('❌ Error getting FCM token: $e');
+      debugPrint('❌ Error type: ${e.runtimeType}');
       return null;
     }
   }
@@ -358,22 +385,44 @@ class FCMService {
     required String nik,
   }) async {
     try {
-      debugPrint('📝 Registering FCM token for NIK: $nik');
+      debugPrint('📝 FCMService: Starting FCM token registration...');
+      debugPrint('📝 - NIK: $nik');
+      debugPrint('📝 - Access Token: ${accessToken.substring(0, 10)}...');
+      debugPrint('📝 - FCM Initialized: $_isInitialized');
+
+      if (!_isInitialized) {
+        debugPrint('❌ FCMService not initialized');
+        return {
+          'success': false,
+          'message': 'FCM service belum diinisialisasi',
+        };
+      }
 
       // Ensure we have FCM token
       final token = _fcmToken ?? await _getFCMToken();
-      if (token == null) {
-        return {
-          'success': false,
-          'message': 'FCM token tidak tersedia',
-        };
+      if (token == null || token.isEmpty) {
+        debugPrint('❌ FCM token tidak tersedia atau kosong');
+        debugPrint('❌ Current _fcmToken: $_fcmToken');
+        debugPrint('❌ Attempting to get new token...');
+
+        // Try to get token again
+        final newToken = await _getFCMToken();
+        if (newToken == null || newToken.isEmpty) {
+          return {
+            'success': false,
+            'message':
+                'FCM token tidak tersedia. Pastikan notifikasi diizinkan.',
+          };
+        }
       }
 
       // Get device name
       final deviceName = await _getDeviceName();
 
-      debugPrint('📝 FCM Token: ${token.substring(0, 20)}...');
-      debugPrint('📝 Device Name: $deviceName');
+      debugPrint('📝 Registration parameters:');
+      debugPrint('📝 - FCM Token: ${token!.substring(0, 20)}...');
+      debugPrint('📝 - Device Name: $deviceName');
+      debugPrint('📝 - Token length: ${token.length}');
 
       const String url = '$_baseUrl/insert-fcm';
 
@@ -395,14 +444,24 @@ class FCMService {
 
       debugPrint('📤 Sending FCM registration request...');
       debugPrint('📤 URL: $url');
+      debugPrint('📤 Headers: ${request.headers}');
       debugPrint('📤 Fields: ${request.fields}');
 
-      // Send request
-      final streamResponse = await request.send();
+      // Send request with timeout
+      final streamResponse = await request.send().timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          debugPrint('⏰ FCM registration request timeout');
+          throw Exception('Request timeout');
+        },
+      );
+
       final response = await http.Response.fromStream(streamResponse);
 
-      debugPrint('📥 FCM registration response status: ${response.statusCode}');
-      debugPrint('📥 FCM registration response body: ${response.body}');
+      debugPrint('📥 FCM registration response:');
+      debugPrint('📥 - Status Code: ${response.statusCode}');
+      debugPrint('📥 - Headers: ${response.headers}');
+      debugPrint('📥 - Body: ${response.body}');
 
       if (response.statusCode == 200) {
         final dynamic data = json.decode(response.body);
@@ -414,6 +473,7 @@ class FCMService {
           debugPrint('   - status: ${data['status']}');
           debugPrint('   - message: ${data['message']}');
           debugPrint('   - success: $success');
+          debugPrint('   - full data: $data');
 
           return {
             'success': success,
@@ -445,6 +505,7 @@ class FCMService {
               errorData['message'] != null) {
             errorMessage = errorData['message'];
           }
+          debugPrint('❌ Parsed error data: $errorData');
         } catch (e) {
           debugPrint('❌ Could not parse error response: $e');
         }
@@ -453,10 +514,12 @@ class FCMService {
           'success': false,
           'message': errorMessage,
           'statusCode': response.statusCode,
+          'responseBody': response.body,
         };
       }
     } catch (e) {
-      debugPrint('❌ FCM registration error: $e');
+      debugPrint('❌ FCM registration exception: $e');
+      debugPrint('❌ Exception type: ${e.runtimeType}');
       return {
         'success': false,
         'message': 'Terjadi kesalahan: $e',

@@ -18,7 +18,6 @@ class NotificationConfig {
     enableLights: true,
     playSound: true,
     icon: '@mipmap/logo',
-    visibility: NotificationVisibility.public,
   );
 
   static const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(

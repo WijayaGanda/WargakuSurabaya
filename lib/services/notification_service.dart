@@ -147,153 +147,6 @@ class NotificationService {
     }
   }
 
-  /// Send notification with additional data for navigation
-  ///
-  /// Parameters:
-  /// - [accessToken]: Bearer token for authentication
-  /// - [nik]: NIK of the user who will receive the notification
-  /// - [title]: Notification title
-  /// - [body]: Notification message body
-  /// - [additionalData]: Additional data to include for navigation (keluhan ID, nomor tiket, etc.)
-  ///
-  /// Returns:
-  /// - Map with 'success' boolean and response data
-  Future<Map<String, dynamic>> sendNotificationWithData({
-    required String accessToken,
-    required String nik,
-    required String title,
-    required String body,
-    Map<String, String>? additionalData,
-  }) async {
-    try {
-      // Validate required parameters
-      if (accessToken.isEmpty) {
-        debugPrint('❌ NotificationService: Empty access token');
-        return {
-          'success': false,
-          'message': 'Access token tidak boleh kosong',
-        };
-      }
-
-      if (nik.isEmpty) {
-        debugPrint('❌ NotificationService: Empty NIK');
-        return {
-          'success': false,
-          'message': 'NIK tidak boleh kosong',
-        };
-      }
-
-      if (title.isEmpty || body.isEmpty) {
-        debugPrint('❌ NotificationService: Empty title or body');
-        return {
-          'success': false,
-          'message': 'Title dan body tidak boleh kosong',
-        };
-      }
-
-      debugPrint('📢 NotificationService: Sending notification with data');
-      debugPrint('   - NIK: $nik');
-      debugPrint('   - Title: $title');
-      debugPrint('   - Body: $body');
-      debugPrint('   - Additional data: $additionalData');
-      debugPrint('   - Token: ${accessToken.substring(0, 10)}...');
-
-      const String url = '$_baseUrl/send-notif';
-
-      // Create multipart request as per API specification
-      var request = http.MultipartRequest('POST', Uri.parse(url));
-
-      // Add authorization header
-      request.headers.addAll({
-        'Authorization': 'Bearer $accessToken',
-        'Accept': 'application/json',
-      });
-
-      // Add basic form fields
-      request.fields.addAll({
-        'nik': nik,
-        'title': title,
-        'body': body,
-      });
-
-      // Add additional data if provided
-      if (additionalData != null && additionalData.isNotEmpty) {
-        request.fields.addAll(additionalData);
-      }
-
-      debugPrint('📤 Sending request to: $url');
-      debugPrint('📤 Request fields: ${request.fields}');
-      debugPrint('📤 Request headers: ${request.headers}');
-
-      // Send request
-      final streamResponse = await request.send();
-      final response = await http.Response.fromStream(streamResponse);
-
-      debugPrint('📥 Response status: ${response.statusCode}');
-      debugPrint('📥 Response headers: ${response.headers}');
-      debugPrint('📥 Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final dynamic data = json.decode(response.body);
-
-        // Check API response status
-        if (data is Map<String, dynamic>) {
-          final bool success = data['status'] == true;
-
-          debugPrint('✅ API Response parsed successfully:');
-          debugPrint('   - status: ${data['status']}');
-          debugPrint('   - message: ${data['message']}');
-          debugPrint('   - success: $success');
-
-          return {
-            'success': success,
-            'message': data['message'] ??
-                (success
-                    ? 'Notifikasi berhasil dikirim'
-                    : 'Gagal mengirim notifikasi'),
-            'data': data,
-          };
-        } else {
-          debugPrint('❌ Invalid response format: $data');
-          return {
-            'success': false,
-            'message': 'Format response tidak valid',
-            'data': data,
-          };
-        }
-      } else {
-        // Handle HTTP error
-        String errorMessage =
-            'Gagal mengirim notifikasi (${response.statusCode})';
-
-        debugPrint('❌ HTTP Error ${response.statusCode}');
-        debugPrint('❌ Error response body: ${response.body}');
-
-        try {
-          final errorData = json.decode(response.body);
-          if (errorData is Map<String, dynamic> &&
-              errorData['message'] != null) {
-            errorMessage = errorData['message'];
-          }
-        } catch (e) {
-          debugPrint('❌ Could not parse error response: $e');
-        }
-
-        return {
-          'success': false,
-          'message': errorMessage,
-          'statusCode': response.statusCode,
-        };
-      }
-    } catch (e) {
-      debugPrint('❌ NotificationService error: $e');
-      return {
-        'success': false,
-        'message': 'Terjadi kesalahan: $e',
-      };
-    }
-  }
-
   /// Send notification when OPD replies to a complaint
   ///
   /// Parameters:
@@ -338,18 +191,11 @@ class NotificationService {
         body = 'Anda mendapat balasan baru untuk pengaduan $displayTicket.';
       }
 
-      return await sendNotificationWithData(
+      return await sendNotification(
         accessToken: accessToken,
         nik: userNik,
         title: title,
         body: body,
-        additionalData: {
-          'id': keluhanId.toString(), // Keluhan ID
-          'name': nomorTiket ?? '', // Nomor tiket
-          'type': 'opd_reply',
-          'keluhan_id': keluhanId.toString(), // Backward compatibility
-          'nomor_tiket': nomorTiket ?? '', // Backward compatibility
-        },
       );
     } catch (e) {
       debugPrint('❌ Error sending OPD reply notification: $e');
@@ -414,18 +260,11 @@ class NotificationService {
           break;
       }
 
-      return await sendNotificationWithData(
+      return await sendNotification(
         accessToken: accessToken,
         nik: userNik,
         title: title,
         body: body,
-        additionalData: {
-          'id': keluhanId.toString(), // Keluhan ID
-          'name': nomorTiket ?? '', // Nomor tiket
-          'type': 'status_change',
-          'keluhan_id': keluhanId.toString(), // Backward compatibility
-          'nomor_tiket': nomorTiket ?? '', // Backward compatibility
-        },
       );
     } catch (e) {
       debugPrint('❌ Error sending status change notification: $e');
@@ -444,17 +283,12 @@ class NotificationService {
   }) async {
     debugPrint('🧪 Testing notification functionality...');
 
-    return await sendNotificationWithData(
+    return await sendNotification(
       accessToken: accessToken,
       nik: testNik,
       title: 'Test Notifikasi',
       body:
           'Ini adalah test notifikasi untuk memastikan sistem berfungsi dengan baik',
-      additionalData: {
-        'id': '999999',
-        'name': 'TEST001',
-        'type': 'test',
-      },
     );
   }
 

@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/fcm_service.dart';
-import '../services/notification_service.dart';
 
 class FCMProvider with ChangeNotifier {
-  final NotificationService _notificationService = NotificationService();
-
   bool _isInitialized = false;
   bool _isRegistering = false;
   bool _isRegistered = false;
@@ -97,7 +95,8 @@ class FCMProvider with ChangeNotifier {
       debugPrint(
           '   - Current FCM Token: ${currentToken?.substring(0, 20)}...');
 
-      final result = await _notificationService.registerFCMToken(
+      // Use FCMService directly instead of NotificationService
+      final result = await FCMService.registerFCMToken(
         accessToken: accessToken,
         nik: nik,
       );
@@ -110,9 +109,13 @@ class FCMProvider with ChangeNotifier {
             result['message'] ?? 'FCM token berhasil didaftarkan';
         _lastRegistrationError = null;
 
+        // Save FCM token to SharedPreferences
+        await _saveFCMTokenToStorage(currentToken);
+
         debugPrint('✅ FCMProvider: FCM token registered successfully');
         debugPrint('   Message: $_lastRegistrationMessage');
         debugPrint('   Registered for NIK: $_registeredForNik');
+        debugPrint('💾 FCM token saved to SharedPreferences');
 
         notifyListeners();
         return true;
@@ -156,6 +159,13 @@ class FCMProvider with ChangeNotifier {
   }) async {
     try {
       debugPrint('🤖 FCMProvider: Auto-registering FCM token after login');
+
+      // Check if FCM token exists in storage from previous login
+      final storedToken = await getFCMTokenFromStorage();
+      if (storedToken != null) {
+        debugPrint('📱 Found stored FCM token, using it for registration');
+        _fcmToken = storedToken;
+      }
 
       // Add small delay to ensure everything is properly initialized
       await Future.delayed(const Duration(milliseconds: 1000));
@@ -206,13 +216,17 @@ class FCMProvider with ChangeNotifier {
     }
   }
 
-  /// Clear registration status
+  /// Clear registration status and remove FCM token from storage
   void clearRegistrationStatus() {
     _isRegistered = false;
     _registeredForNik = null;
     _registeredWithToken = null;
     _lastRegistrationError = null;
     _lastRegistrationMessage = null;
+
+    // Remove FCM token from SharedPreferences
+    _removeFCMTokenFromStorage();
+
     notifyListeners();
   }
 
@@ -226,8 +240,50 @@ class FCMProvider with ChangeNotifier {
     _lastRegistrationError = null;
     _lastRegistrationMessage = null;
     _fcmToken = null;
+
+    // Remove FCM token from SharedPreferences
+    _removeFCMTokenFromStorage();
+
     notifyListeners();
-    debugPrint('🔄 FCMProvider: State reset - ready for new user session');
+    debugPrint('🔄 FCMProvider: State reset - FCM token removed from storage');
+  }
+
+  /// Save FCM token to SharedPreferences
+  Future<void> _saveFCMTokenToStorage(String? token) async {
+    if (token == null) return;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('fcm_token', token);
+      debugPrint('💾 FCM token saved to SharedPreferences');
+    } catch (e) {
+      debugPrint('❌ Error saving FCM token to SharedPreferences: $e');
+    }
+  }
+
+  /// Remove FCM token from SharedPreferences
+  Future<void> _removeFCMTokenFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('fcm_token');
+      debugPrint('🗑️ FCM token removed from SharedPreferences');
+    } catch (e) {
+      debugPrint('❌ Error removing FCM token from SharedPreferences: $e');
+    }
+  }
+
+  /// Get FCM token from SharedPreferences
+  Future<String?> getFCMTokenFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('fcm_token');
+      debugPrint(
+          '📱 FCM token retrieved from SharedPreferences: ${token != null ? "EXISTS" : "NULL"}');
+      return token;
+    } catch (e) {
+      debugPrint('❌ Error getting FCM token from SharedPreferences: $e');
+      return null;
+    }
   }
 
   /// Dispose FCM service

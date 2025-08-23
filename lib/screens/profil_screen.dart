@@ -10,6 +10,7 @@ import '../widgets/terms_and_conditions_modal.dart';
 import 'detail_profil_screen.dart';
 import 'riwayat_pengaduan_screen.dart';
 import 'security_settings_screen.dart';
+import 'notification_settings_screen.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
@@ -297,12 +298,12 @@ class ProfilScreen extends StatelessWidget {
         'subtitle': 'Lihat pengaduan yang pernah dibuat',
         'onTap': () => _viewComplaintHistory(context),
       },
-      // {
-      //   'icon': Icons.notifications_outlined,
-      //   'title': 'Notifikasi',
-      //   'subtitle': 'Pengaturan notifikasi',
-      //   'onTap': () => _notificationSettings(context),
-      // },
+      {
+        'icon': Icons.notifications_outlined,
+        'title': 'Notifikasi',
+        'subtitle': 'Pengaturan notifikasi',
+        'onTap': () => _notificationSettings(context),
+      },
       {
         'icon': Icons.security_outlined,
         'title': 'Keamanan',
@@ -458,6 +459,14 @@ class ProfilScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const SecuritySettingsScreen(),
+      ),
+    );
+  }
+
+  void _notificationSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const NotificationSettingsScreen(),
       ),
     );
   }

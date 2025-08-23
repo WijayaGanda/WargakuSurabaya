@@ -32,9 +32,13 @@ class TermsAndConditionsProvider with ChangeNotifier {
       TermsAndConditionsResponse response;
 
       if (accessToken != null && accessToken.isNotEmpty) {
-        response = await _apiService.getTermsAndConditionsWithAuth(accessToken);
+        response = await _apiService.getTermsAndConditionsWithAuth(
+          accessToken,
+          idMTampilan: '1',
+        );
       } else {
-        response = await _apiService.getTermsAndConditions();
+        // Use the updated method with id_m_tampilan parameter
+        response = await _apiService.getTermsAndConditions(idMTampilan: '1');
       }
 
       if (response.success && response.data != null) {

@@ -1420,27 +1420,52 @@ class ApiService {
   /// Fetch Terms and Conditions
   ///
   /// This method fetches the latest terms and conditions from the server.
-  /// You can customize the endpoint URL and response parsing based on your API structure.
-  Future<TermsAndConditionsResponse> getTermsAndConditions() async {
+  /// Uses the same endpoint as privacy policy with id_m_tampilan parameter.
+  Future<TermsAndConditionsResponse> getTermsAndConditions({
+    String? accessToken,
+    String idMTampilan = '1', // Default value for terms and conditions
+  }) async {
     try {
-      // Using the privacy policy endpoint for terms and conditions
-      String url = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
+      String baseUrl = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
 
-      debugPrint('Fetching Terms and Conditions from: $url');
+      debugPrint('🔍 Fetching Terms and Conditions from: $baseUrl');
+      debugPrint('🔍 Using id_m_tampilan: $idMTampilan');
+
+      // Prepare headers
+      Map<String, String> headers =
+          accessToken != null ? _headersWithAuth(accessToken) : _headers;
+
+      // Build URL with query parameter (as per Postman params)
+      final uri = Uri.parse(baseUrl).replace(queryParameters: {
+        'id_m_tampilan': idMTampilan,
+      });
+
+      debugPrint('🔍 Final URL with parameters: $uri');
 
       final response = await http.get(
-        Uri.parse(url),
-        headers: _headers,
+        uri,
+        headers: headers,
       );
 
       debugPrint(
-          'Terms and Conditions response status: ${response.statusCode}');
-      debugPrint('Terms and Conditions response body: ${response.body}');
+          '📥 Terms and Conditions response status: ${response.statusCode}');
+      debugPrint('📥 Terms and Conditions response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        debugPrint('✅ Terms and Conditions fetched successfully');
+        debugPrint(
+            '📄 Content type: ${jsonResponse['data']?['jenis_tampilan']}');
+        debugPrint(
+            '📄 Content title: ${jsonResponse['data']?['judul_tampilan']}');
+        debugPrint(
+            '📄 Content length: ${jsonResponse['data']?['isi_tampilan']?.length ?? 0} characters');
+
         return TermsAndConditionsResponse.fromJson(jsonResponse);
       } else {
+        debugPrint(
+            '❌ Terms and Conditions fetch failed with status: ${response.statusCode}');
         return TermsAndConditionsResponse(
           success: false,
           message:
@@ -1448,7 +1473,7 @@ class ApiService {
         );
       }
     } catch (e) {
-      debugPrint('Error fetching Terms and Conditions: $e');
+      debugPrint('❌ Error fetching Terms and Conditions: $e');
       return TermsAndConditionsResponse(
         success: false,
         message: 'Error fetching terms and conditions: $e',
@@ -1460,26 +1485,46 @@ class ApiService {
   ///
   /// Use this method if your API requires authentication to access terms and conditions.
   Future<TermsAndConditionsResponse> getTermsAndConditionsWithAuth(
-      String accessToken) async {
+    String accessToken, {
+    String idMTampilan = '1',
+  }) async {
     try {
-      // Using the authenticated terms and conditions endpoint
-      String url = '${AppConstants.wargakuBaseUrl}/v1/terms-and-conditions';
+      String baseUrl = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
 
-      debugPrint('Fetching Terms and Conditions (authenticated) from: $url');
+      debugPrint(
+          '🔍 Fetching Terms and Conditions (authenticated) from: $baseUrl');
+      debugPrint('🔍 Using id_m_tampilan: $idMTampilan');
+
+      // Build URL with query parameter
+      final uri = Uri.parse(baseUrl).replace(queryParameters: {
+        'id_m_tampilan': idMTampilan,
+      });
+
+      debugPrint('🔍 Final authenticated URL with parameters: $uri');
 
       final response = await http.get(
-        Uri.parse(url),
+        uri,
         headers: _headersWithAuth(accessToken),
       );
 
       debugPrint(
-          'Terms and Conditions (auth) response status: ${response.statusCode}');
-      debugPrint('Terms and Conditions (auth) response body: ${response.body}');
+          '📥 Terms and Conditions (auth) response status: ${response.statusCode}');
+      debugPrint(
+          '📥 Terms and Conditions (auth) response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        debugPrint('✅ Terms and Conditions (auth) fetched successfully');
+        debugPrint(
+            '📄 Content type: ${jsonResponse['data']?['jenis_tampilan']}');
+        debugPrint(
+            '📄 Content title: ${jsonResponse['data']?['judul_tampilan']}');
+
         return TermsAndConditionsResponse.fromJson(jsonResponse);
       } else {
+        debugPrint(
+            '❌ Terms and Conditions (auth) fetch failed with status: ${response.statusCode}');
         return TermsAndConditionsResponse(
           success: false,
           message:
@@ -1487,7 +1532,7 @@ class ApiService {
         );
       }
     } catch (e) {
-      debugPrint('Error fetching Terms and Conditions (auth): $e');
+      debugPrint('❌ Error fetching Terms and Conditions (auth): $e');
       return TermsAndConditionsResponse(
         success: false,
         message: 'Error fetching terms and conditions: $e',
@@ -1537,45 +1582,58 @@ class ApiService {
   /// Get Privacy Policy
   ///
   /// Fetch privacy policy with specific display parameter.
-  /// [idMTampilan] - Dynamic display ID that can be changed from backend
+  /// [idMTampilan] - Display ID parameter sent as query parameter
   Future<TermsAndConditionsResponse> getPrivacyPolicy({
     String? accessToken,
     String idMTampilan = '1', // Default value, can be overridden
   }) async {
     try {
-      String url = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
+      String baseUrl = '${AppConstants.wargakuBaseUrl}/v1/kebijakan-privasi';
 
-      debugPrint('Fetching Privacy Policy from: $url');
-      debugPrint('Using id_m_tampilan: $idMTampilan');
+      debugPrint('🔍 Fetching Privacy Policy from: $baseUrl');
+      debugPrint('🔍 Using id_m_tampilan: $idMTampilan');
 
       // Prepare headers
       Map<String, String> headers =
           accessToken != null ? _headersWithAuth(accessToken) : _headers;
 
-      // Add form-data parameter with dynamic id_m_tampilan
-      final uri = Uri.parse(url).replace(queryParameters: {
+      // Build URL with query parameter (as per Postman params)
+      final uri = Uri.parse(baseUrl).replace(queryParameters: {
         'id_m_tampilan': idMTampilan,
       });
+
+      debugPrint('🔍 Final URL with parameters: $uri');
 
       final response = await http.get(
         uri,
         headers: headers,
       );
 
-      debugPrint('Privacy Policy response status: ${response.statusCode}');
-      debugPrint('Privacy Policy response body: ${response.body}');
+      debugPrint('📥 Privacy Policy response status: ${response.statusCode}');
+      debugPrint('📥 Privacy Policy response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonResponse = json.decode(response.body);
+
+        debugPrint('✅ Privacy Policy fetched successfully');
+        debugPrint(
+            '📄 Content type: ${jsonResponse['data']?['jenis_tampilan']}');
+        debugPrint(
+            '📄 Content title: ${jsonResponse['data']?['judul_tampilan']}');
+        debugPrint(
+            '📄 Content length: ${jsonResponse['data']?['isi_tampilan']?.length ?? 0} characters');
+
         return TermsAndConditionsResponse.fromJson(jsonResponse);
       } else {
+        debugPrint(
+            '❌ Privacy Policy fetch failed with status: ${response.statusCode}');
         return TermsAndConditionsResponse(
           success: false,
           message: 'Failed to fetch privacy policy (${response.statusCode})',
         );
       }
     } catch (e) {
-      debugPrint('Error fetching Privacy Policy: $e');
+      debugPrint('❌ Error fetching Privacy Policy: $e');
       return TermsAndConditionsResponse(
         success: false,
         message: 'Error fetching privacy policy: $e',

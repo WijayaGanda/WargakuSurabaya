@@ -263,7 +263,7 @@ class AuthProvider with ChangeNotifier {
         // Fetch updated profile after successful login
         await _autoFetchProfile();
 
-        // Trigger FCM registration for regular users (not OPD)
+        // Auto-register FCM token for regular users (not OPD)
         _triggerFCMRegistration();
 
         return true;
@@ -379,6 +379,9 @@ class AuthProvider with ChangeNotifier {
             await _autoFetchProfile();
             debugPrint('🔍 _autoFetchProfile completed');
 
+            // Auto-register FCM token for regular users (not OPD)
+            _triggerFCMRegistration();
+
             debugPrint(
                 '🔍 Final state after login - isLoggedIn: $_isLoggedIn, user: ${_user?.username}');
           }
@@ -480,6 +483,10 @@ class AuthProvider with ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('uid_medcen');
       await prefs.remove('instansi_id_medcen');
+
+      // Clear FCM token from SharedPreferences
+      await prefs.remove('fcm_token');
+      debugPrint('🔔 FCM token cleared from storage');
 
       debugPrint('User logged out successfully');
     } catch (e) {
@@ -881,11 +888,11 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// Trigger FCM registration after successful login
+  /// Auto-trigger FCM registration after successful login
   void _triggerFCMRegistration() {
     // We use a callback mechanism instead of direct import to avoid circular dependency
     // The FCM registration will be handled by the main app or specific screen
-    debugPrint('🔔 AuthProvider: Triggering FCM registration for user');
+    debugPrint('🔔 AuthProvider: Auto-triggering FCM registration for user');
     debugPrint('   - User NIK: ${_user?.nik}');
     debugPrint('   - User Role: ${_user?.role}');
     debugPrint('   - Access Token available: ${_token != null}');
