@@ -130,8 +130,8 @@ class UpdateProfileProvider with ChangeNotifier {
         'nik': _profileData!.nik ?? '',
         'email': _profileData!.email ?? '',
         'sex': _profileData!.jenisKelamin == 'perempuan'
-            ? 'Perempuan'
-            : 'Laki-laki',
+            ? 'perempuan'
+            : 'laki-laki',
         'password': password,
         // Removed: date_of_birth, status, is_surabaya - set to empty as requested
       };

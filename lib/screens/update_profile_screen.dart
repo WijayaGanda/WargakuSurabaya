@@ -16,6 +16,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isPhoneEdited = false;
+  bool _isPasswordEdited = false;
   String _originalPassword = '';
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
@@ -24,6 +25,8 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   void initState() {
     super.initState();
     _phoneController.addListener(_onPhoneChanged);
+    _passwordController.addListener(_onPasswordChanged);
+    _confirmPasswordController.addListener(_onPasswordChanged);
 
     // Fetch profile data when screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -38,18 +41,18 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
   Future<void> _loadMaskedPassword() async {
     final provider = context.read<UpdateProfileProvider>();
-    final maskedPassword = await provider.getPasswordMasked();
     final actualPassword = await provider.getActualPassword();
     setState(() {
       _originalPassword = actualPassword;
-      // Set the masked password to the password controller for display
-      _passwordController.text = maskedPassword;
+      // Leave password controller empty for user input
     });
   }
 
   @override
   void dispose() {
     _phoneController.removeListener(_onPhoneChanged);
+    _passwordController.removeListener(_onPasswordChanged);
+    _confirmPasswordController.removeListener(_onPasswordChanged);
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -73,6 +76,21 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     }
   }
 
+  void _onPasswordChanged() {
+    final currentPassword = _passwordController.text;
+    final currentConfirmPassword = _confirmPasswordController.text;
+
+    // Check if password fields have been modified from their initial state
+    bool hasPasswordChanges =
+        currentPassword.isNotEmpty || currentConfirmPassword.isNotEmpty;
+
+    if (hasPasswordChanges != _isPasswordEdited) {
+      setState(() {
+        _isPasswordEdited = hasPasswordChanges;
+      });
+    }
+  }
+
   String? _validatePhoneNumber(String? value) {
     if (value == null || value.isEmpty) {
       return 'Nomor telepon tidak boleh kosong';
@@ -85,21 +103,68 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     return null;
   }
 
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) {
+      // Allow empty password if user doesn't want to change it
+      return null;
+    }
+
+    if (value.length < 6) {
+      return 'Password minimal 6 karakter';
+    }
+
+    return null;
+  }
+
+  String? _validateConfirmPassword(String? value) {
+    if (_passwordController.text.isEmpty && (value == null || value.isEmpty)) {
+      // Both empty is okay
+      return null;
+    }
+
+    if (value != _passwordController.text) {
+      return 'Konfirmasi password tidak cocok';
+    }
+
+    return null;
+  }
+
+  String _sensorAddress(String address) {
+    if (address == '-' || address.isEmpty) {
+      return '-';
+    }
+
+    List<String> words = address.split(' ');
+    if (words.isNotEmpty) {
+      // Sensor hanya kata pertama
+      words[0] = '***';
+    }
+
+    return words.join(' ');
+  }
+
   Future<void> _updateProfile() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!_isPhoneEdited) return;
+    if (!_isPhoneEdited && !_isPasswordEdited) return;
 
     final provider = context.read<UpdateProfileProvider>();
-    // Use the original password from storage for API call
+
+    // Use the original password from storage for API call, or new password if edited
+    final passwordToUse =
+        _isPasswordEdited ? _passwordController.text : _originalPassword;
+
+    // The updateUserProfile method already sends all required fields including gender
+    // We just need to call it with phone and password, it will handle the rest
     final success = await provider.updateUserProfile(
       _phoneController.text.trim(),
-      _originalPassword, // Use original password, not from controller
+      passwordToUse,
     );
 
     if (mounted) {
       if (success) {
         setState(() {
           _isPhoneEdited = false;
+          _isPasswordEdited = false;
         });
 
         // Show success message
@@ -419,12 +484,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                           );
                         }
 
-                        // Set phone number in controller if not already set (for demo, use email)
-                        if (_phoneController.text.isEmpty &&
-                            profileData.email != null) {
-                          _phoneController.text =
-                              '081234567890'; // Demo phone number since API doesn't provide it
-                        }
+                        // Phone number controller left empty (null value)
 
                         return Form(
                           key: _formKey,
@@ -533,18 +593,14 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                           _buildTextFormField(
                                             label: 'Email',
                                             value: profileData.email ?? '-',
+                                            isReadOnly: true,
                                           ),
                                           const SizedBox(height: 20),
                                           _buildTextFormField(
                                             label: 'NIK',
                                             value: profileData.nik ?? '-',
+                                            isReadOnly: true,
                                           ),
-                                          const SizedBox(height: 20),
-                                          _buildTextFormField(
-                                            label: 'Nama Lengkap',
-                                            value: profileData.maskedName,
-                                          ),
-                                          const SizedBox(height: 20),
                                         ],
                                       ),
                                     ),
@@ -558,25 +614,13 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                           _buildTextFormField(
                                             label: 'Provinsi',
                                             value: 'Jawa Timur',
+                                            isReadOnly: true,
                                           ),
                                           const SizedBox(height: 20),
                                           _buildTextFormField(
                                             label: 'Kota/Kabupaten',
                                             value: 'Kota Surabaya',
-                                          ),
-                                          const SizedBox(height: 20),
-                                          _buildTextFormField(
-                                            label: 'Kecamatan',
-                                            value:
-                                                profileData.kecamatanId?.name ??
-                                                    '-',
-                                          ),
-                                          const SizedBox(height: 20),
-                                          _buildTextFormField(
-                                            label: 'Kelurahan',
-                                            value:
-                                                profileData.kelurahanId?.name ??
-                                                    '-',
+                                            isReadOnly: true,
                                           ),
                                         ],
                                       ),
@@ -586,19 +630,54 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
                                 const SizedBox(height: 20),
 
-                                // Alamat - Full Width
+                                // Nama Lengkap - Full Width
                                 _buildTextFormField(
-                                  label: 'Alamat',
-                                  value: profileData.maskedAddress,
-                                  maxLines: 3,
+                                  label: 'Nama Lengkap',
+                                  value: profileData.maskedName,
+                                  isReadOnly: true,
                                 ),
 
                                 const SizedBox(height: 20),
 
-                                // Nomor Telepon - Full Width (Editable)
+                                // Kecamatan dan Kelurahan - Full Width dalam satu row
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildTextFormField(
+                                        label: 'Kecamatan',
+                                        value: profileData.kecamatanId?.name ??
+                                            '-',
+                                        isReadOnly: true,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: _buildTextFormField(
+                                        label: 'Kelurahan',
+                                        value: profileData.kelurahanId?.name ??
+                                            '-',
+                                        isReadOnly: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                // Alamat - Full Width (sensor 1 kata saja)
+                                _buildTextFormField(
+                                  label: 'Alamat',
+                                  value:
+                                      _sensorAddress(profileData.maskedAddress),
+                                  maxLines: 3,
+                                  isReadOnly: true,
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                // Nomor Telepon - Full Width (Editable) - starts with null value
                                 _buildTextFormField(
                                   label: 'Nomor Telepon *',
-                                  value: '',
                                   isReadOnly: false,
                                   controller: _phoneController,
                                   validator: _validatePhoneNumber,
@@ -660,7 +739,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
                                 // Info text
                                 Text(
-                                  '* Hanya nomor telepon yang dapat diubah',
+                                  '* Nomor telepon, password, dan konfirmasi password dapat diubah',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey[600],
@@ -715,22 +794,24 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                   height: 48,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      gradient:
-                                          provider.isUpdating || !_isPhoneEdited
-                                              ? LinearGradient(
-                                                  colors: [
-                                                    Colors.grey[300]!,
-                                                    Colors.grey[400]!,
-                                                  ],
-                                                )
-                                              : AppTheme.primaryGradient,
+                                      gradient: provider.isUpdating ||
+                                              (!_isPhoneEdited &&
+                                                  !_isPasswordEdited)
+                                          ? LinearGradient(
+                                              colors: [
+                                                Colors.grey[300]!,
+                                                Colors.grey[400]!,
+                                              ],
+                                            )
+                                          : AppTheme.primaryGradient,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
                                         onTap: provider.isUpdating ||
-                                                !_isPhoneEdited
+                                                (!_isPhoneEdited &&
+                                                    !_isPasswordEdited)
                                             ? null
                                             : _updateProfile,
                                         borderRadius: BorderRadius.circular(12),
@@ -765,17 +846,19 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                                   ],
                                                 )
                                               : Text(
-                                                  _isPhoneEdited
+                                                  (_isPhoneEdited ||
+                                                          _isPasswordEdited)
                                                       ? 'Update'
                                                       : 'Tidak Ada Perubahan',
                                                   style: TextStyle(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.w600,
-                                                    color:
-                                                        provider.isUpdating ||
-                                                                !_isPhoneEdited
-                                                            ? Colors.grey[600]
-                                                            : Colors.white,
+                                                    color: provider
+                                                                .isUpdating ||
+                                                            (!_isPhoneEdited &&
+                                                                !_isPasswordEdited)
+                                                        ? Colors.grey[600]
+                                                        : Colors.white,
                                                   ),
                                                 ),
                                         ),
