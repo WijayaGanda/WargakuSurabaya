@@ -14,9 +14,11 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   bool _isPhoneEdited = false;
-  String _maskedPassword = '***********';
   String _originalPassword = '';
+  bool _isPasswordVisible = false;
+  bool _isConfirmPasswordVisible = false;
 
   @override
   void initState() {
@@ -39,7 +41,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     final maskedPassword = await provider.getPasswordMasked();
     final actualPassword = await provider.getActualPassword();
     setState(() {
-      _maskedPassword = maskedPassword;
       _originalPassword = actualPassword;
       // Set the masked password to the password controller for display
       _passwordController.text = maskedPassword;
@@ -51,6 +52,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
     _phoneController.removeListener(_onPhoneChanged);
     _phoneController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -134,12 +136,13 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
   Widget _buildTextFormField({
     required String label,
-    required String value,
-    bool isReadOnly = true,
+    String? value,
+    bool isReadOnly = false,
     TextEditingController? controller,
     String? Function(String?)? validator,
     int maxLines = 1,
     bool obscureText = false,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +192,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                 color: AppTheme.grey.withValues(alpha: 0.7),
                 fontSize: 14,
               ),
+              suffixIcon: suffixIcon,
               border: const OutlineInputBorder(
                 borderRadius: BorderRadius.all(Radius.circular(16)),
                 borderSide: BorderSide.none,
@@ -541,10 +545,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                             value: profileData.maskedName,
                                           ),
                                           const SizedBox(height: 20),
-                                          _buildTextFormField(
-                                            label: 'Jenis Kelamin',
-                                            value: profileData.genderDisplay,
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -613,15 +613,44 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                                     Expanded(
                                       child: _buildTextFormField(
                                         label: 'Password',
-                                        value: _maskedPassword,
-                                        isReadOnly: true,
+                                        controller: _passwordController,
+                                        obscureText: !_isPasswordVisible,
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _isPasswordVisible
+                                                ? Icons.visibility
+                                                : Icons.visibility_off,
+                                            color: AppTheme.grey,
+                                          ),
+                                          onPressed: () {
+                                            setState(() {
+                                              _isPasswordVisible =
+                                                  !_isPasswordVisible;
+                                            });
+                                          },
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
                                       child: _buildTextFormField(
                                         label: 'Konfirmasi Password',
-                                        value: _maskedPassword,
+                                        controller: _confirmPasswordController,
+                                        obscureText: !_isConfirmPasswordVisible,
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _isConfirmPasswordVisible
+                                                ? Icons.visibility
+                                                : Icons.visibility_off,
+                                            color: AppTheme.grey,
+                                          ),
+                                          onPressed: () {
+                                            setState(() {
+                                              _isConfirmPasswordVisible =
+                                                  !_isConfirmPasswordVisible;
+                                            });
+                                          },
+                                        ),
                                       ),
                                     ),
                                   ],
